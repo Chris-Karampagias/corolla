@@ -207,6 +207,72 @@ window.docViewer = () => ({
   },
 });
 
+// --- The Βοηθός (assistant.html): your question shows at once, the answer
+// comes from /assistant/ask/ through htmx. Enter sends, Shift+Enter is a new line.
+(() => {
+  const form = () => document.getElementById("chat-form");
+  const field = () => document.getElementById("chat-input");
+
+  function grow() {
+    const box = field();
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }
+
+  function send(text) {
+    const box = field();
+    if (!box || !text.trim()) return;
+    box.value = text;
+    form().requestSubmit();
+  }
+
+  document.addEventListener("input", (event) => event.target.id === "chat-input" && grow());
+  document.addEventListener("keydown", (event) => {
+    if (event.target.id !== "chat-input" || event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    if (event.target.value.trim()) form().requestSubmit();
+  });
+  document.addEventListener("click", (event) => {
+    const suggestion = event.target.closest?.("[data-ask]");
+    if (suggestion) send(suggestion.dataset.ask);
+  });
+  document.addEventListener("htmx:beforeRequest", (event) => {
+    if (event.target.id !== "chat-form") return;
+    const box = field();
+    const bubble = document.createElement("div");
+    bubble.className = "chat-msg";
+    bubble.dataset.role = "user";
+    const text = document.createElement("p");
+    text.textContent = box.value.trim();
+    bubble.append(text);
+    document.getElementById("chat-log").append(bubble);
+    document.getElementById("chat-suggestions")?.remove();
+    box.value = "";
+    grow();
+    document.getElementById("chat-pending").scrollIntoView({ block: "end", behavior: "smooth" });
+  });
+  document.addEventListener("htmx:afterRequest", (event) => {
+    if (event.target.id !== "chat-form") return;
+    if (!event.detail.successful) {
+      const bubble = document.createElement("div");
+      bubble.className = "chat-msg";
+      bubble.dataset.role = "assistant";
+      bubble.dataset.failed = "";
+      bubble.innerHTML = '<div class="chat-answer"><p></p></div>';
+      bubble.querySelector("p").textContent = "Δεν μπόρεσα να απαντήσω: δεν υπάρχει σύνδεση ή ο server δεν απάντησε. Δοκίμασε ξανά.";
+      document.getElementById("chat-log").append(bubble);
+    }
+    const last = document.getElementById("chat-log").lastElementChild;
+    last?.scrollIntoView({ block: "start", behavior: "smooth" });
+    field()?.focus();
+  });
+  document.addEventListener("DOMContentLoaded", () => {
+    const log = document.getElementById("chat-log");
+    if (log?.lastElementChild) log.lastElementChild.scrollIntoView({ block: "start" });
+  });
+})();
+
 // --- Search: the pop-up from the header (Ctrl K, ⌘K or /). ---------------
 // The input asks /search/ through htmx as you type; the arrow keys move the
 // highlighted result and Enter opens it.

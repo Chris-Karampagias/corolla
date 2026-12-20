@@ -1,0 +1,48 @@
+{% extends "app.html" %}
+
+{% block title %}Βοηθός · My Corolla{% endblock %}
+{% block short_title %}Βοηθός{% endblock %}
+
+{% block content %}
+<div class="chat mx-auto max-w-3xl">
+  <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+    <div>
+      <h1 class="page-title">Βοηθός</h1>
+      <p class="mt-1 max-w-prose text-sm text-muted-foreground">Ρώτα ό,τι θες για το αυτοκίνητο με δικά σου λόγια. Απαντά από τα δεδομένα της εφαρμογής: διαδρομές, βενζίνη, συντήρηση, υπενθυμίσεις. Δεν στέλνει εντολές στο αυτοκίνητο.</p>
+    </div>
+    {% if messages_ %}
+    <form method="post" action="{% url 'assistant-clear' %}">{% csrf_token %}
+      <button class="btn" data-variant="outline" data-size="sm"><c-icon name="plus" size="15" />Νέα συζήτηση</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if not enabled %}
+  <div class="panel mt-6 p-5 text-sm">Ο Βοηθός χρειάζεται το Cloudflare Workers AI: τις ρυθμίσεις <code>CLOUDFLARE_ACCOUNT_ID</code> και <code>CLOUDFLARE_AI_TOKEN</code> στο <code>.env</code> του server.</div>
+  {% else %}
+  <div id="chat-log" class="chat-log" aria-live="polite">
+    {% for message in messages_ %}{% include "garage/_assistant_message.html" %}{% endfor %}
+  </div>
+  <p id="chat-pending" class="chat-pending" aria-hidden="true"><span class="chat-avatar"><c-icon name="chat" size="15" /></span>Ψάχνω στα δεδομένα…</p>
+
+  {% if not messages_ %}
+  <div id="chat-suggestions" class="chat-suggestions">
+    <p class="text-sm text-muted-foreground">Για παράδειγμα:</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      {% for suggestion in suggestions %}<button type="button" class="chat-suggestion" data-ask="{{ suggestion }}">{{ suggestion }}</button>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <form id="chat-form" class="chat-form" method="post" action="{% url 'assistant-ask' %}"
+        hx-post="{% url 'assistant-ask' %}" hx-target="#chat-log" hx-swap="beforeend"
+        hx-indicator="#chat-pending" hx-disabled-elt="find button">
+    {% csrf_token %}
+    <label for="chat-input" class="sr-only">Η ερώτησή σου</label>
+    <textarea id="chat-input" name="message" rows="1" maxlength="1000" required autocomplete="off"
+              placeholder="Ρώτα κάτι για το αυτοκίνητο"></textarea>
+    <button class="btn" data-size="icon" aria-label="Στείλε"><c-icon name="arrow-up" /></button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

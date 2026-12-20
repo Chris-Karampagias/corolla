@@ -9,6 +9,7 @@ from . import (
     views_services,
     views_settings,
     views_stats,
+    views_assistant,
     views_search,
     views_trips,
 )
@@ -18,6 +19,9 @@ urlpatterns = [
     path("sync/", views.sync_now, name="sync"),
     path("search/", views_search.search, name="search"),
     path("search/related/", views_search.related, name="search-related"),
+    path("assistant/", views_assistant.page, name="assistant"),
+    path("assistant/ask/", views_assistant.ask, name="assistant-ask"),
+    path("assistant/clear/", views_assistant.clear, name="assistant-clear"),
     # Trips and places
     path("trips/", views_trips.trip_list, name="trips"),
     path("trips/places/", views_trips.trip_places, name="trip-places"),

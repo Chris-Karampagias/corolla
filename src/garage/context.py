@@ -17,6 +17,7 @@ SECTIONS = {
     "command": "control",
     "panel": "control",
     "settings": "settings",
+    "assistant": "assistant",
 }
 
 
