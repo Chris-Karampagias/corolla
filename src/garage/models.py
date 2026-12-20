@@ -206,6 +206,41 @@ class FuelPrice(models.Model):
     def __str__(self):
         return f"{self.day:%d/%m/%Y} {self.area}: {self.unleaded_95}"
 
+
+class ServicePrice(models.Model):
+    """What one scheduled service costs, by Toyota Hellas' service cost
+    calculator (local.toyota.gr) for one model at one dealer: the parts at
+    Toyota's highest retail prices, the labour at that dealer's rate."""
+
+    model_code = models.CharField("Κωδικός μοντέλου", max_length=20)
+    dealer_id = models.CharField("Κωδικός συνεργείου", max_length=10)
+    dealer = models.CharField("Συνεργείο", max_length=120)
+    service_id = models.CharField(max_length=30)
+    name = models.CharField("Service", max_length=120)
+    km = models.PositiveIntegerField("Χιλιόμετρα")
+    years = models.PositiveSmallIntegerField("Χρόνια", null=True)
+    parts = models.JSONField("Ανταλλακτικά", default=list)  # [{code, description, quantity, price}]
+    labour_hours = models.DecimalField("Εργατοώρες", max_digits=6, decimal_places=2, null=True)
+    labour = models.DecimalField("Εργασία (€)", max_digits=8, decimal_places=2, null=True)
+    parts_total = models.DecimalField("Ανταλλακτικά (€)", max_digits=8, decimal_places=2, null=True)
+    vat = models.DecimalField("ΦΠΑ (€)", max_digits=8, decimal_places=2, null=True)
+    total = models.DecimalField("Σύνολο με ΦΠΑ (€)", max_digits=8, decimal_places=2)
+    previous_total = models.DecimalField("Προηγούμενο σύνολο (€)", max_digits=8, decimal_places=2, null=True)
+    changed_at = models.DateTimeField("Άλλαξε", null=True)
+    fetched_at = models.DateTimeField("Ενημερώθηκε")
+
+    class Meta:
+        ordering = ["km"]
+        constraints = [
+            models.UniqueConstraint(fields=["model_code", "dealer_id", "km"], name="service_price_model_dealer_km")
+        ]
+        verbose_name = "Τιμή service Toyota"
+        verbose_name_plural = "Τιμές service Toyota"
+
+    def __str__(self):
+        return f"{self.name}: {self.total} €"
+
+
 class Place(models.Model):
     """The name of a frequent place (reverse geocoding, cached).
     `key` is the place's cell on a ~300 m grid."""

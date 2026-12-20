@@ -151,6 +151,11 @@ R2_SECRET_ACCESS_KEY = setting("R2_SECRET_ACCESS_KEY", "")
 # The prefecture whose average petrol price the fuel costs use, as the
 # Ministry's daily bulletin names it (ΝΟΜΟΣ …).
 FUEL_PRICE_AREA = setting("FUEL_PRICE_AREA", "ΑΤΤΙΚΗΣ")
+# Toyota Hellas' service price list: the model and the dealer, by the codes of
+# its calculator (local.toyota.gr/servicecostcalculator). ZWE219L: Corolla
+# HB/TS 1.8 Hybrid (2023 - ); 11: Πλέστης Α.Ε., Ελευσίνα.
+TOYOTA_SERVICE_MODEL = setting("TOYOTA_SERVICE_MODEL", "ZWE219L")
+TOYOTA_SERVICE_DEALER = setting("TOYOTA_SERVICE_DEALER", "11")
 if R2_BUCKET:
     STORAGES["default"] = {"BACKEND": "garage.r2.R2Storage"}
 MEDIA_ROOT = PROJECT_DIR / "media"
@@ -164,7 +169,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Email: Brevo's HTTP API on the server (DigitalOcean blocks SMTP there),
 # SMTP to Mailpit locally. With neither, emails are printed to the console.
-DEFAULT_FROM_EMAIL = setting("EMAIL_FROM", "Corolla Hybrid <corolla@makematter.io>")
+DEFAULT_FROM_EMAIL = setting("EMAIL_FROM", "My Corolla <corolla@makematter.io>")
 BREVO_API_KEY = setting("BREVO_API_KEY", "")
 if BREVO_API_KEY:
     EMAIL_BACKEND = "garage.brevo.EmailBackend"

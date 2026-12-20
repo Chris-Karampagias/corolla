@@ -1,4 +1,4 @@
-// Corolla: keeps the app's own files for speed and shows a page when offline.
+// My Corolla: keeps the app's own files for speed and shows a page when offline.
 // Pages and data always come from the server (they change with every sync).
 const CACHE = "corolla-{{ version }}";
 const SHELL = [{% for url in shell %}"{{ url|escapejs }}", {% endfor %}"/offline/"];

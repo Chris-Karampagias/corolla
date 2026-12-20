@@ -1,28 +1,10 @@
-{% extends "app.html" %}
+{% extends "garage/services_base.html" %}
 
-{% block title %}Συντήρηση · Corolla{% endblock %}
-{% block short_title %}Συντήρηση{% endblock %}
+{% block tab_title %}Ιστορικό service{% endblock %}
 
-{% block content %}
-<h1 class="page-title">Συντήρηση</h1>
-<p class="mt-1 max-w-prose text-sm text-muted-foreground">Τα service της Toyota έρχονται μόνα τους. Πρόσθεσε ό,τι έγινε αλλού, π.χ. μια αλλαγή λαδιών: οι <a href="{% url 'reminders' %}" class="underline underline-offset-2 hover:text-foreground">υπενθυμίσεις</a> μετράνε από την τελευταία.</p>
-
-{% if not vehicle %}
-<div class="panel mt-6 p-5"><p>Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.</p></div>
-{% else %}
-{% if dues %}
-<section aria-labelledby="next" class="mt-6">
-  <div class="flex items-baseline justify-between gap-2">
-    <h2 id="next" class="section-title">Επόμενα</h2>
-    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'reminders' %}">Κανόνες</a>
-  </div>
-  {% include "garage/_due_list.html" %}
-  {% if pace %}<p class="mt-2 text-xs text-muted-foreground">Οι ημερομηνίες είναι εκτίμηση από τα περίπου {{ pace.km_per_day|floatformat:0 }} km που κάνεις την ημέρα τις τελευταίες εβδομάδες.</p>{% endif %}
-</section>
-{% endif %}
-
-<form id="service-filters" class="mt-6" method="get" action="{% url 'services' %}"
-      hx-get="{% url 'services' %}" hx-target="#service-results" hx-swap="outerHTML" hx-push-url="true"
+{% block tab %}
+<form id="service-filters" class="mt-5" method="get" action="{% url 'services-history' %}"
+      hx-get="{% url 'services-history' %}" hx-target="#service-results" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:500ms from:input, submit"
       x-data="{ open: {{ filters_on|yesno:'true,false' }} }">
   <div class="flex flex-wrap items-center gap-2">
@@ -62,5 +44,4 @@
 </form>
 
 {% include "garage/_service_results.html" %}
-{% endif %}
 {% endblock %}

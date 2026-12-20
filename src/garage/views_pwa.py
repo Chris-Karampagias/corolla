@@ -15,8 +15,8 @@ THEME_DARK = "#12171d"
 @cache_control(max_age=3600)
 def manifest(request):
     data = {
-        "name": "Corolla Hybrid",
-        "short_name": "Corolla",
+        "name": "My Corolla",
+        "short_name": "My Corolla",
         "description": "Το αυτοκίνητο: θέση, διαδρομές, service και κλιματισμός.",
         "lang": "el",
         "start_url": "/",

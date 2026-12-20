@@ -1,5 +1,5 @@
-"""`manage.py sync`: the fuel price bulletins not read yet, one Toyota sync,
-then the reminder emails.
+"""`manage.py sync`: the fuel price bulletins not read yet, Toyota's service
+price list every 15 days, one Toyota sync, then the reminder emails.
 
 The `sync` container (deploy/scheduler.sh) runs it every 6 hours.
 """
@@ -8,7 +8,7 @@ import logging
 
 from django.core.management.base import BaseCommand, CommandError
 
-from garage import fuel
+from garage import fuel, service_prices
 from garage.models import SyncRun
 from garage.sync import SyncBusy, sync
 
@@ -23,6 +23,12 @@ class Command(BaseCommand):
             self.stdout.write(f"fuel prices: {fuel.update()}")
         except Exception:  # the prices must never stop the sync
             log.exception("fuel prices failed")
+        try:
+            prices = service_prices.update()
+            if prices is not None:
+                self.stdout.write(f"service prices: {prices}")
+        except Exception:
+            log.exception("service prices failed")
         try:
             run = sync(trigger=SyncRun.Trigger.CRON)
         except SyncBusy as busy:

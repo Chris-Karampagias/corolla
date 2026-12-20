@@ -1,0 +1,33 @@
+{% extends "app.html" %}
+
+{% block title %}{% block tab_title %}Συντήρηση{% endblock %} · My Corolla{% endblock %}
+{% block short_title %}Συντήρηση{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Συντήρηση</h1>
+<p class="mt-1 max-w-prose text-sm text-muted-foreground">Τα service της Toyota έρχονται μόνα τους. Πρόσθεσε ό,τι έγινε αλλού, π.χ. μια αλλαγή λαδιών: οι <a href="{% url 'reminders' %}" class="underline underline-offset-2 hover:text-foreground">υπενθυμίσεις</a> μετράνε από την τελευταία.</p>
+
+{% if not vehicle %}
+<div class="panel mt-6 p-5"><p>Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.</p></div>
+{% else %}
+{# Always on top, whatever the tab. #}
+{% if dues %}
+<section aria-labelledby="next" class="mt-6">
+  <div class="flex items-baseline justify-between gap-2">
+    <h2 id="next" class="section-title">Επόμενα</h2>
+    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'reminders' %}">Κανόνες</a>
+  </div>
+  {% include "garage/_due_list.html" %}
+  {% if pace %}<p class="mt-2 text-xs text-muted-foreground">Οι ημερομηνίες είναι εκτίμηση από τα περίπου {{ pace.km_per_day|floatformat:0 }} km που κάνεις την ημέρα τις τελευταίες εβδομάδες.</p>{% endif %}
+</section>
+{% endif %}
+
+<nav class="segments mt-8" aria-label="Συντήρηση">
+  <a href="{% url 'services' %}" {% if request.resolver_match.url_name == 'services' %}aria-current="page"{% endif %}>Επισκόπηση</a>
+  <a href="{% url 'services-planned' %}" {% if request.resolver_match.url_name == 'services-planned' %}aria-current="page"{% endif %}><span class="sm:hidden">Προβλεπόμενα</span><span class="hidden sm:inline">Προβλεπόμενα service</span></a>
+  <a href="{% url 'services-history' %}" {% if request.resolver_match.url_name == 'services-history' %}aria-current="page"{% endif %}><span class="sm:hidden">Ιστορικό</span><span class="hidden sm:inline">Ιστορικό service</span></a>
+</nav>
+
+{% block tab %}{% endblock %}
+{% endif %}
+{% endblock %}

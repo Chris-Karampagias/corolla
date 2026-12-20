@@ -111,3 +111,9 @@ class FuelPriceAdmin(admin.ModelAdmin):
 class SavedPlaceAdmin(admin.ModelAdmin):
     list_display = ("name", "address", "created_at")
     search_fields = ("name", "address")
+
+
+@admin.register(models.ServicePrice)
+class ServicePriceAdmin(admin.ModelAdmin):
+    list_display = ("name", "km", "total", "labour_hours", "dealer", "fetched_at", "changed_at")
+    readonly_fields = ("fetched_at", "changed_at", "previous_total")

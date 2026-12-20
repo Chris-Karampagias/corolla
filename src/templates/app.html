@@ -7,7 +7,7 @@
   <aside class="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-border px-3 py-5 md:flex">
     <a href="{% url 'home' %}" class="flex items-center gap-2.5 px-3 text-[1.0625rem] font-semibold tracking-tight">
       <img src="{% static 'pwa/icon-192.png' %}" alt="" width="28" height="28" class="rounded-lg">
-      Corolla Hybrid
+      My Corolla
     </a>
     <nav class="sidenav grid gap-1" aria-label="Κύρια πλοήγηση">
       <a href="{% url 'home' %}" {% if nav == 'home' %}aria-current="page"{% endif %}><c-icon name="home" />Αρχική</a>
@@ -26,7 +26,7 @@
     <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur md:px-8"
             style="padding-top: env(safe-area-inset-top)">
       {% block back %}{% endblock %}
-      <p class="min-w-0 flex-1 truncate font-semibold tracking-tight md:hidden">{% block short_title %}Corolla Hybrid{% endblock %}</p>
+      <p class="min-w-0 flex-1 truncate font-semibold tracking-tight md:hidden">{% block short_title %}My Corolla{% endblock %}</p>
       <div class="hidden flex-1 md:block"></div>
       <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Φωτεινό ή σκοτεινό θέμα"
               onclick="corollaTheme.toggle()">

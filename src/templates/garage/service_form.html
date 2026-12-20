@@ -1,8 +1,8 @@
 {% extends "app.html" %}
 
-{% block title %}{% if record %}Καταχώρηση συντήρησης{% else %}Νέα καταχώρηση{% endif %} · Corolla{% endblock %}
+{% block title %}{% if record %}Καταχώρηση συντήρησης{% else %}Νέα καταχώρηση{% endif %} · My Corolla{% endblock %}
 {% block short_title %}{% if record %}Καταχώρηση{% else %}Νέα καταχώρηση{% endif %}{% endblock %}
-{% block back %}<a href="{% if record %}{% url 'service-detail' record.pk %}{% else %}{% url 'services' %}{% endif %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Πίσω"><c-icon name="left" /></a>{% endblock %}
+{% block back %}<a href="{% if record %}{% url 'service-detail' record.pk %}{% else %}{% url 'services-history' %}{% endif %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Πίσω"><c-icon name="left" /></a>{% endblock %}
 
 {% block content %}
 <h1 class="page-title">{% if record %}{{ record.get_kind_display }}, {{ record.date|date:"j/n/Y" }}{% else %}Νέα καταχώρηση{% endif %}</h1>
@@ -25,7 +25,7 @@
   <c-field :field="form.notes" />
   <div class="flex flex-wrap gap-2">
     <button type="submit" class="btn">Αποθήκευση</button>
-    <a href="{% if record %}{% url 'service-detail' record.pk %}{% else %}{% url 'services' %}{% endif %}" class="btn" data-variant="outline">Άκυρο</a>
+    <a href="{% if record %}{% url 'service-detail' record.pk %}{% else %}{% url 'services-history' %}{% endif %}" class="btn" data-variant="outline">Άκυρο</a>
   </div>
 </form>
 

@@ -1,1 +1,66 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#17202b"/><g fill="none" stroke-width="56"><path d="M126.1 351 A150 150 0 0 1 331 146.1" stroke="#4a94ea"/><path d="M352.4 161.1 A150 150 0 0 1 385.9 351" stroke="#d18f2b"/></g><path d="M256 276 L283.2 174.6" stroke="#e8edf2" stroke-width="22" stroke-linecap="round"/><circle cx="256" cy="276" r="30" fill="#e8edf2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- My Corolla: a white Corolla hatchback in profile, on the hybrid's road
+       (blue: electric, amber: engine). The PNG icons are drawn from this file. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.62" stop-color="#eef1f4"/>
+      <stop offset="1" stop-color="#c9d0d8"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3644"/>
+      <stop offset="1" stop-color="#0d1218"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#17202b"/>
+  <g id="car" transform="translate(0 -44)">
+    <!-- road -->
+    <rect x="52" y="386" width="240" height="13" rx="6.5" fill="#4a94ea"/>
+    <rect x="304" y="386" width="156" height="13" rx="6.5" fill="#d18f2b"/>
+    <!-- body -->
+    <path fill="url(#body)" d="
+      M 60 350
+      C 50 348 46 338 47 326
+      L 50 300
+      C 51 290 56 282 62 274
+      L 70 262
+      C 73 258 78 256 86 255
+      L 96 254
+      C 118 240 140 230 164 226
+      C 200 219 248 216 286 218
+      C 300 219 310 224 322 232
+      L 366 266
+      C 396 270 424 276 446 282
+      C 460 286 468 296 470 310
+      L 471 330
+      C 471 342 466 349 456 350
+      L 419.3 350
+      A 48 48 0 1 0 328.7 350
+      L 183.3 350
+      A 48 48 0 1 0 92.7 350
+      Z"/>
+    <!-- sill -->
+    <path fill="#b9c1cb" d="M 183 350 L 329 350 L 331 341 L 181 341 Z"/>
+    <!-- side windows; the B-pillar stays body colour -->
+    <path fill="url(#glass)" d="M 100 272 L 120 250 C 142 238 178 231 214 228 L 216 272 Z"/>
+    <path fill="url(#glass)" d="M 227 227 C 254 225 278 226 292 230 C 304 234 316 243 328 253 L 350 273 L 228 273 Z"/>
+    <!-- character line -->
+    <path fill="none" stroke="#c3cad3" stroke-width="3" stroke-linecap="round" d="M 64 294 C 170 290 310 290 456 300"/>
+    <!-- head and tail lights, lower grille -->
+    <path fill="#0f151c" d="M 418 280 L 456 288 C 463 291 466 296 467 302 L 432 293 Z"/>
+    <path fill="#9fd0ff" d="M 436 287 L 455 291 L 458 296 L 441 292 Z"/>
+    <path fill="#c4262e" d="M 50 280 L 82 272 L 84 284 L 50 292 Z"/>
+    <path fill="#0f151c" d="M 440 328 L 469 326 L 468 338 L 444 340 Z"/>
+    <!-- wheels -->
+    <g>
+      <circle cx="138" cy="342" r="42" fill="#0b0f14"/>
+      <circle cx="138" cy="342" r="28" fill="#aeb8c3"/>
+      <circle cx="138" cy="342" r="20" fill="#5f6b78"/>
+      <circle cx="138" cy="342" r="7" fill="#d4dbe2"/>
+      <circle cx="374" cy="342" r="42" fill="#0b0f14"/>
+      <circle cx="374" cy="342" r="28" fill="#aeb8c3"/>
+      <circle cx="374" cy="342" r="20" fill="#5f6b78"/>
+      <circle cx="374" cy="342" r="7" fill="#d4dbe2"/>
+    </g>
+  </g>
+</svg>

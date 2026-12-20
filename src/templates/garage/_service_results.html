@@ -5,10 +5,10 @@
 
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h2 id="history" class="section-title">Ιστορικό</h2>
+      <h2 id="history" class="sr-only">Ιστορικό service</h2>
       <p class="text-sm text-muted-foreground">
         {% if filters_on %}{{ records|length }} από τις {{ total }} καταχωρήσεις{% else %}{{ total }} καταχωρήσεις{% endif %}{% if cost %}, κόστος {{ cost|floatformat:"2g" }} €{% if has_purchase %} χωρίς την αγορά{% endif %}{% endif %}.
-        {% if filters_on %}<a href="{% url 'services' %}" class="underline underline-offset-2 hover:text-foreground">Όλες</a>{% endif %}
+        {% if filters_on %}<a href="{% url 'services-history' %}" class="underline underline-offset-2 hover:text-foreground">Όλες</a>{% endif %}
       </p>
     </div>
     <a href="{% url 'service-new' %}" class="btn"><c-icon name="plus" size="16" />Νέα καταχώρηση</a>

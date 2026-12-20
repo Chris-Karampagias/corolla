@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}Corolla{% endblock %}</title>
+  <title>{% block title %}My Corolla{% endblock %}</title>
   <meta name="theme-color" content="#f2f4f7">
   <script>
     // Before the first paint, so a dark phone never flashes white.
@@ -15,10 +15,11 @@
     })();
   </script>
   <link rel="manifest" href="{% url 'manifest' %}">
-  <link rel="icon" href="{% static 'pwa/icon-192.png' %}" type="image/png">
+  <link rel="icon" href="{% static 'pwa/icon.svg' %}" type="image/svg+xml">
+  <link rel="icon" href="{% static 'pwa/favicon-32.png' %}" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Corolla">
+  <meta name="apple-mobile-web-app-title" content="My Corolla">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preload" href="{% static 'fonts/commissioner-greek.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">

@@ -1,4 +1,4 @@
-# Corolla
+# My Corolla
 
 Django σε docker compose στο droplet της DigitalOcean, με βάση Postgres στο Neon και email μέσω του API του Brevo. Οι προδιαγραφές είναι στο [SPEC.md](SPEC.md).
 
@@ -28,7 +28,7 @@ docker compose run --rm assets   # ξαναχτίζει την CSS μετά απ
 - `DATABASE_URL`: το connection string του Neon
 - `TOYOTA_USERNAME`, `TOYOTA_PASSWORD`
 - `BREVO_API_KEY`: το API key του Brevo (`xkeysib-…`). Η DigitalOcean κόβει το SMTP, γι' αυτό τα email φεύγουν από το HTTP API του Brevo (`src/garage/brevo.py`). Τοπικά πάνε με SMTP στο Mailpit. Χωρίς κανένα από τα δύο γράφονται στο log.
-- `EMAIL_FROM`: ο αποστολέας, `Corolla Hybrid <corolla@makematter.io>`.
+- `EMAIL_FROM`: ο αποστολέας, `My Corolla <corolla@makematter.io>`.
 - `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`: το ιδιωτικό bucket `corolla-files` του Cloudflare R2 για τα αρχεία των εγγράφων (API token με Object Read & Write μόνο σε αυτό). Χωρίς αυτά, τα αρχεία μένουν σε φάκελο (`media/`, τοπικά).
 - `FUEL_PRICE_AREA`: ο νομός του οποίου τη μέση τιμή αμόλυβδης 95 παίρνει το κόστος βενζίνης, όπως τον γράφει το δελτίο (`ΑΤΤΙΚΗΣ`, η προεπιλογή).
 

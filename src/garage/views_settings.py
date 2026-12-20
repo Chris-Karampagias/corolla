@@ -92,7 +92,7 @@ def test_email(request):
             try:
                 send(
                     address,
-                    "Δοκιμή ειδοποιήσεων · Corolla",
+                    "Δοκιμή ειδοποιήσεων · My Corolla",
                     "Αν το διαβάζεις, οι ειδοποιήσεις για service και λάδια φτάνουν σε αυτό το email.",
                 )
             except MailError as error:

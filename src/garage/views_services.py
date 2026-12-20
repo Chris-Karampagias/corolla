@@ -1,4 +1,5 @@
-"""Maintenance: the history of services with filters, and one record's form."""
+"""Maintenance: an overview, the scheduled services ahead with Toyota's prices,
+the history of services with filters, and one record's form."""
 
 from django import forms
 from django.contrib import messages
@@ -10,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import planned, service_prices
 from .forms import BasecoatMixin, ServiceRecordForm
 from .models import Document, DocumentFile, DocumentLine, ServiceRecord, Vehicle
 from .r2 import R2Storage
@@ -107,18 +109,75 @@ def _with_parts(records, form):
     return records
 
 
+def _header(vehicle) -> dict:
+    """What every tab shows on top: the next service and oil change."""
+    dues = evaluate_all(vehicle) if vehicle else []
+    return {"vehicle": vehicle, "dues": dues, "pace": dues[0].pace if dues else None}
+
+
 @login_required
 def services(request):
+    """Overview: what was spent, the last service, the next one and its cost."""
+    vehicle = Vehicle.objects.first()
+    context = _header(vehicle)
+    records = ServiceRecord.objects.all()
+    running = records.exclude(kind=ServiceRecord.Kind.PURCHASE)
+    purchase = records.filter(kind=ServiceRecord.Kind.PURCHASE).order_by("date").first()
+    ahead = planned.planned(vehicle, context["pace"]) if vehicle else []
+    spent = running.aggregate(total=Sum("cost"))["total"]
+    kinds = dict(ServiceRecord.Kind.choices)
+    driven = (
+        vehicle.odometer_km - purchase.odometer_km
+        if vehicle and vehicle.odometer_km and purchase and purchase.odometer_km is not None
+        else None
+    )
+    context |= {
+        "spent": spent,
+        "records_count": records.count(),
+        "documents_count": Document.objects.count(),
+        "driven": driven,
+        "per_km": float(spent) / driven if spent and driven else None,
+        "last_service": records.filter(kind=ServiceRecord.Kind.SERVICE).order_by("-date").first(),
+        "next_planned": ahead[0] if ahead else None,
+        "year_cost": planned.total(ahead, 365),
+        "recent": running.annotate(document_count=Count("documents")).order_by("-date", "-odometer_km")[:4],
+        "by_kind": [
+            row | {"label": kinds.get(row["kind"], row["kind"])}
+            for row in running.exclude(cost__isnull=True).exclude(cost=0).values("kind")
+            .annotate(total=Sum("cost"), count=Count("id")).order_by("-total")
+        ],
+    }
+    return render(request, "garage/services_overview.html", context)
+
+
+@login_required
+def services_planned(request):
+    """The scheduled services ahead, with Toyota's prices."""
+    vehicle = Vehicle.objects.first()
+    context = _header(vehicle)
+    ahead = planned.planned(vehicle, context["pace"]) if vehicle else []
+    prices = service_prices.price_list()
+    context |= {
+        "planned": ahead,
+        "last_km": ahead[-1].price.km if ahead else None,
+        "year_cost": planned.total(ahead, 365),
+        "five_years_cost": planned.total(ahead, 5 * 365),
+        "fetched_at": max((p.fetched_at for p in prices), default=None),
+        "dealer": prices[0].dealer if prices else "",
+        "every_days": service_prices.EVERY_DAYS,
+    }
+    return render(request, "garage/services_planned.html", context)
+
+
+@login_required
+def services_history(request):
     vehicle = Vehicle.objects.first()
     form, records, filters_on = _filtered(request.GET)
     partial = request.headers.get("HX-Target") == "service-results"
     # The filters only redraw the list; the expected days are for the full page.
-    dues = evaluate_all(vehicle) if vehicle and not partial else []
-    context = {
-        "vehicle": vehicle,
+    context = {"vehicle": vehicle} if partial else _header(vehicle)
+    context |= {
         "form": form,
-        "dues": dues,
-        "pace": dues[0].pace if dues else None,
         "records": _with_parts(records, form),
         "filters_on": filters_on,
         "total": ServiceRecord.objects.count(),
@@ -126,7 +185,7 @@ def services(request):
         "cost": records.exclude(kind=ServiceRecord.Kind.PURCHASE).aggregate(total=Sum("cost"))["total"],
         "has_purchase": records.filter(kind=ServiceRecord.Kind.PURCHASE, cost__isnull=False).exists(),
     }
-    return render(request, "garage/_service_results.html" if partial else "garage/services.html", context)
+    return render(request, "garage/_service_results.html" if partial else "garage/services_history.html", context)
 
 
 @login_required
@@ -158,7 +217,7 @@ def service_delete(request, pk):
     record = get_object_or_404(ServiceRecord, pk=pk, source=ServiceRecord.Source.MANUAL)
     record.delete()
     messages.success(request, "Η καταχώρηση διαγράφηκε.")
-    return redirect("services")
+    return redirect("services-history")
 
 
 @login_required

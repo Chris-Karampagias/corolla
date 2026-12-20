@@ -28,6 +28,8 @@ urlpatterns = [
     path("settings/", views_settings.settings_page, name="settings"),
     # Service records
     path("services/", views_services.services, name="services"),
+    path("services/planned/", views_services.services_planned, name="services-planned"),
+    path("services/history/", views_services.services_history, name="services-history"),
     path("services/new/", views_services.service_edit, name="service-new"),
     path("services/<int:pk>/", views_services.service_detail, name="service-detail"),
     path("services/<int:pk>/edit/", views_services.service_edit, name="service-edit"),

@@ -1,8 +1,8 @@
 {% extends "app.html" %}
 
-{% block title %}{{ record.get_kind_display }}, {{ record.date|date:"j/n/Y" }} · Corolla{% endblock %}
+{% block title %}{{ record.get_kind_display }}, {{ record.date|date:"j/n/Y" }} · My Corolla{% endblock %}
 {% block short_title %}Καταχώρηση{% endblock %}
-{% block back %}<a href="{% url 'services' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Συντήρηση"><c-icon name="left" /></a>{% endblock %}
+{% block back %}<a href="{% url 'services-history' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Ιστορικό service"><c-icon name="left" /></a>{% endblock %}
 
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-3">

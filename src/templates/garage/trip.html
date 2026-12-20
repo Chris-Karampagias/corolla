@@ -1,7 +1,7 @@
 {% extends "app.html" %}
 {% load static garage %}
 
-{% block title %}Διαδρομή {{ local_start|date:"j/n H:i" }} · Corolla{% endblock %}
+{% block title %}Διαδρομή {{ local_start|date:"j/n H:i" }} · My Corolla{% endblock %}
 {% block short_title %}Διαδρομή{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 {% block back %}<a href="{% url 'trips' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Όλες οι διαδρομές"><c-icon name="left" /></a>{% endblock %}
