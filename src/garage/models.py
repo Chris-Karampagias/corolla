@@ -494,6 +494,12 @@ class MaintenanceRule(models.Model):
     interval_months = models.PositiveSmallIntegerField("Κάθε (μήνες)", null=True, blank=True)
     warn_km = models.PositiveIntegerField("Ειδοποίηση πριν (km)", default=1000)
     warn_days = models.PositiveSmallIntegerField("Ειδοποίηση πριν (ημέρες)", default=30)
+    cost = models.DecimalField(
+        "Κόστος κάθε φορά (€)", max_digits=8, decimal_places=2, null=True, blank=True,
+        help_text="Για την εκτίμηση των εξόδων. Τα service της Toyota παίρνουν την τιμή τους από τον "
+                  "τιμοκατάλογο. Για τα λάδια, αν μείνει άδειο, μετράει η τιμή της Toyota για λάδι, φίλτρο "
+                  "και φλάντζα κάρτερ, με μισή ώρα εργασία.",
+    )
     notes = models.TextField("Σημειώσεις", blank=True)
 
     class Meta:

@@ -139,7 +139,7 @@ def services(request):
         "per_km": float(spent) / driven if spent and driven else None,
         "last_service": records.filter(kind=ServiceRecord.Kind.SERVICE).order_by("-date").first(),
         "next_planned": ahead[0] if ahead else None,
-        "year_cost": planned.total(ahead, 365),
+        "year_cost": planned.total(ahead, 365, oil=planned.oil_changes(vehicle, context["pace"], ahead)),
         "recent": running.annotate(document_count=Count("documents")).order_by("-date", "-odometer_km")[:4],
         "by_kind": [
             row | {"label": kinds.get(row["kind"], row["kind"])}
@@ -156,12 +156,26 @@ def services_planned(request):
     vehicle = Vehicle.objects.first()
     context = _header(vehicle)
     ahead = planned.planned(vehicle, context["pace"]) if vehicle else []
+    oil = planned.oil_changes(vehicle, context["pace"], ahead)
+    rule = planned.oil_rule()
+    oil_cost, oil_source = planned.oil_change_cost(rule)
     prices = service_prices.price_list()
+    today = timezone.now().astimezone(LOCAL_TZ).date()
+
+    def within(day, days):
+        return day is not None and (day - today).days <= days
+
     context |= {
         "planned": ahead,
+        "rows": planned.with_oil(ahead, oil, today),
         "last_km": ahead[-1].price.km if ahead else None,
-        "year_cost": planned.total(ahead, 365),
-        "five_years_cost": planned.total(ahead, 5 * 365),
+        "year_cost": planned.total(ahead, 365, today, oil),
+        "five_years_cost": planned.total(ahead, 5 * 365, today, oil),
+        "five_years_services": sum(1 for i in ahead if i.estimate and within(i.estimate.day, 5 * 365)),
+        "five_years_oil": sum(1 for o in oil if within(o.day, 5 * 365)),
+        "oil_rule": rule,
+        "oil_cost": oil_cost,
+        "oil_source": oil_source,
         "fetched_at": max((p.fetched_at for p in prices), default=None),
         "dealer": prices[0].dealer if prices else "",
         "every_days": service_prices.EVERY_DAYS,

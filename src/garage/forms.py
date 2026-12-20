@@ -49,6 +49,7 @@ class MaintenanceRuleForm(BasecoatMixin, forms.ModelForm):
             "interval_months",
             "warn_km",
             "warn_days",
+            "cost",
             "notes",
         ]
 
