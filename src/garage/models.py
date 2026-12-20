@@ -6,6 +6,7 @@ Trunc. That is why Trip keeps its own year and month (Europe/Athens).
 """
 
 import uuid
+from datetime import date
 from decimal import Decimal
 from pathlib import PurePath
 
@@ -32,6 +33,13 @@ class Vehicle(models.Model):
     # what Django does to add a NOT NULL column with a default.
     climate_settings = models.JSONField("Ρυθμίσεις κλιματισμού", null=True, blank=True)
     climate_status = models.JSONField("Κατάσταση κλιματισμού", null=True, blank=True)
+
+    # From the registration certificate and the specifications sheet:
+    # lists of {"code", "label", "value"} (code: the field on the certificate)
+    # and {"group", "label", "value"}, in the order they are printed.
+    plate = models.CharField("Αριθμός κυκλοφορίας", max_length=20, blank=True)
+    registration = models.JSONField("Άδεια κυκλοφορίας", null=True, blank=True)
+    specs = models.JSONField("Τεχνικά χαρακτηριστικά", null=True, blank=True)
 
     class Meta:
         verbose_name = "Αυτοκίνητο"
@@ -304,9 +312,11 @@ class ServiceRecord(models.Model):
         SERVICE = "service", "Service"
         OIL_CHANGE = "oil_change", "Αλλαγή λαδιών"
         CHECK = "check", "Έλεγχος"
+        KTEO = "kteo", "Τεχνικός έλεγχος (ΚΤΕΟ)"
         REPAIR = "repair", "Επισκευή / εγγύηση"
-        TIRES = "tires", "Ελαστικά"
-        PARTS = "parts", "Ανταλλακτικά / αξεσουάρ"
+        TIRES = "tires", "Αντικατάσταση ελαστικών"
+        PARTS = "parts", "Αγορά ανταλλακτικών / αξεσουάρ"
+        CARE = "care", "Γυάλισμα & προστασία χρώματος"
         PURCHASE = "purchase", "Αγορά αυτοκινήτου"
         DELIVERY = "delivery", "Παράδοση"
         OTHER = "other", "Άλλο"
@@ -318,10 +328,17 @@ class ServiceRecord(models.Model):
     vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="services")
     date = models.DateField("Ημερομηνία")
     odometer_km = models.PositiveIntegerField("Χιλιόμετρα", null=True, blank=True)
-    kind = models.CharField("Είδος", max_length=20, choices=Kind.choices, default=Kind.SERVICE)
-    title = models.CharField("Τίτλος", max_length=200, blank=True)
+    kind = models.CharField("Ενέργεια", max_length=20, choices=Kind.choices, default=Kind.SERVICE)
+    title = models.CharField("Περιγραφή", max_length=300, blank=True)
     includes_oil_change = models.BooleanField("Περιλαμβάνει αλλαγή λαδιών", default=False)
     cost = models.DecimalField("Κόστος €", max_digits=8, decimal_places=2, null=True, blank=True)
+    # As in the maintenance spreadsheet: with VAT, and who paid when it was not us.
+    parts_cost = models.DecimalField("Κόστος ανταλλακτικών €", max_digits=8, decimal_places=2, null=True, blank=True)
+    labour_cost = models.DecimalField("Κόστος εργασίας €", max_digits=8, decimal_places=2, null=True, blank=True)
+    billed_to = models.CharField(
+        "Τιμολογήθηκε σε", max_length=200, blank=True,
+        help_text="Αν το πλήρωσε άλλος, π.χ. η αντιπροσωπεία πριν την παράδοση.",
+    )
     provider = models.CharField("Συνεργείο", max_length=200, blank=True)
     notes = models.TextField("Σημειώσεις", blank=True)
 
@@ -345,8 +362,76 @@ class ServiceRecord(models.Model):
         return self.kind == self.Kind.OIL_CHANGE or self.includes_oil_change
 
 
+class InsurancePolicy(models.Model):
+    """One insurance contract of the car, with its covers."""
+
+    class Kind(models.TextChoices):
+        CAR = "car", "Ασφάλιση αυτοκινήτου"
+        ROADSIDE = "roadside", "Οδική βοήθεια"
+        GLASS = "glass", "Θραύση κρυστάλλων"
+        LEGAL = "legal", "Νομική προστασία"
+        ACCIDENT = "accident", "Προσωπικό ατύχημα"
+        OTHER = "other", "Άλλο"
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="policies")
+    kind = models.CharField("Είδος", max_length=20, choices=Kind.choices)
+    insurer = models.CharField("Ασφαλιστική εταιρεία", max_length=200)
+    broker = models.CharField("Διαμεσολαβητής", max_length=200, blank=True)
+    number = models.CharField("Αριθμός συμβολαίου", max_length=60, blank=True)
+    starts_on = models.DateField("Έναρξη")
+    ends_on = models.DateField("Λήξη")
+    premium = models.DecimalField("Ασφάλιστρα € (μικτά)", max_digits=8, decimal_places=2, null=True, blank=True)
+    phones = models.JSONField("Τηλέφωνα", default=list, blank=True)  # [{"label", "number"}]
+    notes = models.TextField("Σημειώσεις", blank=True)
+
+    class Meta:
+        verbose_name = "Ασφαλιστήριο"
+        verbose_name_plural = "Ασφαλιστήρια"
+        ordering = ["-starts_on", "pk"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()}, {self.insurer}"
+
+    def is_current(self, today=None):
+        today = today or date.today()
+        return self.starts_on <= today <= self.ends_on
+
+
+class InsuranceCover(models.Model):
+    """A line of a policy's table of covers, worded as printed."""
+
+    policy = models.ForeignKey(InsurancePolicy, on_delete=models.CASCADE, related_name="covers")
+    position = models.PositiveSmallIntegerField(default=1)
+    name = models.CharField("Κάλυψη", max_length=400)
+    limit = models.CharField("Όριο", max_length=100, blank=True)
+    deductible = models.CharField("Απαλλαγή", max_length=100, blank=True)
+    note = models.CharField("Σημείωση", max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "Κάλυψη"
+        verbose_name_plural = "Καλύψεις"
+        ordering = ["position", "pk"]
+
+    def __str__(self):
+        return self.name
+
+
 class Document(models.Model):
-    """A paper behind a record: an invoice, a receipt, a work order."""
+    """A paper of the car: behind a record (an invoice, a receipt, a work
+    order) or on its own (the registration, a policy, a manual).
+
+    Its `pages` hold everything it says, read from the file or the scan, and
+    `facts` its main details (names, numbers, dates, amounts) as label →
+    value: what search, search by meaning and the Βοηθός read."""
+
+    class Category(models.TextChoices):
+        REGISTRATION = "registration", "Άδεια κυκλοφορίας"
+        PURCHASE = "purchase", "Απόδειξη αγοράς & Δ.Α."
+        VIN = "vin", "Αριθμός πλαισίου"
+        MAINTENANCE = "maintenance", "Αρχείο συντήρησης"
+        INSURANCE = "insurance", "Ασφαλιστήρια συμβόλαια"
+        MATERIAL = "material", "Έγγραφα & υλικό αυτοκινήτου"
+        TAX = "tax", "Φορολογικά"
 
     class Kind(models.TextChoices):
         INVOICE = "invoice", "Τιμολόγιο"
@@ -354,16 +439,45 @@ class Document(models.Model):
         PAYMENT = "payment", "Απόδειξη είσπραξης"
         WORK_ORDER = "work_order", "Εντολή εργασίας"
         DELIVERY_NOTE = "delivery_note", "Δελτίο αποστολής"
+        REGISTRATION = "registration", "Άδεια κυκλοφορίας"
+        POLICY = "policy", "Ασφαλιστήριο συμβόλαιο"
+        ADDENDUM = "addendum", "Πρόσθετη πράξη"
+        SUMMARY = "summary", "Σύνοψη"
+        TERMS = "terms", "Όροι"
+        FORM = "form", "Έντυπο"
+        CERTIFICATE = "certificate", "Βεβαίωση"
+        DECLARATION = "declaration", "Δήλωση"
+        BANK = "bank", "Τραπεζικό αποδεικτικό"
+        MANUAL = "manual", "Εγχειρίδιο"
+        SPECS = "specs", "Τεχνικά χαρακτηριστικά"
+        ARTICLE = "article", "Άρθρο"
+        SPREADSHEET = "spreadsheet", "Υπολογιστικό φύλλο"
+        NOTE = "note", "Σημείωση"
         OTHER = "other", "Άλλο"
 
-    record = models.ForeignKey(ServiceRecord, on_delete=models.CASCADE, related_name="documents")
+    record = models.ForeignKey(
+        ServiceRecord, on_delete=models.CASCADE, related_name="documents", null=True, blank=True
+    )
+    policy = models.ForeignKey(
+        InsurancePolicy, on_delete=models.SET_NULL, related_name="documents", null=True, blank=True
+    )
+    category = models.CharField("Κατηγορία", max_length=20, choices=Category.choices, default=Category.MAINTENANCE)
     kind = models.CharField("Είδος", max_length=20, choices=Kind.choices)
-    date = models.DateField("Ημερομηνία")
+    title = models.CharField("Τίτλος", max_length=250, blank=True)
+    position = models.PositiveSmallIntegerField("Σειρά", default=0)
+    date = models.DateField("Ημερομηνία", null=True, blank=True)
+    valid_from = models.DateField("Ισχύει από", null=True, blank=True)
+    valid_until = models.DateField("Ισχύει έως", null=True, blank=True)
+    copies_in_car = models.PositiveSmallIntegerField(
+        "Αντίτυπα στο αυτοκίνητο", default=0, help_text="Πόσα τυπωμένα πρέπει να υπάρχουν στο αυτοκίνητο."
+    )
     number = models.CharField("Αριθμός", max_length=60, blank=True)
     issuer = models.CharField("Εκδότης", max_length=200, blank=True)
     amount = models.DecimalField("Σύνολο €", max_digits=10, decimal_places=2, null=True, blank=True)
     odometer_km = models.PositiveIntegerField("Χιλιόμετρα", null=True, blank=True)
     notes = models.TextField("Σημειώσεις", blank=True)
+    facts = models.JSONField("Στοιχεία", default=list, blank=True)  # [[label, value], …], in order
+    key = models.CharField(max_length=80, blank=True, db_index=True)  # set by imports, to run them again
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -372,7 +486,18 @@ class Document(models.Model):
         ordering = ["date", "pk"]
 
     def __str__(self):
-        return f"{self.get_kind_display()} {self.number}".strip()
+        return self.name
+
+    @property
+    def name(self):
+        return self.title or f"{self.get_kind_display()} {self.number}".strip()
+
+    def is_valid(self, today=None):
+        """None when the document has no period."""
+        if not self.valid_until:
+            return None
+        today = today or date.today()
+        return (self.valid_from or today) <= today <= self.valid_until
 
     @property
     def has_prices(self):
@@ -396,6 +521,7 @@ class DocumentFile(models.Model):
     position = models.PositiveSmallIntegerField("Σελίδα", default=1)
     content_type = models.CharField(max_length=100, blank=True)
     size = models.PositiveIntegerField(default=0)
+    original_name = models.CharField("Όνομα αρχείου", max_length=255, blank=True)
 
     class Meta:
         verbose_name = "Αρχείο εγγράφου"
@@ -405,6 +531,39 @@ class DocumentFile(models.Model):
     @property
     def is_image(self):
         return self.content_type.startswith("image/")
+
+    @property
+    def is_viewable(self):
+        """Shown in the app's viewer; anything else (a spreadsheet) is downloaded."""
+        return self.is_image or self.content_type.startswith(("application/pdf", "text/plain"))
+
+    @property
+    def label(self):
+        """What the file is, for a link: PDF, JPG, XLSX…"""
+        suffix = PurePath(self.original_name or self.file.name).suffix.lstrip(".").upper()
+        return "JPG" if suffix == "JPEG" else suffix or "Αρχείο"
+
+
+class DocumentPage(models.Model):
+    """The text of one page of a document (of a photo, the whole photo), with
+    a folded copy (garage.search.fold) for searching by words in the database."""
+
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="pages")
+    number = models.PositiveSmallIntegerField("Σελίδα")
+    text = models.TextField("Κείμενο")
+    folded = models.TextField(editable=False)
+
+    class Meta:
+        verbose_name = "Κείμενο σελίδας"
+        verbose_name_plural = "Κείμενα σελίδων"
+        ordering = ["document", "number"]
+        constraints = [models.UniqueConstraint(fields=["document", "number"], name="uniq_document_page")]
+
+    def save(self, *args, **kwargs):
+        from .search import fold
+
+        self.folded = fold(self.text)
+        super().save(*args, **kwargs)
 
 
 class DocumentLine(models.Model):
@@ -533,9 +692,11 @@ class ReminderNotice(models.Model):
         SOON = "soon", "Πλησιάζει"
         OVERDUE = "overdue", "Έχει περάσει"
 
-    rule = models.ForeignKey(MaintenanceRule, on_delete=models.CASCADE, related_name="notices")
+    # None for a date of the car's papers (garage.deadlines): its key is the baseline.
+    rule = models.ForeignKey(MaintenanceRule, on_delete=models.CASCADE, related_name="notices", null=True, blank=True)
     vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="notices")
-    baseline = models.CharField("Βάση", max_length=40)
+    baseline = models.CharField("Βάση", max_length=60)
+    label = models.CharField("Για", max_length=200, blank=True)  # what it was about, when there is no rule
     level = models.CharField("Επίπεδο", max_length=10, choices=Level.choices)
     sent_at = models.DateTimeField("Στάλθηκε", auto_now_add=True)
     recipients = models.JSONField("Παραλήπτες", default=list)

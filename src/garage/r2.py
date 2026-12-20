@@ -20,6 +20,7 @@ from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
 
 TIMEOUT_S = 60
+BYTES_PER_S = 500_000  # the slowest upload we wait for: a 140 MB manual gets about 5 minutes
 
 
 def _quote(value: str, safe: str = "-_.~") -> str:
@@ -75,7 +76,7 @@ class R2Storage(Storage):
 
     def _request(self, method, name, data=None, headers=None):
         request = Request(self._url(method, name), data=data, method=method, headers=headers or {})
-        return urlopen(request, timeout=TIMEOUT_S)
+        return urlopen(request, timeout=TIMEOUT_S + len(data or b"") // BYTES_PER_S)
 
     def _save(self, name, content):
         content.seek(0)

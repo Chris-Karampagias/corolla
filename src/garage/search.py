@@ -62,6 +62,14 @@ PAGES = [
      "ρυθμισεις λογαριασμος κωδικος password email παραληπτες δοκιμαστικο"),
     ("Βοηθός", "Ρώτα για το αυτοκίνητο με δικά σου λόγια", "assistant", "chat",
      "βοηθος chatbot ερωτηση ρωτα συζητηση ai τεχνητη νοημοσυνη απαντηση"),
+    ("Έγγραφα", "Άδεια, ασφάλεια, αποδείξεις, εγχειρίδια", "documents", "folder",
+     "εγγραφα χαρτια αρχεια φακελος αποδειξεις τιμολογια εγχειριδιο οδηγιες χρησης manual βιβλιο φορολογικα δωρεα"),
+    ("Ασφάλιση", "Συμβόλαια, καλύψεις, τηλέφωνα βοήθειας", "documents-insurance", "shield",
+     "ασφαλεια ασφαλιστηριο συμβολαιο καλυψεις οδικη βοηθεια θραυση κρυσταλλων νομικη προστασια ατυχημα "
+     "φιλικος διακανονισμος δηλωση ατυχηματος τηλεφωνο interlife"),
+    ("Άδεια & στοιχεία", "Άδεια κυκλοφορίας, πινακίδα, πλαίσιο, τεχνικά", "documents-registration", "card",
+     "αδεια κυκλοφοριας πινακιδα αριθμος κυκλοφοριας πλαισιο vin κινητηρας κυβικα ιπποι εκπομπες co2 "
+     "τεχνικα χαρακτηριστικα ελαστικα διαστασεις βαρος ρεζερβουαρ kteo κτεο"),
     ("Νέο αποθηκευμένο μέρος", "Δώσε όνομα σε ένα μέρος", "saved-place-new", "bookmark",
      "αποθηκευση μερος ονομα σπιτι δουλεια"),
 ]
@@ -361,6 +369,90 @@ def _stats(q: Query) -> list[Result]:
     return out
 
 
+# --- documents ---------------------------------------------------------------
+
+@dataclass
+class DocumentHit:
+    document: object
+    page: int | None  # the page whose text has the words, when the details alone don't
+    snippet: str  # plain text around the first word on that page
+    score: float
+
+
+def _meta(document) -> str:
+    return " ".join([
+        document.name, document.get_kind_display(), document.get_category_display(), document.number,
+        document.issuer, document.notes,
+        f"{document.date:%d/%m/%Y} {document.date.year}" if document.date else "",
+        *(f"{label} {value}" for label, value in document.facts or []),
+    ])
+
+
+def _snippet(text: str, word: str, width: int = 170) -> str:
+    folded = fold(text)
+    at = max(folded.find(word), 0)
+    start = max(at - width // 3, 0)
+    piece = " ".join(text[start:start + width].split())
+    return ("…" if start else "") + piece + ("…" if start + width < len(text) else "")
+
+
+def document_hits(text: str, documents=None) -> list[DocumentHit]:
+    """The documents whose details or text have every word of the query, best
+    first: in the title, then in the details, then in a page."""
+    from .models import Document, DocumentPage
+
+    q = Query(text.strip()[:100])
+    if len(q.folded) < MIN_LENGTH:
+        return []
+    documents = list(documents if documents is not None else Document.objects.all())
+    by_pk = {d.pk: d for d in documents}
+    metas = {d.pk: fold(_meta(d)) for d in documents}
+    # Per word, the documents that have it in their details or in some page.
+    in_pages = {
+        word: set(DocumentPage.objects.filter(document__in=by_pk, folded__contains=word)
+                  .values_list("document_id", flat=True))
+        for word in q.words
+    }
+    found = [
+        pk for pk in by_pk
+        if all(word in metas[pk] or pk in in_pages[word] for word in q.words)
+    ]
+    hits = []
+    for pk in found:
+        document = by_pk[pk]
+        score = q.score(document.name, _meta(document))
+        missing = [w for w in q.words if w not in metas[pk]]
+        page, snippet = None, ""
+        if missing or not score:
+            # The page with most of the words, the first of those.
+            pages = DocumentPage.objects.filter(document_id=pk, folded__contains=missing[0] if missing else q.words[0])
+            best = max(pages.order_by("number"), key=lambda p: sum(w in p.folded for w in q.words), default=None)
+            if best:
+                page, snippet = best.number, _snippet(best.text, missing[0] if missing else q.words[0])
+            score = score or 2
+        hits.append(DocumentHit(document, page, snippet, score))
+    hits.sort(key=lambda h: (-h.score, h.document.category, h.document.position, h.document.pk))
+    return hits
+
+
+def document_url(document, page=None) -> str:
+    url = reverse("document-detail", args=[document.pk])
+    return f"{url}?page={page}" if page else url
+
+
+def _documents(q: Query) -> list[Result]:
+    from .models import Document
+
+    out = []
+    for hit in document_hits(q.text, Document.objects.annotate(page_count=Count("pages"))):
+        d = hit.document
+        where = ", ".join(filter(None, [d.get_category_display(), f"{d.date.day}/{d.date.month}/{d.date.year}" if d.date else ""]))
+        subtitle = f"σελ. {hit.page}: {hit.snippet}" if hit.page and d.page_count > 1 else hit.snippet or where
+        out.append(Result(d.name, document_url(d, hit.page), "file", subtitle, hit.score,
+                          d.date.toordinal() if d.date else 0))
+    return out
+
+
 def _recipients(q: Query) -> list[Result]:
     out = []
     for person in NotificationRecipient.objects.all():
@@ -379,6 +471,7 @@ GROUPS = [
     ("Προορισμοί", _destinations),
     ("Συντήρηση", _records),
     ("Ανταλλακτικά", _parts),
+    ("Έγγραφα", _documents),
     ("Service Toyota", _planned),
     ("Υπενθυμίσεις", _rules),
     ("Στατιστικά", _stats),

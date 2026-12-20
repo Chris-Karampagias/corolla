@@ -1,0 +1,100 @@
+{# One document: its files (open in the viewer), its lines, its notes. Needs docViewer() around it. #}
+<article class="panel mt-3" aria-labelledby="document-{{ document.pk }}">
+  {% if not on_detail %}
+  <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 pt-4 sm:px-5">
+    <div class="min-w-0">
+      <h3 id="document-{{ document.pk }}" class="font-semibold">{% if document.title %}{{ document.title }}{% else %}{{ document.get_kind_display }}{% if document.number %} <span class="font-normal text-muted-foreground">{{ document.number }}</span>{% endif %}{% endif %}</h3>
+      <p class="text-sm text-muted-foreground">{% if document.title %}{{ document.get_kind_display }}{% if document.number %} {{ document.number }}{% endif %}{% if document.date %}, {% endif %}{% endif %}{{ document.date|date:"j/n/Y" }}{% if document.issuer %}, {{ document.issuer }}{% endif %}{% if document.odometer_km %}, {{ document.odometer_km|floatformat:"0g" }} km{% endif %}</p>
+    </div>
+    {% if document.amount is not None %}<p class="figure text-lg">{{ document.amount|floatformat:"2g" }} €</p>{% endif %}
+  </header>
+  {% endif %}
+
+  {% with files=document.files.all %}
+  {% if files %}
+  <ul class="flex gap-3 overflow-x-auto px-4 pt-4 pb-1 sm:px-5" aria-label="Αρχεία" data-doc="{{ document.name }}">
+    {% for page in files %}
+    <li class="shrink-0">
+      <a href="{% url 'document-file' page.pk %}" {% if page.is_viewable %}target="_blank" rel="noopener" data-page data-image="{{ page.is_image|yesno:"1,0" }}" @click.prevent="showPage($event)"{% else %}download{% endif %}
+         aria-label="{{ page.is_viewable|yesno:"Άνοιγμα,Λήψη" }}: {{ document.name }}{% if files|length > 1 %}, αρχείο {{ forloop.counter }}{% endif %} ({{ page.label }})" class="block overflow-hidden rounded-lg border border-border transition-colors hover:border-foreground/40">
+        {% if page.is_image %}
+        <img src="{% url 'document-file' page.pk %}" alt="{{ document.name }}{% if files|length > 1 %}, σελίδα {{ forloop.counter }}{% endif %}" loading="lazy" class="h-40 w-auto max-w-60 bg-muted object-cover object-top">
+        {% else %}
+        <span class="flex h-40 w-30 flex-col items-center justify-center gap-1 bg-muted text-sm text-muted-foreground"><c-icon name="file" size="28" /><span class="mt-1 font-medium text-foreground">{{ page.label }}</span>{% if page.size > 1048576 %}<span class="text-xs">{{ page.size|filesizeformat }}</span>{% endif %}</span>
+        {% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% endwith %}
+
+  {% if document.lines.all %}
+  {% with prices=document.has_prices %}
+  {# Phones: a list. #}
+  <ul class="mt-4 border-t border-border sm:hidden">
+    {% for line in document.lines.all %}
+    <li class="grid grid-cols-[1fr_auto] gap-x-3 border-b border-border px-4 py-2.5 last:border-b-0">
+      <span>{{ line.description }}</span>
+      <span class="num text-right">{% if line.net is not None %}{{ line.net|floatformat:"2g" }} €{% endif %}</span>
+      <span class="col-span-2 text-xs text-muted-foreground">{{ line.get_kind_display }}{% if line.code %}, {{ line.code }}{% endif %}{% if line.quantity is not None %}, {{ line.quantity_display }}{% if line.unit_price is not None %} × {{ line.unit_price|floatformat:"2g" }} €{% endif %}{% endif %}{% if line.discount %}, έκπτωση {{ line.discount|floatformat:"2g" }} €{% endif %}</span>
+    </li>
+    {% endfor %}
+    {% if prices %}
+    <li class="grid grid-cols-[1fr_auto] gap-x-3 px-4 py-2.5 text-sm text-muted-foreground"><span>Αξία χωρίς ΦΠΑ</span><span class="num text-right">{{ document.net_total|floatformat:"2g" }} €</span></li>
+    {% endif %}
+  </ul>
+
+  <div class="mt-4 hidden overflow-x-auto border-t border-border sm:block">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Περιγραφή</th>
+          <th class="text-right">Ποσότητα</th>
+          {% if prices %}
+          <th class="text-right">Τιμή</th>
+          <th class="text-right">Έκπτωση</th>
+          <th class="text-right">Αξία</th>
+          <th class="text-right">ΦΠΑ</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in document.lines.all %}
+        <tr>
+          <td>{{ line.description }}<div class="text-xs text-muted-foreground">{{ line.get_kind_display }}{% if line.code %}, {{ line.code }}{% endif %}</div></td>
+          <td class="num text-right">{{ line.quantity_display|default:"—" }}</td>
+          {% if prices %}
+          <td class="num text-right">{% if line.unit_price is not None %}{{ line.unit_price|floatformat:"2g" }} €{% else %}—{% endif %}</td>
+          <td class="num text-right">{% if line.discount %}{{ line.discount|floatformat:"2g" }} €{% else %}—{% endif %}</td>
+          <td class="num text-right">{% if line.net is not None %}{{ line.net|floatformat:"2g" }} €{% else %}—{% endif %}</td>
+          <td class="num text-right">{% if line.vat_rate is not None %}{{ line.vat_rate|floatformat:"-2" }}%{% else %}—{% endif %}</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if prices %}
+      <tfoot>
+        <tr>
+          <td colspan="4" class="text-right text-muted-foreground">Αξία χωρίς ΦΠΑ</td>
+          <td class="num text-right font-medium">{{ document.net_total|floatformat:"2g" }} €</td>
+          <td></td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% endwith %}
+  {% endif %}
+
+  {% if document.notes %}<p class="px-4 pt-3 text-sm whitespace-pre-line sm:px-5">{{ document.notes }}</p>{% endif %}
+
+  <footer class="flex flex-wrap items-center justify-end gap-1 px-3 py-2">
+    {% if not on_detail %}<a href="{% url 'document-detail' document.pk %}" class="btn" data-variant="ghost" data-size="sm">Στοιχεία και κείμενο</a>{% endif %}
+    <form method="post" action="{% url 'document-delete' document.pk %}" onsubmit="return confirm('Να διαγραφεί αυτό το έγγραφο μαζί με τα αρχεία του;')">
+      {% csrf_token %}
+      {% if on_detail %}<input type="hidden" name="next" value="documents">{% endif %}
+      <button type="submit" class="btn text-destructive" data-variant="ghost" data-size="sm">Διαγραφή εγγράφου</button>
+    </form>
+  </footer>
+</article>

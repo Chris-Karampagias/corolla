@@ -1,0 +1,17 @@
+{# Dates the papers run out (garage.deadlines). #}
+<ul class="panel mt-3">
+  {% for due in deadlines %}
+  <li class="border-t border-border first:border-t-0">
+    <a href="{{ due.url }}" class="grid gap-x-4 gap-y-1 px-4 py-3.5 hover:bg-muted sm:grid-cols-[1fr_auto]">
+      <div class="min-w-0">
+        <p class="font-medium">{{ due.title }}</p>
+        <p class="text-sm text-muted-foreground">{{ due.detail }}</p>
+      </div>
+      <div class="sm:text-right">
+        {% include "garage/_due_state.html" %}
+        <p class="text-sm"><span class="font-medium">{{ due.date|date:"j/n/Y" }}</span><span class="text-muted-foreground">, {{ due.when }}</span></p>
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>

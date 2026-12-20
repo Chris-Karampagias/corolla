@@ -10,6 +10,7 @@ from . import (
     views_settings,
     views_stats,
     views_assistant,
+    views_documents,
     views_search,
     views_trips,
 )
@@ -41,6 +42,10 @@ urlpatterns = [
     path("services/<int:pk>/", views_services.service_detail, name="service-detail"),
     path("services/<int:pk>/edit/", views_services.service_edit, name="service-edit"),
     path("services/<int:pk>/delete/", views_services.service_delete, name="service-delete"),
+    path("documents/", views_documents.documents, name="documents"),
+    path("documents/insurance/", views_documents.documents_insurance, name="documents-insurance"),
+    path("documents/registration/", views_documents.documents_registration, name="documents-registration"),
+    path("documents/<int:pk>/", views_documents.document_detail, name="document-detail"),
     path("documents/<int:pk>/file/", views_services.document_file, name="document-file"),
     path("documents/<int:pk>/delete/", views_services.document_delete, name="document-delete"),
     # Reminders, rules, recipients

@@ -35,7 +35,7 @@
     <p class="mt-2 text-sm text-muted-foreground">Τελευταίο service: <a class="underline-offset-2 hover:text-foreground hover:underline" href="{% url 'service-detail' last_service.pk %}">{{ last_service.date|date:"j/n/Y" }}{% if last_service.odometer_km %}, {{ last_service.odometer_km|floatformat:"0g" }} km{% endif %}{% if last_service.provider %}, {{ last_service.provider }}{% endif %}</a></p>
     {% endif %}
 
-    {% if by_kind %}
+    {% if by_kind or insurance %}
     <h2 class="section-title mt-6">Πού πήγαν τα χρήματα</h2>
     <ul class="panel mt-3">
       {% for row in by_kind %}
@@ -44,6 +44,18 @@
         <span class="num">{{ row.total|floatformat:"2g" }} €</span>
       </li>
       {% endfor %}
+      {% if insurance %}
+      <li class="border-t border-border first:border-t-0">
+        <a href="{% url 'documents-insurance' %}" class="flex items-center justify-between gap-4 px-4 py-2.5 hover:bg-muted">
+          <span>Ασφάλιση <span class="text-sm text-muted-foreground">({{ insurance_count }} {% if insurance_count == 1 %}συμβόλαιο{% else %}συμβόλαια{% endif %})</span></span>
+          <span class="num">{{ insurance|floatformat:"2g" }} €</span>
+        </a>
+      </li>
+      <li class="flex items-center justify-between gap-4 border-t border-border px-4 py-2.5 font-medium">
+        <span>Σύνολο, με την ασφάλιση</span>
+        <span class="num">{{ with_insurance|floatformat:"2g" }} €</span>
+      </li>
+      {% endif %}
     </ul>
     {% endif %}
   </section>

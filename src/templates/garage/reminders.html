@@ -45,13 +45,21 @@
   {% if pace %}<p class="mt-2 text-xs text-muted-foreground">Οι ημερομηνίες είναι εκτίμηση από τα περίπου {{ pace.km_per_day|floatformat:0 }} km που κάνεις την ημέρα τις τελευταίες εβδομάδες. Οι πιο πρόσφατες μετράνε περισσότερο.</p>{% endif %}
 </section>
 
+{% if deadlines %}
+<section class="mt-8" aria-labelledby="deadlines">
+  <h2 id="deadlines" class="section-title">Προθεσμίες εγγράφων</h2>
+  <p class="mt-1 max-w-prose text-sm text-muted-foreground">Ασφάλιση και ΚΤΕΟ, από τα <a href="{% url 'documents' %}" class="underline underline-offset-2 hover:text-foreground">έγγραφα</a>. Email ένα μήνα πριν και αν περάσουν.</p>
+  {% include "garage/_deadline_list.html" %}
+</section>
+{% endif %}
+
 <div class="mt-8 max-w-2xl">
   <section aria-labelledby="sent">
     <h2 id="sent" class="section-title">Τελευταία email</h2>
     <ul class="panel mt-3">
       {% for notice in notices %}
       <li class="border-t border-border px-4 py-3 first:border-t-0">
-        <p class="font-medium">{{ notice.rule.name }}: {{ notice.get_level_display|lower }}</p>
+        <p class="font-medium">{% if notice.rule %}{{ notice.rule.name }}{% else %}{{ notice.label }}{% endif %}: {{ notice.get_level_display|lower }}</p>
         <p class="text-sm text-muted-foreground">{{ notice.sent_at|date:"j M Y, H:i" }}, σε {{ notice.recipients|length }} παραλήπτες</p>
         {% if not notice.ok %}<p class="state mt-1" data-tone="bad"><c-icon name="alert" size="14" />Δεν στάλθηκε: {{ notice.error }}</p>{% endif %}
       </li>

@@ -1,0 +1,22 @@
+{# One window for every document; it opens at the file that was pressed. A PDF can open at a page: data-open on the docViewer() element. #}
+<dialog x-ref="viewer" class="viewer" aria-label="Έγγραφο" @click.self="closeViewer()"
+        @keydown.arrow-right.prevent="step(1)" @keydown.arrow-left.prevent="step(-1)"
+        @touchstart.passive="swipeStart($event)" @touchend="swipeEnd($event)">
+  <header class="viewer-bar" @click.self="closeViewer()">
+    <p class="min-w-0 truncate font-medium"><span x-text="page.title"></span><span class="text-white/70" x-show="pages.length > 1" x-text="`, ${index + 1} από ${pages.length}`"></span></p>
+    <div class="flex shrink-0 items-center gap-1">
+      <a :href="page.src" target="_blank" rel="noopener" class="viewer-btn" aria-label="Άνοιγμα σε νέα καρτέλα" title="Άνοιγμα σε νέα καρτέλα"><c-icon name="external" size="18" /></a>
+      <button type="button" class="viewer-btn" @click="closeViewer()" aria-label="Κλείσιμο" title="Κλείσιμο (Esc)"><c-icon name="x" size="20" /></button>
+    </div>
+  </header>
+  <div class="viewer-stage" @click.self="closeViewer()">
+    <template x-if="page.image"><img :src="page.src" :alt="`${page.title}, ${index + 1}`" class="viewer-page"></template>
+    <template x-if="page.src && !page.image"><iframe :src="page.src" :title="page.title" class="viewer-page viewer-pdf"></iframe></template>
+    <template x-if="pages.length > 1">
+      <div class="contents">
+        <button type="button" class="viewer-btn viewer-prev" @click="step(-1)" aria-label="Προηγούμενο"><c-icon name="left" size="22" /></button>
+        <button type="button" class="viewer-btn viewer-next" @click="step(1)" aria-label="Επόμενο"><c-icon name="right" size="22" /></button>
+      </div>
+    </template>
+  </div>
+</dialog>

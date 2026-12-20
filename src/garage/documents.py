@@ -20,6 +20,8 @@ def prepared(data: bytes, filename: str, rotate: int = 0) -> ContentFile:
     content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     if not content_type.startswith("image/"):
         content = ContentFile(data, name=filename)
+        if content_type == "text/plain":
+            content_type += "; charset=utf-8"  # else a browser reads Greek as Latin-1
         content.content_type = content_type
         return content
     image = ImageOps.exif_transpose(Image.open(BytesIO(data)))
@@ -34,12 +36,13 @@ def prepared(data: bytes, filename: str, rotate: int = 0) -> ContentFile:
     return content
 
 
-def attach(document: Document, content: ContentFile, position: int) -> DocumentFile:
+def attach(document: Document, content: ContentFile, position: int, original_name: str = "") -> DocumentFile:
     page = DocumentFile(
         document=document,
         position=position,
         content_type=content.content_type,
         size=content.size,
+        original_name=original_name,
     )
     page.file.save(content.name, content, save=False)
     page.save()

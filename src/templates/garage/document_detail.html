@@ -1,0 +1,96 @@
+{% extends "app.html" %}
+
+{% block title %}{{ document.name }} · My Corolla{% endblock %}
+{% block short_title %}Έγγραφο{% endblock %}
+{% block back %}<a href="{% url 'documents' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Όλα τα έγγραφα"><c-icon name="left" /></a>{% endblock %}
+
+{% block content %}
+<div x-data="docViewer()" {% if open_page %}data-open="{% url 'document-file' pdf.pk %}#page={{ open_page }}" data-open-title="{{ document.name }}, σελ. {{ open_page }}"{% endif %}>
+  <p class="text-sm text-muted-foreground">{{ document.get_category_display }}</p>
+  <h1 class="page-title mt-1">{{ document.name }}</h1>
+  <p class="mt-1 text-muted-foreground">{{ document.get_kind_display }}{% if document.number %} {{ document.number }}{% endif %}{% if page_count > 1 %}, {{ page_count }} σελίδες{% endif %}</p>
+
+  {% if document.date or document.issuer or document.amount is not None or document.valid_until or document.copies_in_car or document.odometer_km or document.record or document.policy %}
+  <section class="panel mt-5 p-4 sm:p-5" aria-label="Βασικά">
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+      {% if document.date %}<div><dt class="text-sm text-muted-foreground">Ημερομηνία</dt><dd class="mt-1">{{ document.date|date:"j E Y" }}</dd></div>{% endif %}
+      {% if document.issuer %}<div><dt class="text-sm text-muted-foreground">Εκδότης</dt><dd class="mt-1">{{ document.issuer }}</dd></div>{% endif %}
+      {% if document.amount is not None %}<div><dt class="text-sm text-muted-foreground">Ποσό</dt><dd class="figure mt-1 text-lg">{{ document.amount|floatformat:"2g" }} €</dd></div>{% endif %}
+      {% if document.valid_until %}
+      <div>
+        <dt class="text-sm text-muted-foreground">Ισχύς</dt>
+        <dd class="mt-1">{% if document.valid_from %}{{ document.valid_from|date:"j/n/Y" }} έως {% else %}Έως {% endif %}{{ document.valid_until|date:"j/n/Y" }}</dd>
+        <dd class="mt-0.5">{% if document.valid_until < today %}<span class="state" data-tone="bad"><c-icon name="alert" size="14" />Έληξε</span>{% else %}<span class="state" data-tone="good"><c-icon name="check" size="14" />Σε ισχύ</span>{% endif %}</dd>
+      </div>
+      {% endif %}
+      {% if document.copies_in_car %}<div><dt class="text-sm text-muted-foreground">Στο αυτοκίνητο</dt><dd class="mt-1 flex items-center gap-1.5"><c-icon name="printer" size="16" />{% if document.copies_in_car > 1 %}{{ document.copies_in_car }} τυπωμένα{% else %}Τυπωμένο{% endif %}</dd></div>{% endif %}
+      {% if document.odometer_km %}<div><dt class="text-sm text-muted-foreground">Χιλιόμετρα</dt><dd class="mt-1">{{ document.odometer_km|floatformat:"0g" }} km</dd></div>{% endif %}
+      {% if document.record %}<div class="col-span-2 sm:col-span-1"><dt class="text-sm text-muted-foreground">Καταχώρηση συντήρησης</dt><dd class="mt-1"><a href="{% url 'service-detail' document.record.pk %}" class="underline underline-offset-2">{{ document.record.title|default:document.record.get_kind_display|truncatechars:70 }}</a></dd></div>{% endif %}
+      {% if document.policy %}<div class="col-span-2 sm:col-span-1"><dt class="text-sm text-muted-foreground">Ασφαλιστήριο</dt><dd class="mt-1"><a href="{% url 'documents-insurance' %}#policy-{{ document.policy.pk }}" class="underline underline-offset-2">{{ document.policy }}</a></dd></div>{% endif %}
+    </dl>
+  </section>
+  {% endif %}
+
+  <section class="mt-8" aria-labelledby="files">
+    <h2 id="files" class="section-title">Αρχεία</h2>
+    {% include "garage/_document.html" %}
+  </section>
+
+  {% if document.facts %}
+  <section class="mt-8" aria-labelledby="facts">
+    <h2 id="facts" class="section-title">Στοιχεία</h2>
+    {% include "garage/_facts.html" with facts=document.facts %}
+  </section>
+  {% endif %}
+
+  {% if text_length %}
+  <section class="mt-8" aria-labelledby="text">
+    <h2 id="text" class="section-title">Κείμενο</h2>
+    {% if page_count > 1 %}
+    <form method="get" class="mt-3 flex max-w-md gap-2" role="search">
+      <label for="in-document" class="sr-only">Αναζήτηση μέσα στο έγγραφο</label>
+      <input id="in-document" type="search" name="q" value="{{ query }}" class="input w-full" placeholder="Αναζήτηση μέσα στο έγγραφο" autocomplete="off">
+      <button type="submit" class="btn" data-variant="outline">Αναζήτηση</button>
+    </form>
+    {% if query %}
+    <p class="mt-3 text-sm text-muted-foreground">{% if found %}{{ found|length }}{% if found|length == max_found %}+{% endif %} {% if found|length == 1 %}σελίδα έχει{% else %}σελίδες έχουν{% endif %} «{{ query }}».{% else %}Καμία σελίδα δεν έχει «{{ query }}».{% endif %}</p>
+    {% if found %}
+    <ul class="panel mt-2">
+      {% for hit in found %}
+      <li class="border-t border-border first:border-t-0">
+        {% if pdf %}
+        <a href="{% url 'document-file' pdf.pk %}#page={{ hit.number }}" target="_blank" rel="noopener" data-page data-image="0"
+           @click.prevent="pages = [{ src: $el.getAttribute('href'), image: false, title: '{{ document.name|escapejs }}, σελ. {{ hit.number }}' }]; index = 0; $refs.viewer.showModal()"
+           class="block px-4 py-3 hover:bg-muted">
+          <span class="text-sm font-medium">Σελίδα {{ hit.number }}</span>
+          <span class="mt-0.5 block text-sm text-muted-foreground">{{ hit.snippet }}</span>
+        </a>
+        {% else %}
+        <div class="px-4 py-3"><span class="text-sm font-medium">Σελίδα {{ hit.number }}</span><span class="mt-0.5 block text-sm text-muted-foreground">{{ hit.snippet }}</span></div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+
+    {% if pages %}
+    <details class="panel mt-3" {% if page_count == 1 and not document.files.all %}open{% endif %}>
+      <summary class="cursor-pointer px-4 py-3 text-sm font-medium">Όλο το κείμενο{% if page_count > 1 %}, σελίδα σελίδα{% endif %}</summary>
+      <div class="border-t border-border px-4 py-3">
+        {% for page in pages %}
+        {% if page_count > 1 %}<h3 class="mt-4 text-sm font-semibold text-muted-foreground first:mt-0">Σελίδα {{ page.number }}</h3>{% endif %}
+        <p class="mt-1 max-w-prose text-sm whitespace-pre-line">{{ page.text }}</p>
+        {% endfor %}
+      </div>
+    </details>
+    {% elif page_count > 1 %}
+    <p class="mt-2 text-sm text-muted-foreground">Το κείμενο των {{ page_count }} σελίδων είναι μεγάλο για να φανεί εδώ· η αναζήτηση και ο Βοηθός το διαβάζουν όλο.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% include "garage/_doc_viewer.html" %}
+</div>
+{% endblock %}

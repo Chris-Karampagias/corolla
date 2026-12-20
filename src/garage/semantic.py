@@ -1,7 +1,8 @@
 """Search by meaning: the «Σχετικά» of the search box.
 
 Each thing the app can find (a page, a maintenance record, a part, a Toyota
-service, a reminder, a destination) is embedded once with bge-m3 on Cloudflare
+service, a reminder, a destination, a document and each page of the longer
+ones, the manual too) is embedded once with bge-m3 on Cloudflare
 Workers AI and kept in Postgres with pgvector. A query is embedded as it is
 typed and the 25 things nearest to it are read; then a language model on
 Workers AI keeps those that really fit, best first, since on short Greek words
@@ -33,7 +34,7 @@ from django.utils.formats import number_format
 
 from . import planned
 from .models import (
-    DocumentLine, MaintenanceRule, Place, SavedPlace, SearchEmbedding, ServicePrice, ServiceRecord, VectorField,
+    Document, DocumentLine, DocumentPage, MaintenanceRule, Place, SavedPlace, SearchEmbedding, ServicePrice, ServiceRecord, VectorField,
     Vehicle,
 )
 
@@ -50,7 +51,8 @@ MIN_LENGTH = 3
 NEAR = 0.45
 PICK = (
     "Είσαι η αναζήτηση μιας εφαρμογής για ένα αυτοκίνητο, ένα Toyota Corolla Hybrid: service, ανταλλακτικά, "
-    "υπενθυμίσεις, σελίδες της εφαρμογής, προορισμοί διαδρομών. Σου δίνω τι έγραψε ο χρήστης και αριθμημένα "
+    "υπενθυμίσεις, σελίδες της εφαρμογής, προορισμοί διαδρομών, έγγραφα (ασφάλιση, άδεια, αποδείξεις) και "
+    "σελίδες του εγχειριδίου οδηγιών. Σου δίνω τι έγραψε ο χρήστης και αριθμημένα "
     "αποτελέσματα. Διάλεξε μόνο όσα ταιριάζουν πραγματικά σε αυτό που ψάχνει: με το ίδιο νόημα, συνώνυμο, "
     "μετάφραση, ή κάτι που είναι μέρος του ή το εξυπηρετεί. Όχι κάτι απλώς από την ίδια κατηγορία. Το καλύτερο "
     "πρώτο, το πολύ 6. Στις αγκύλες είναι τι περιέχει το καθένα. Αν δεν ταιριάζει κανένα, κενή λίστα. "
@@ -110,9 +112,52 @@ def _km(value) -> str:
     return f"{number_format(round(value), force_grouping=True)} km"
 
 
+PAGE_TEXT = 1800  # characters of a document page that are embedded
+DOCUMENT_TEXT = 1500  # of a whole document, with its details
+
+
+def _papers() -> list[Doc]:
+    """Each document (its details and the start of its text) and, for those
+    of more than one page, each page."""
+    from . import search
+
+    docs = []
+    pages = {}
+    for page in DocumentPage.objects.only("document_id", "number", "text").order_by("document_id", "number"):
+        pages.setdefault(page.document_id, []).append(page)
+    for document in Document.objects.order_by("pk"):
+        own = pages.get(document.pk, [])
+        when = _when(document.date) if document.date else ""
+        text = ". ".join(filter(None, [
+            f"Έγγραφο: {document.name}",
+            f"Είδος: {document.get_kind_display()}, κατηγορία: {document.get_category_display()}",
+            f"Εκδότης: {document.issuer}" if document.issuer else "",
+            f"Αριθμός: {document.number}" if document.number else "",
+            f"Ημερομηνία: {when}" if when else "",
+            f"Ισχύει έως {_when(document.valid_until)}" if document.valid_until else "",
+            "; ".join(f"{label}: {value}" for label, value in document.facts or []),
+            document.notes,
+            " ".join(" ".join(p.text.split()) for p in own[:3]),
+        ]))[:DOCUMENT_TEXT]
+        docs.append(Doc(f"doc:{document.pk}", "file", document.name,
+                        ", ".join(filter(None, [document.get_category_display(), when])),
+                        search.document_url(document), text))
+        if len(own) > 1:
+            for page in own:
+                body = " ".join(page.text.split())
+                if len(body) < 40:  # a blank or a picture
+                    continue
+                first = next((line.strip() for line in page.text.splitlines() if len(line.strip()) > 3), "")
+                docs.append(Doc(f"docpage:{document.pk}:{page.number}", "book" if document.kind == "manual" else "file",
+                                f"{document.name}, σελ. {page.number}", first[:120],
+                                search.document_url(document, page.number),
+                                f"{document.name}, σελίδα {page.number}: {body}"[:PAGE_TEXT]))
+    return docs
+
+
 def documents() -> list[Doc]:
-    """Everything the search box finds by meaning. No personal details: no
-    addresses or emails, only the names of places."""
+    """Everything the search box finds by meaning: all of it, as the owner
+    asked, personal details in the documents too."""
     from . import search  # search imports this module
 
     docs = []
@@ -191,7 +236,7 @@ def documents() -> list[Doc]:
         docs.append(Doc(f"place:{hashlib.sha1(folded.encode()).hexdigest()[:20]}", "pin", title, area,
                         search.trips_to_url(place.latitude, place.longitude),
                         f"Προορισμός διαδρομής: {title}" + (f", {area}" if area else "")))
-    return docs
+    return docs + _papers()
 
 
 def _digest(text: str) -> str:

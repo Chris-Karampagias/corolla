@@ -33,6 +33,9 @@ class ServiceRecordForm(BasecoatMixin, forms.ModelForm):
             "title",
             "provider",
             "cost",
+            "parts_cost",
+            "labour_cost",
+            "billed_to",
             "notes",
         ]
         widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}

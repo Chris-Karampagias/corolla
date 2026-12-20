@@ -42,13 +42,16 @@ def _credentials():
 
 def _notify(run: SyncRun):
     """Reminder emails after a good sync; a mail problem never fails the sync."""
+    from . import deadlines
     from .reminders import notify_due
 
     sent = []
     for car in run.stats.get("cars", []):
         try:
-            notices = notify_due(Vehicle.objects.get(pk=car["vehicle"]))
-            sent += [f"{n.rule.name} ({n.get_level_display()}){'' if n.ok else ' σφάλμα'}" for n in notices]
+            vehicle = Vehicle.objects.get(pk=car["vehicle"])
+            notices = notify_due(vehicle) + deadlines.notify(vehicle)
+            sent += [f"{n.rule.name if n.rule else n.label} ({n.get_level_display()}){'' if n.ok else ' σφάλμα'}"
+                     for n in notices]
         except Exception as error:  # noqa: BLE001
             sent.append(f"σφάλμα υπενθυμίσεων: {type(error).__name__}: {error}")
     if sent:

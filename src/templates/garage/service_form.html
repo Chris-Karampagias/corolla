@@ -22,6 +22,11 @@
     <c-field :field="form.provider" />
     <c-field :field="form.cost" />
   </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <c-field :field="form.parts_cost" />
+    <c-field :field="form.labour_cost" />
+  </div>
+  <c-field :field="form.billed_to" />
   <c-field :field="form.notes" />
   <div class="flex flex-wrap gap-2">
     <button type="submit" class="btn">Αποθήκευση</button>

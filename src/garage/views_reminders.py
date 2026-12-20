@@ -5,6 +5,7 @@ from django.views.decorators.http import require_POST
 from .forms import MaintenanceRuleForm
 from .models import MaintenanceRule, NotificationRecipient, ReminderNotice, Vehicle
 from .forecast import pace
+from .deadlines import deadlines
 from .reminders import describe, evaluate
 
 
@@ -23,6 +24,7 @@ def reminders(request):
         {
             "vehicle": vehicle,
             "dues": dues,
+            "deadlines": deadlines(vehicle),
             "pace": current_pace,
             "notices": ReminderNotice.objects.select_related("rule")[:10],
             "active_recipients": NotificationRecipient.objects.filter(active=True).count(),

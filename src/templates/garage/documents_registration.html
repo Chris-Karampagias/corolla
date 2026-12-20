@@ -1,0 +1,48 @@
+{% extends "garage/documents_base.html" %}
+
+{% block tab_title %}Άδεια & στοιχεία{% endblock %}
+
+{% block tab %}
+{% if not vehicle %}
+<p class="panel mt-5 p-6 text-center text-sm text-muted-foreground">Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.</p>
+{% else %}
+<section class="panel mt-5 p-4 sm:p-5" aria-label="Το αυτοκίνητο">
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+    {% if vehicle.plate %}<div><dt class="text-sm text-muted-foreground">Αριθμός κυκλοφορίας</dt><dd class="figure mt-1 text-xl">{{ vehicle.plate }}</dd></div>{% endif %}
+    {% if first_registration %}<div><dt class="text-sm text-muted-foreground">Πρώτη άδεια</dt><dd class="mt-1 font-medium">{{ first_registration|date:"j/n/Y" }}</dd></div>{% endif %}
+    <div class="col-span-2"><dt class="text-sm text-muted-foreground">Αριθμός πλαισίου (VIN)</dt><dd class="mt-1 font-mono text-[0.95em] break-all">{{ vehicle.vin }}</dd></div>
+  </dl>
+</section>
+
+{% if deadlines %}
+<section class="mt-8" aria-labelledby="kteo">
+  <h2 id="kteo" class="section-title">ΚΤΕΟ</h2>
+  {% include "garage/_deadline_list.html" %}
+</section>
+{% endif %}
+
+{% if registration %}
+<section class="mt-8" aria-labelledby="registration">
+  <h2 id="registration" class="section-title">Άδεια κυκλοφορίας</h2>
+  <p class="mt-1 text-sm text-muted-foreground">Τα πεδία όπως είναι τυπωμένα, με τον κωδικό τους.</p>
+  {% include "garage/_facts.html" with facts=registration %}
+</section>
+{% endif %}
+
+{% for group, items in specs.items %}
+<section class="mt-8" aria-labelledby="specs-{{ forloop.counter }}">
+  <h2 id="specs-{{ forloop.counter }}" class="section-title">{{ group }}</h2>
+  {% include "garage/_facts.html" with facts=items %}
+</section>
+{% endfor %}
+
+{% if papers %}
+<section class="mt-8" aria-labelledby="papers">
+  <h2 id="papers" class="section-title">Έγγραφα και υλικό</h2>
+  <ul class="panel mt-3">
+    {% for document in papers %}{% include "garage/_document_row.html" %}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

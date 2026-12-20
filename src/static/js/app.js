@@ -162,7 +162,7 @@
   };
 })();
 
-/* The pages of a record's documents in a window over the page: arrows, swipe,
+/* The files of a document in a window over the page: arrows, swipe,
    Esc or a click outside to close. Each thumbnail is a link to the file, so
    it still opens on its own without the script. */
 window.docViewer = () => ({
@@ -172,6 +172,15 @@ window.docViewer = () => ({
 
   get page() {
     return this.pages[this.index] || {};
+  },
+
+  // A search result can send you to a page of a PDF: data-open on the same element.
+  init() {
+    const src = this.$el.dataset.open;
+    if (!src) return;
+    this.pages = [{ src, image: false, title: this.$el.dataset.openTitle || "" }];
+    this.index = 0;
+    this.$nextTick(() => this.$refs.viewer.showModal());
   },
 
   showPage(event) {

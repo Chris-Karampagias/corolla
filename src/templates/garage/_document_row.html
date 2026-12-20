@@ -1,0 +1,19 @@
+{# One document in a list: what it is, from when, whether it holds, whether it goes in the car. #}
+<li class="border-t border-border first:border-t-0">
+  <a href="{{ document.page_url|default:'' }}{% if not document.page_url %}{% url 'document-detail' document.pk %}{% endif %}" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 px-4 py-3.5 hover:bg-muted sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+    <span class="mt-0.5 text-muted-foreground"><c-icon name="{% if document.kind == 'manual' %}book{% elif document.category == 'insurance' %}shield{% elif document.category == 'registration' or document.category == 'vin' %}card{% else %}file{% endif %}" size="20" /></span>
+    <span class="min-w-0">
+      <span class="block font-medium">{{ document.name }}</span>
+      <span class="block text-sm text-muted-foreground">{{ document.get_kind_display }}{% if document.date %}, {{ document.date|date:"j/n/Y" }}{% endif %}{% if document.issuer %}, {{ document.issuer }}{% endif %}{% if document.page_count > 1 %}, {{ document.page_count }} σελίδες{% endif %}</span>
+      {% if document.snippet_html %}<span class="mt-1 block text-sm">{% if document.hit.page and document.page_count > 1 %}<span class="text-muted-foreground">σελ. {{ document.hit.page }}: </span>{% endif %}{{ document.snippet_html }}</span>{% endif %}
+    </span>
+    <span class="col-start-2 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:col-start-3 sm:mt-0 sm:justify-end sm:text-right">
+      {% if document.valid_until %}
+        {% if document.valid_until < today %}<span class="state" data-tone="bad"><c-icon name="alert" size="14" />Έληξε {{ document.valid_until|date:"j/n/Y" }}</span>
+        {% else %}<span class="state" data-tone="good"><c-icon name="check" size="14" />Ισχύει έως {{ document.valid_until|date:"j/n/Y" }}</span>{% endif %}
+      {% endif %}
+      {% if document.copies_in_car %}<span class="state"><c-icon name="printer" size="14" />Στο αυτοκίνητο{% if document.copies_in_car > 1 %} ×{{ document.copies_in_car }}{% endif %}</span>{% endif %}
+      {% if document.amount is not None %}<span class="num">{{ document.amount|floatformat:"2g" }} €</span>{% endif %}
+    </span>
+  </a>
+</li>

@@ -1,0 +1,22 @@
+<section id="document-results" class="mt-5" aria-labelledby="document-list">
+  {% if form.errors %}
+  <div class="alert mb-4" data-variant="destructive"><c-icon name="alert" /><h2>Κάποιο φίλτρο δεν είναι έγκυρο: {% for field in form %}{% if field.errors %}{{ field.label }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}.</h2></div>
+  {% endif %}
+  <h2 id="document-list" class="sr-only">Έγγραφα</h2>
+  <p class="text-sm text-muted-foreground">
+    {% if filters_on %}{{ count }} από τα {{ total }} έγγραφα{% if query %}, τα καλύτερα πρώτα{% endif %}.
+    <a href="{% url 'documents' %}" class="underline underline-offset-2 hover:text-foreground">Όλα</a>
+    {% else %}{{ total }} έγγραφα.{% endif %}
+  </p>
+
+  {% for group in groups %}
+  <section class="mt-5" {% if group.name %}aria-label="{{ group.name }}"{% endif %}>
+    {% if group.name %}<h3 class="text-sm font-semibold text-muted-foreground">{{ group.name }} <span class="font-normal">({{ group.documents|length }})</span></h3>{% endif %}
+    <ul class="panel mt-2">
+      {% for document in group.documents %}{% include "garage/_document_row.html" %}{% endfor %}
+    </ul>
+  </section>
+  {% empty %}
+  <p class="panel mt-4 p-6 text-center text-sm text-muted-foreground">{% if filters_on %}Κανένα έγγραφο με αυτά τα φίλτρα.{% else %}Δεν υπάρχουν έγγραφα ακόμα.{% endif %}</p>
+  {% endfor %}
+</section>

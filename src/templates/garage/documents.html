@@ -1,0 +1,32 @@
+{% extends "garage/documents_base.html" %}
+
+{% block tab_title %}Όλα τα έγγραφα{% endblock %}
+
+{% block tab %}
+<form id="document-filters" class="mt-5" method="get" action="{% url 'documents' %}" role="search"
+      hx-get="{% url 'documents' %}" hx-target="#document-results" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input, submit"
+      x-data="{ open: {{ filters_on|yesno:'true,false' }} && !{{ query|yesno:'true,false' }} }">
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="relative min-w-0 flex-1 sm:max-w-md">
+      <label for="{{ form.q.id_for_label }}" class="sr-only">Αναζήτηση στα έγγραφα</label>
+      <c-icon name="search" size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      {{ form.q }}
+    </div>
+    <button type="button" class="btn" data-variant="outline" @click="open = !open" :aria-expanded="open" aria-controls="document-filter-fields">
+      <c-icon name="filter" size="16" />Φίλτρα
+    </button>
+  </div>
+  <div id="document-filter-fields" x-show="open" x-cloak class="panel mt-3 grid gap-x-4 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+    <label class="grid gap-1 text-sm font-medium">Κατηγορία{{ form.category }}</label>
+    <label class="grid gap-1 text-sm font-medium">Είδος{{ form.kind }}</label>
+    <label class="grid gap-1 text-sm font-medium">Εκδότης{{ form.issuer }}</label>
+    <label class="grid gap-1 text-sm font-medium">Έτος{{ form.year }}</label>
+    <label class="grid gap-1 text-sm font-medium">Ισχύς{{ form.validity }}</label>
+    <label class="grid gap-1 text-sm font-medium">Στο αυτοκίνητο{{ form.in_car }}</label>
+    <noscript><button type="submit" class="btn">Εφαρμογή</button></noscript>
+  </div>
+</form>
+
+{% include "garage/_document_results.html" %}
+{% endblock %}

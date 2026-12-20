@@ -52,7 +52,7 @@
     <div class="min-w-0">
       <h2 id="where" class="text-xl font-semibold tracking-tight">{% if location %}Σταθμευμένο{% else %}Η θέση δεν είναι γνωστή{% endif %}</h2>
       <p class="text-sm text-muted-foreground">
-        {% if location %}Από τις {{ location.recorded_at|date:"j F, H:i" }}{% else %}Η Toyota δεν έχει στείλει θέση ακόμα.{% endif %}
+        {% if location %}Από τις {{ location.recorded_at|date:"j E, H:i" }}{% else %}Η Toyota δεν έχει στείλει θέση ακόμα.{% endif %}
       </p>
     </div>
     {% if location %}

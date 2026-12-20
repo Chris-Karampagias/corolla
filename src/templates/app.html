@@ -14,6 +14,7 @@
       <a href="{% url 'trip-recent' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" />Διαδρομές</a>
       <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" />Στατιστικά</a>
       <a href="{% url 'services' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" />Συντήρηση</a>
+      <a href="{% url 'documents' %}" {% if nav == 'papers' %}aria-current="page"{% endif %}><c-icon name="folder" />Έγγραφα</a>
       <a href="{% url 'reminders' %}" {% if nav == 'reminders' %}aria-current="page"{% endif %}><c-icon name="bell" />Υπενθυμίσεις</a>
       <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" />Έλεγχος</a>
       <a href="{% url 'assistant' %}" {% if nav == 'assistant' %}aria-current="page"{% endif %}><c-icon name="chat" />Βοηθός</a>
@@ -39,8 +40,9 @@
         <span class="dark:hidden"><c-icon name="moon" /></span>
         <span class="hidden dark:inline"><c-icon name="sun" /></span>
       </button>
-      {# Phones: the assistant, reminders and settings live up here, the tab bar has room for five. #}
+      {# Phones: the assistant, documents, reminders and settings live up here, the tab bar has room for five. #}
       <a href="{% url 'assistant' %}" class="btn md:hidden {% if nav == 'assistant' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Βοηθός" {% if nav == 'assistant' %}aria-current="page"{% endif %}><c-icon name="chat" /></a>
+      <a href="{% url 'documents' %}" class="btn md:hidden {% if nav == 'papers' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Έγγραφα" {% if nav == 'papers' %}aria-current="page"{% endif %}><c-icon name="folder" /></a>
       <a href="{% url 'reminders' %}" class="btn md:hidden {% if nav == 'reminders' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Υπενθυμίσεις" {% if nav == 'reminders' %}aria-current="page"{% endif %}><c-icon name="bell" /></a>
       <a href="{% url 'settings' %}" class="btn md:hidden {% if nav == 'settings' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Ρυθμίσεις" {% if nav == 'settings' %}aria-current="page"{% endif %}><c-icon name="settings" /></a>
     </header>

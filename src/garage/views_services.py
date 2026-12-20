@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from . import planned, service_prices
 from .forms import BasecoatMixin, ServiceRecordForm
-from .models import Document, DocumentFile, DocumentLine, ServiceRecord, Vehicle
+from .models import Document, DocumentFile, DocumentLine, InsurancePolicy, ServiceRecord, Vehicle
 from .r2 import R2Storage
 from .reminders import evaluate_all
 from .store import LOCAL_TZ
@@ -24,13 +24,17 @@ class ServiceFilter(BasecoatMixin, forms.Form):
     date_to = forms.DateField(label="Έως", required=False, widget=forms.DateInput(attrs={"type": "date"}))
     km_min = forms.IntegerField(label="Από", required=False, min_value=0)
     km_max = forms.IntegerField(label="Έως", required=False, min_value=0)
-    kind = forms.ChoiceField(label="Είδος", required=False, choices=[("", "Όλα")] + ServiceRecord.Kind.choices)
+    kind = forms.ChoiceField(label="Ενέργεια", required=False, choices=[("", "Όλες")] + ServiceRecord.Kind.choices)
     oil = forms.ChoiceField(
         label="Αλλαγή λαδιών", required=False,
         choices=[("", "Όλες"), ("yes", "Με αλλαγή λαδιών"), ("no", "Χωρίς αλλαγή λαδιών")],
     )
     part = forms.CharField(label="Κωδικός ανταλλακτικού", required=False)
-    title = forms.CharField(label="Τίτλος", required=False)
+    title = forms.CharField(label="Περιγραφή", required=False)
+    paid = forms.ChoiceField(
+        label="Ποιος πλήρωσε", required=False,
+        choices=[("", "Όλοι"), ("us", "Εμείς"), ("other", "Τιμολογήθηκε σε άλλον")],
+    )
     provider = forms.CharField(label="Συνεργείο", required=False)
     notes = forms.CharField(label="Σημειώσεις", required=False)
     cost_min = forms.DecimalField(label="Από", required=False, min_value=0)
@@ -86,6 +90,10 @@ def _filtered(data):
     if d["part"] and _plain_code(d["part"]):
         records = records.filter(pk__in=part_lines(d["part"]).values("document__record"))
     oil = Q(kind=ServiceRecord.Kind.OIL_CHANGE) | Q(includes_oil_change=True)
+    if d["paid"] == "us":
+        records = records.filter(billed_to="")
+    elif d["paid"] == "other":
+        records = records.exclude(billed_to="")
     if d["oil"] == "yes":
         records = records.filter(oil)
     elif d["oil"] == "no":
@@ -131,8 +139,13 @@ def services(request):
         if vehicle and vehicle.odometer_km and purchase and purchase.odometer_km is not None
         else None
     )
+    policies = InsurancePolicy.objects.filter(vehicle=vehicle)
+    insurance = policies.aggregate(total=Sum("premium"))["total"]
     context |= {
         "spent": spent,
+        "insurance": insurance,
+        "insurance_count": policies.exclude(premium=None).count(),
+        "with_insurance": (spent or 0) + insurance if insurance else None,
         "records_count": records.count(),
         "documents_count": Document.objects.count(),
         "driven": driven,
@@ -265,4 +278,6 @@ def document_delete(request, pk):
     record_pk = document.record_id
     document.delete()
     messages.success(request, "Το έγγραφο διαγράφηκε.")
-    return redirect("service-detail", record_pk)
+    if record_pk and request.POST.get("next") != "documents":
+        return redirect("service-detail", record_pk)
+    return redirect("documents")

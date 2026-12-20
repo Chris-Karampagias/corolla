@@ -3,9 +3,10 @@ model on Cloudflare Workers AI from the app's own data.
 
 The model gets a short sheet of facts (the car now, what is due, the app's
 pages) and tools that only read: the figures of a period, trips, frequent
-destinations, maintenance and petrol prices. It cannot change anything or
-send the car a command. What it is sent has place names, never coordinates,
-and no VIN, plate, addresses or emails.
+destinations, maintenance, petrol prices, the documents (all their text, the
+manual too: the owner wants every detail searchable), the insurance and the
+registration. It cannot change anything or send the car a command. Trips go
+with place names, never coordinates.
 """
 
 import inspect
@@ -22,10 +23,12 @@ from django.utils.formats import number_format
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
-from . import places, planned, stats
+from . import places, planned, search, stats
+from .deadlines import deadlines, first_registration
 from .forecast import pace
 from .models import (
-    FuelPrice, ParkingLocation, Place, SavedPlace, ServiceRecord, StatusSnapshot, Trip, Vehicle,
+    Document, DocumentPage, FuelPrice, InsurancePolicy, ParkingLocation, Place, SavedPlace, ServiceRecord,
+    StatusSnapshot, Trip, Vehicle,
 )
 from .reminders import evaluate_all
 from .semantic import enabled
@@ -46,6 +49,8 @@ SUGGESTIONS = [
     "Ποια ήταν η μεγαλύτερη διαδρομή μας;",
     "Πού πηγαίνουμε πιο συχνά;",
     "Πόσο ηλεκτρικά οδηγούμε;",
+    "Τι καλύπτει η ασφάλεια και πότε λήγει;",
+    "Τι πίεση θέλουν τα λάστιχα;",
 ]
 
 
@@ -307,6 +312,128 @@ def tool_fuel_prices(date_from: str = "", date_to: str = "") -> dict:
     return out
 
 
+def _document_info(document) -> dict:
+    return {
+        "id": document.pk,
+        "title": document.name,
+        "category": document.get_category_display(),
+        "kind": document.get_kind_display(),
+        "date": _when(document.date) if document.date else "",
+        "number": document.number,
+        "issuer": document.issuer,
+        "amount_eur": _n(document.amount, 2),
+        "valid": f"{_when(document.valid_from) if document.valid_from else ''} έως {_when(document.valid_until)}".strip()
+        if document.valid_until else "",
+        "copies_in_car": document.copies_in_car,
+        "facts": {label: value for label, value in document.facts or []},
+        "notes": document.notes,
+        "link": search.document_url(document),
+    }
+
+
+def tool_documents(query: str = "", category: str = "") -> dict:
+    """Documents: the list, or those that answer a question, with the passages
+    that do: by words in the details and the text, and by meaning (the manual's
+    pages too)."""
+    documents = Document.objects.all()
+    if category:
+        documents = documents.filter(category=category)
+    if not query:
+        return {"documents": [
+            {k: v for k, v in _document_info(d).items() if k in ("id", "title", "category", "kind", "date", "valid", "copies_in_car", "link")}
+            for d in documents.order_by("category", "position", "pk")
+        ]}
+    out, seen = [], set()
+    for hit in search.document_hits(query, documents)[:6]:
+        item = _document_info(hit.document)
+        if hit.page:
+            page = DocumentPage.objects.filter(document=hit.document, number=hit.page).first()
+            words = search.Query(query).words
+            item["passage"] = {"page": hit.page, "text": search._snippet(page.text, words[0], 900) if page else hit.snippet,
+                               "link": search.document_url(hit.document, hit.page)}
+        out.append(item)
+        seen.add((hit.document.pk, hit.page))
+    meaning = []
+    if enabled():
+        from . import semantic
+
+        try:
+            rows = [r for r in semantic.nearest(query.lower(), 12) if r.key.startswith(("doc:", "docpage:"))]
+        except Exception:
+            log.warning("documents by meaning failed", exc_info=True)
+            rows = []
+        for row in rows[:6]:
+            parts = row.key.split(":")
+            key = (int(parts[1]), int(parts[2]) if len(parts) > 2 else None)
+            if key in seen:
+                continue
+            seen.add(key)
+            meaning.append({"title": row.title, "text": row.text, "link": row.url})
+    return {"by_words": out, "by_meaning": meaning,
+            "note": "Τα by_meaning είναι τα πιο κοντινά σε νόημα, όχι σίγουρα σχετικά: διάλεξε όσα απαντούν."}
+
+
+def tool_document(id: int, page: int = 0) -> dict:
+    """One document: its details and its text, or the text of a page and the next."""
+    document = Document.objects.filter(pk=id).first()
+    if not document:
+        return {"error": "Δεν υπάρχει τέτοιο έγγραφο."}
+    pages = document.pages.order_by("number")
+    if page:
+        pages = pages.filter(number__gte=page, number__lte=page + 1)
+    text, used = [], 0
+    for p in pages:
+        chunk = f"[σελίδα {p.number}] {' '.join(p.text.split())}"
+        if used + len(chunk) > MAX_RESULT - 2000:
+            text.append("[…το υπόλοιπο κείμενο δεν χωράει: ζήτησε μια σελίδα με page]")
+            break
+        text.append(chunk)
+        used += len(chunk)
+    return _document_info(document) | {"pages": document.pages.count(), "text": "\n".join(text)}
+
+
+def tool_insurance() -> dict:
+    """The insurance: each contract with insurer, number, period, premium,
+    covers with limits and deductibles, phones; when it runs out; what must be
+    printed in the car."""
+    vehicle = Vehicle.objects.first()
+    policies = []
+    for policy in InsurancePolicy.objects.prefetch_related("covers", "documents").order_by("-ends_on", "kind"):
+        policies.append({
+            "kind": policy.get_kind_display(), "insurer": policy.insurer, "broker": policy.broker,
+            "number": policy.number, "from": _when(policy.starts_on), "to": _when(policy.ends_on),
+            "premium_eur": _n(policy.premium, 2), "phones": policy.phones, "notes": policy.notes,
+            "covers": [{"cover": c.name, "limit": c.limit, "deductible": c.deductible, "note": c.note}
+                       for c in policy.covers.all()],
+            "documents": [{"id": d.pk, "title": d.name, "link": search.document_url(d)} for d in policy.documents.all()],
+        })
+    return {
+        "policies": policies,
+        "deadlines": [{"what": d.title, "date": _when(d.date), "when": d.when, "detail": d.detail}
+                      for d in deadlines(vehicle) if d.key.startswith("insurance:")],
+        "print_and_keep_in_car": [{"title": d.name, "copies": d.copies_in_car, "link": search.document_url(d)}
+                                  for d in Document.objects.filter(copies_in_car__gt=0).order_by("category", "position")],
+        "page": reverse("documents-insurance"),
+    }
+
+
+def tool_registration() -> dict:
+    """The registration certificate field by field, plate, VIN, the
+    technical specifications and the next technical check (ΚΤΕΟ)."""
+    vehicle = Vehicle.objects.first()
+    if not vehicle:
+        return {"error": "Δεν υπάρχει αυτοκίνητο ακόμα."}
+    return {
+        "plate": vehicle.plate, "vin": vehicle.vin,
+        "first_registration": _when(first_registration(vehicle)) if first_registration(vehicle) else "",
+        "registration": vehicle.registration or [],
+        "specs": vehicle.specs or [],
+        "kteo": [{"date": _when(d.date), "when": d.when, "detail": d.detail}
+                 for d in deadlines(vehicle) if d.key.startswith("kteo:")],
+        "page": reverse("documents-registration"),
+    }
+
+
 DATE = {"type": "string", "description": "YYYY-MM-DD"}
 TOOLS = {
     "stats": (tool_stats, "Χιλιόμετρα, διαδρομές, ώρες, λίτρα, κόστος βενζίνης, κατανάλωση, ποσοστό ηλεκτρικής "
@@ -325,6 +452,19 @@ TOOLS = {
     "maintenance": (tool_maintenance, "Συντήρηση: ιστορικό με κόστη και ανταλλακτικά, τι έχουμε ξοδέψει, "
                     "τα επόμενα service της Toyota με τιμές και ημερομηνίες, οι ενδιάμεσες αλλαγές λαδιών, "
                     "οι υπενθυμίσεις και το προβλεπόμενο κόστος 12 μηνών και 5 ετών.", {}),
+    "documents": (tool_documents, "Έγγραφα του αυτοκινήτου (άδεια, ασφάλιση και όροι, αποδείξεις, τιμολόγια, "
+                  "φορολογικά, εγχειρίδιο οδηγιών στα ελληνικά και αγγλικά, τεχνικά): χωρίς query η λίστα· με "
+                  "query τα έγγραφα και τα αποσπάσματα που ταιριάζουν, με λέξεις και με νόημα. Για κάθε ερώτηση "
+                  "για το πώς δουλεύει κάτι στο αυτοκίνητο, ψάξε το εγχειρίδιο εδώ.", {
+                      "query": {"type": "string", "description": "Λέξεις ή ερώτηση, π.χ. «πίεση ελαστικών»"},
+                      "category": {"type": "string", "enum": [c for c, _ in Document.Category.choices]}}),
+    "document": (tool_document, "Ένα έγγραφο με όλο το κείμενό του, ή μια σελίδα του (και την επόμενη).", {
+                  "id": {"type": "integer"}, "page": {"type": "integer"}}),
+    "insurance": (tool_insurance, "Η ασφάλιση: συμβόλαια, ασφαλιστικές, αριθμοί, περίοδος, ασφάλιστρα, "
+                  "καλύψεις με όρια και απαλλαγές, τηλέφωνα βοήθειας, λήξη, τι πρέπει να είναι τυπωμένο στο "
+                  "αυτοκίνητο.", {}),
+    "registration": (tool_registration, "Η άδεια κυκλοφορίας πεδίο πεδίο, πινακίδα, αριθμός πλαισίου (VIN), "
+                     "τεχνικά χαρακτηριστικά (κινητήρας, ισχύς, βάρη, εκπομπές) και ο επόμενος ΚΤΕΟ.", {}),
     "fuel_prices": (tool_fuel_prices, "Η μέση τιμή της αμόλυβδης 95 στον νομό: η τελευταία, ή η χαμηλότερη, "
                     "υψηλότερη και μέση μιας περιόδου.", {"date_from": DATE, "date_to": DATE}),
 }
@@ -362,6 +502,7 @@ PAGES = [
     ("Πού πηγαίνω", "trip-places"), ("Στατιστικά", "stats"), ("Στατιστικά όλων των ετών", "stats-all"),
     ("Συντήρηση", "services"), ("Προβλεπόμενα service", "services-planned"), ("Ιστορικό service", "services-history"),
     ("Υπενθυμίσεις", "reminders"), ("Έλεγχος (κλείδωμα, κλιματισμός)", "control"), ("Ρυθμίσεις", "settings"),
+    ("Έγγραφα", "documents"), ("Ασφάλιση", "documents-insurance"), ("Άδεια & στοιχεία", "documents-registration"),
 ]
 
 
@@ -371,8 +512,13 @@ def facts() -> str:
     lines = [f"Σήμερα: {WEEKDAYS[now.weekday()]} {_when(now.date())}, ώρα {now:%H:%M}."]
     lines.append("Αυτοκίνητο: Toyota Corolla Hybrid 1.8, hatchback, λευκό.")
     if vehicle:
-        if vehicle.first_use:
-            lines.append(f"Πρώτη ταξινόμηση: {_when(vehicle.first_use)}.")
+        first = first_registration(vehicle)
+        if first:
+            lines.append(f"Πρώτη ταξινόμηση: {_when(first)}.")
+        if vehicle.plate:
+            lines.append(f"Αριθμός κυκλοφορίας: {vehicle.plate}. Αριθμός πλαισίου (VIN): {vehicle.vin}.")
+        for deadline in deadlines(vehicle):
+            lines.append(f"{deadline.title}: {_when(deadline.date)} ({deadline.when}).")
         purchase = ServiceRecord.objects.filter(kind=ServiceRecord.Kind.PURCHASE).order_by("date").first()
         if purchase:
             lines.append(f"Το αγοράσαμε μεταχειρισμένο: {_when(purchase.date)}"
@@ -412,7 +558,8 @@ def facts() -> str:
 
 
 SYSTEM = """Είσαι ο Βοηθός της εφαρμογής My Corolla, που κρατά τα στοιχεία του αυτοκινήτου μας από την Toyota: \
-διαδρομές, κατανάλωση, βενζίνη, συντήρηση, υπενθυμίσεις.
+διαδρομές, κατανάλωση, βενζίνη, συντήρηση, υπενθυμίσεις, και τα έγγραφά του: άδεια κυκλοφορίας, ασφάλιση, \
+αποδείξεις, φορολογικά, το εγχειρίδιο οδηγιών.
 
 Πώς απαντάς:
 - Στα ελληνικά, σύντομα και φιλικά, χωρίς emoji. Στον χρήστη μιλάς στον ενικό («μπορείς», «δες»)· για το \
@@ -424,6 +571,8 @@ SYSTEM = """Είσαι ο Βοηθός της εφαρμογής My Corolla, π�
 - Λίστες με παύλες ή μικρό πίνακα markdown όταν βοηθά. Χωρίς επικεφαλίδες.
 - Μπορείς να βάλεις συνδέσμους markdown μόνο σε διαδρομές που ξεκινούν με / (οι σελίδες παρακάτω και τα \
 link των εργαλείων).
+- Για ερωτήσεις για το πώς λειτουργεί κάτι στο αυτοκίνητο (ενδείξεις, ρυθμίσεις, πιέσεις, χωρητικότητες), \
+ψάξε στα έγγραφα: πρώτα στο ελληνικό εγχειρίδιο οδηγιών. Πες από ποια σελίδα το πήρες, με τον σύνδεσμό της.
 - Το κόστος βενζίνης είναι εκτίμηση: τα λίτρα κάθε διαδρομής επί τη μέση τιμή της αμόλυβδης 95 του νομού \
 εκείνη τη μέρα.
 - Δεν μπορείς να στείλεις εντολές στο αυτοκίνητο (κλείδωμα, κλιματισμός, φλας κ.λπ.) ούτε να αλλάξεις \
