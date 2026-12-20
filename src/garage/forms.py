@@ -77,3 +77,34 @@ class ClimateForm(BasecoatMixin, forms.Form):
         label="Θερμοκρασία", choices=TEMPERATURES, coerce=float, initial="22.0"
     )
     duration = forms.TypedChoiceField(label="Διάρκεια", choices=DURATIONS, coerce=int, initial=10)
+
+
+class AccountForm(BasecoatMixin, forms.ModelForm):
+    """The login email: where a password reset link is sent."""
+
+    class Meta:
+        from django.contrib.auth import get_user_model
+
+        model = get_user_model()
+        fields = ["email"]
+        labels = {"email": "Email λογαριασμού"}
+        help_texts = {"email": "Εδώ έρχεται ο σύνδεσμος αν ξεχάσεις τον κωδικό."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].required = True
+
+
+from django.contrib.auth import forms as auth_forms  # noqa: E402
+
+
+class PasswordChangeForm(BasecoatMixin, auth_forms.PasswordChangeForm):
+    pass
+
+
+class PasswordResetForm(BasecoatMixin, auth_forms.PasswordResetForm):
+    pass
+
+
+class SetPasswordForm(BasecoatMixin, auth_forms.SetPasswordForm):
+    pass

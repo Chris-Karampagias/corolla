@@ -132,6 +132,38 @@ class Trip(models.Model):
         return self.ev_distance_km / self.distance_km
 
 
+
+class TripRoute(models.Model):
+    """A trip's GPS route from Toyota's trip detail: [[lat, lon, ev], ...],
+    ev 1 where the car drove on electricity. Empty when Toyota had none."""
+
+    trip = models.OneToOneField(Trip, on_delete=models.CASCADE, primary_key=True, related_name="route")
+    points = models.JSONField("Σημεία", default=list)
+    fetched_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Διαδρομή στον χάρτη"
+        verbose_name_plural = "Διαδρομές στον χάρτη"
+
+
+class Place(models.Model):
+    """The name of a frequent place (reverse geocoding, cached).
+    `key` is the place's cell on a ~300 m grid."""
+
+    key = models.CharField(max_length=32, unique=True)
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    name = models.CharField("Όνομα", max_length=200, blank=True)
+    area = models.CharField("Περιοχή", max_length=200, blank=True)
+    looked_up_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Μέρος"
+        verbose_name_plural = "Μέρη"
+
+    def __str__(self):
+        return self.name or self.key
+
 class ServiceRecord(models.Model):
     class Kind(models.TextChoices):
         SERVICE = "service", "Service"

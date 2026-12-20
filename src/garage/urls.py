@@ -1,10 +1,17 @@
 from django.urls import path
 
-from . import views, views_climate, views_reminders, views_stats
+from . import views, views_climate, views_reminders, views_settings, views_stats, views_trips
 
 urlpatterns = [
     path("", views.overview, name="home"),
     path("sync/", views.sync_now, name="sync"),
+    # Trips and places
+    path("trips/", views_trips.trip_list, name="trips"),
+    path("trips/places/", views_trips.trip_places, name="trip-places"),
+    path("trips/<int:pk>/", views_trips.trip_detail, name="trip"),
+    path("trips/<int:pk>/route/", views_trips.trip_route, name="trip-route"),
+    # Settings and account
+    path("settings/", views_settings.settings_page, name="settings"),
     # Service records
     path("services/", views.services, name="services"),
     path("services/<int:pk>/", views.services, name="service-edit"),
@@ -33,6 +40,7 @@ urlpatterns = [
     # Remote climate
     path("climate/", views_climate.climate, name="climate"),
     path("climate/refresh/", views_climate.climate_refresh, name="climate-refresh"),
+    path("climate/<str:command>/poll/", views_climate.climate_poll, name="climate-poll"),
     path(
         "climate/<str:command>/", views_climate.climate_command, name="climate-command"
     ),

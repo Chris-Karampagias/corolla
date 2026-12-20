@@ -9,10 +9,13 @@
     "build": "npm run vendor && npm run css"
   },
   "devDependencies": {
+    "@fontsource-variable/commissioner": "5.3.1",
     "@tailwindcss/cli": "4.3.5",
     "alpinejs": "3.17.6",
     "basecoat-css": "1.4.8",
     "htmx.org": "2.0.11",
+    "leaflet": "1.9.4",
+    "leaflet.heat": "0.2.0",
     "tailwindcss": "4.3.5"
   }
 }

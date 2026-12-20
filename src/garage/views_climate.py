@@ -30,9 +30,17 @@ def _initial(vehicle):
     }
 
 
-def _status_context(vehicle, message=None, tone=None):
+# After a command the page asks Toyota every POLL_S seconds, up to POLL_MAX
+# times, until the car reports the state the command asked for.
+POLL_S = 6
+POLL_MAX = 20
+WANTED = {"start": ("starting", "running"), "stop": ("stopped",)}
+
+
+def _status_context(vehicle, message=None, tone=None, command=None, poll=None):
     status = (vehicle.climate_status or {}) if vehicle else {}
     target = (status.get("target_temperature") or {}).get("value")
+    reached = command and status.get("status") in WANTED[command]
     return {
         "vehicle": vehicle,
         "state": STATES.get(status.get("status"), status.get("status") or "Άγνωστη"),
@@ -40,6 +48,13 @@ def _status_context(vehicle, message=None, tone=None):
         "target": target,
         "message": message,
         "tone": tone,
+        # The command's progress: sent and accepted, then the car's answer.
+        "command": command,
+        "reached": reached,
+        "polling": bool(command) and not reached and poll is not None and poll < POLL_MAX,
+        "gave_up": bool(command) and not reached and poll is not None and poll >= POLL_MAX,
+        "poll": (poll or 0) + 1,
+        "poll_s": POLL_S,
     }
 
 
@@ -102,7 +117,7 @@ def climate_command(request, command):
     accepted = result.get("return_code") == "000000"
     what = "Έναρξη" if command == "start" else "Διακοπή"
     message = (
-        f"{what}: η Toyota δέχτηκε την εντολή. Η κατάσταση ενημερώνεται σε λίγα δευτερόλεπτα."
+        f"{what}: η Toyota δέχτηκε την εντολή."
         if accepted
         else f"{what}: η Toyota απέρριψε την εντολή (κωδικός {result.get('return_code')}). "
         "Συνήθως φταίει ξεκλείδωτο αυτοκίνητο, ανοιχτή πόρτα, κλειδί μέσα ή ήδη σε λειτουργία."
@@ -110,7 +125,30 @@ def climate_command(request, command):
     return render(
         request,
         "garage/_climate_status.html",
-        _status_context(vehicle, message, "good" if accepted else "bad"),
+        _status_context(
+            vehicle, message, "good" if accepted else "bad",
+            command=command if accepted else None, poll=0 if accepted else None,
+        ),
+    )
+
+
+@login_required
+def climate_poll(request, command):
+    """One more look at the car's state while a command is on its way."""
+    from .toyota.client import climate_status
+
+    vehicle = Vehicle.objects.first()
+    if not vehicle or command not in WANTED:
+        return render(request, "garage/_climate_status.html", _status_context(vehicle))
+    poll = int(request.GET.get("n", "1") or 1)
+    try:
+        vehicle.climate_status = _run(climate_status(*_credentials(), vehicle.vin))
+        vehicle.save(update_fields=["climate_status"])
+    except Exception:  # noqa: BLE001 - keep waiting; one failed look is not an answer
+        pass
+    return render(
+        request, "garage/_climate_status.html",
+        _status_context(vehicle, command=command, poll=poll),
     )
 
 

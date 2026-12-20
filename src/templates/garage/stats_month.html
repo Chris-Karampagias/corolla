@@ -1,76 +1,30 @@
 {% extends "app.html" %}
 
 {% block title %}{{ month_name }} {{ year }} · Corolla{% endblock %}
-{% block heading %}{{ month_name }} {{ year }}{% endblock %}
+{% block short_title %}{{ month_name }} {{ year }}{% endblock %}
+{% block back %}<a href="{% url 'stats-year' year %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Όλο το {{ year }}"><c-icon name="left" /></a>{% endblock %}
 
 {% block content %}
-<a href="{% url 'stats-year' year %}" class="btn" data-variant="ghost" data-size="sm">← Όλο το {{ year }}</a>
-
-{% with previous_label=previous_name %}{% include "garage/_compare_cards.html" %}{% endwith %}
-
-<div class="grid gap-4 sm:grid-cols-3">
-  <div class="card" data-size="sm"><section>
-    <p class="text-sm text-muted-foreground">Μέση ταχύτητα</p>
-    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ current.speed|floatformat:0|default:"—" }}<span class="ml-1 text-sm font-normal text-muted-foreground">km/h</span></p>
-  </section></div>
-  <div class="card" data-size="sm"><section>
-    <p class="text-sm text-muted-foreground">Καύσιμο</p>
-    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ current.fuel|floatformat:1|default:"0" }}<span class="ml-1 text-sm font-normal text-muted-foreground">l</span></p>
-  </section></div>
-  <div class="card" data-size="sm"><section>
-    <p class="text-sm text-muted-foreground">Επιτάχυνση · φρενάρισμα</p>
-    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ current.acceleration|floatformat:0|default:"—" }} · {{ current.braking|floatformat:0|default:"—" }}</p>
-  </section></div>
+<div>
+  <h1 class="page-title">{{ month_name }} {{ year }}</h1>
+  <p class="mt-1 text-sm text-muted-foreground">Σε σύγκριση με τον {{ previous_name|lower }}. Πάτα μια μέρα για τις διαδρομές της.</p>
 </div>
 
-<div class="card">
-  <header><h2>Ανά ημέρα</h2></header>
-  <section class="overflow-x-auto">
-    <table class="table">
-      <thead>
-        <tr><th>Ημέρα</th><th class="text-right">Διαδρομές</th><th class="text-right">Απόσταση</th><th class="text-right">Οδήγηση</th><th class="text-right">l/100</th><th class="text-right">Ηλεκτρικά</th><th class="text-right">Βαθμός</th></tr>
-      </thead>
-      <tbody>
-        {% for d in days %}
-        <tr>
-          <td>{{ d.day|date:"D j/n" }}</td>
-          <td class="text-right tabular-nums">{{ d.trips }}</td>
-          <td class="text-right tabular-nums">{{ d.km|floatformat:1 }} km</td>
-          <td class="text-right tabular-nums">{% widthratio d.seconds 60 1 %}′</td>
-          <td class="text-right tabular-nums">{{ d.consumption|floatformat:1|default:"—" }}</td>
-          <td class="text-right tabular-nums">{{ d.ev_share|floatformat:0|default:"—" }}%</td>
-          <td class="text-right tabular-nums">{{ d.score|floatformat:0|default:"—" }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="7" class="text-muted-foreground">Καμία διαδρομή αυτόν τον μήνα.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </section>
-</div>
+<div class="mt-6">{% with previous_label=previous_name %}{% include "garage/_compare_cards.html" %}{% endwith %}</div>
 
-<div class="card">
-  <header><h2>Διαδρομές</h2></header>
-  <section class="overflow-x-auto">
-    <table class="table">
-      <thead>
-        <tr><th>Αναχώρηση</th><th class="text-right">Απόσταση</th><th class="text-right">Διάρκεια</th><th class="text-right">Μέση ταχ.</th><th class="text-right">l/100</th><th class="text-right">Ηλεκτρικά</th><th class="text-right">Βαθμός</th><th class="text-right">Επιτάχ. · φρένο</th></tr>
-      </thead>
-      <tbody>
-        {% for trip in trips %}
-        <tr>
-          <td>{{ trip.start_at|date:"D j/n, H:i" }}</td>
-          <td class="text-right tabular-nums">{{ trip.distance_km|floatformat:1 }} km</td>
-          <td class="text-right tabular-nums">{% widthratio trip.duration_s 60 1 %}′</td>
-          <td class="text-right tabular-nums">{{ trip.average_speed_kmh|floatformat:0|default:"—" }}</td>
-          <td class="text-right tabular-nums">{{ trip.consumption_l_100km|floatformat:1|default:"—" }}</td>
-          <td class="text-right tabular-nums">{% if trip.ev_share is not None %}{% widthratio trip.ev_share 1 100 %}%{% else %}—{% endif %}</td>
-          <td class="text-right tabular-nums">{{ trip.score|default_if_none:"—" }}</td>
-          <td class="text-right tabular-nums">{{ trip.score_acceleration|default_if_none:"—" }} · {{ trip.score_braking|default_if_none:"—" }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </section>
-</div>
+<div class="mt-6">{% include "garage/_hybrid_chart.html" %}</div>
+
+<section class="mt-8" aria-labelledby="month-trips">
+  <div class="flex items-baseline justify-between gap-2">
+    <h2 id="month-trips" class="section-title">Διαδρομές του μήνα</h2>
+    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'trips' %}?date_from={{ year }}-{{ month|stringformat:'02d' }}-01&date_to={{ last_day|date:'Y-m-d' }}">Με φίλτρα</a>
+  </div>
+  <div class="panel mt-3 overflow-hidden">
+    {% for trip in trips %}
+      {% include "garage/_trip_row.html" %}
+    {% empty %}
+      <p class="p-4 text-sm text-muted-foreground">Καμία διαδρομή αυτόν τον μήνα.</p>
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

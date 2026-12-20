@@ -1,0 +1,7 @@
+<c-vars ev=0 km=0 size="" label="" />
+{% load garage %}{% hybrid_split ev km as split %}
+<div class="ribbon" {% if size %}data-size="{{ size }}"{% endif %} role="img"
+     aria-label="{% if label %}{{ label }}: {% endif %}ηλεκτρικά {{ split.ev|floatformat:1 }} km, κινητήρας {{ split.engine|floatformat:1 }} km">
+  {% if split.ev %}<span class="ev" style="width: {{ split.ev_pct|floatformat:'2u' }}%"></span>{% endif %}
+  {% if split.engine %}<span class="engine" style="flex: 1 1 0"></span>{% endif %}
+</div>

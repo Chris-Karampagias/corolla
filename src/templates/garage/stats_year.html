@@ -1,46 +1,28 @@
 {% extends "app.html" %}
 
 {% block title %}Στατιστικά {{ year }} · Corolla{% endblock %}
-{% block heading %}Στατιστικά{% endblock %}
+{% block short_title %}Στατιστικά{% endblock %}
 
 {% block content %}
-<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Έτος">
-  {% for y in years %}
-    <a href="{% url 'stats-year' y %}" class="btn" data-size="sm" {% if y == year %}aria-current="page"{% else %}data-variant="outline"{% endif %}>{{ y }}</a>
-  {% empty %}
-    <span class="text-sm text-muted-foreground">Δεν υπάρχουν ακόμα διαδρομές.</span>
-  {% endfor %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">Στατιστικά {{ year }}</h1>
+    <p class="mt-1 text-sm text-muted-foreground">Πάτα έναν μήνα για να δεις τις μέρες του.</p>
+  </div>
+  {% if years|length > 1 %}
+  <nav class="segments" aria-label="Έτος">
+    {% for y in years %}<a href="{% url 'stats-year' y %}" {% if y == year %}aria-current="page"{% endif %}>{{ y }}</a>{% endfor %}
+  </nav>
+  {% endif %}
 </div>
 
-{% with previous_label="Προηγ. έτος" %}{% include "garage/_compare_cards.html" %}{% endwith %}
+<div class="mt-6">{% with previous_label="Πέρσι" %}{% include "garage/_compare_cards.html" %}{% endwith %}</div>
 
-<div class="card">
-  <header>
-    <h2>Χιλιόμετρα ανά μήνα · {{ year }}</h2>
-    <p>Πάτα έναν μήνα για τις λεπτομέρειες.</p>
-  </header>
-  <section>
-    <div class="relative flex h-48 items-end gap-1 border-b border-border" role="list" aria-label="Χιλιόμετρα ανά μήνα">
-      {% for bar in chart %}
-      <a role="listitem" href="{% if bar.has_data %}{% url 'stats-month' year bar.month %}{% else %}#{% endif %}"
-         class="group relative flex h-full flex-1 items-end justify-center rounded-sm hover:bg-muted/60 focus-visible:bg-muted/60 {% if not bar.has_data %}pointer-events-none{% endif %}"
-         aria-label="{{ bar.name }}: {{ bar.text }} km">
-        <span class="block w-full max-w-6 rounded-t bg-[#257de0]" style="height: {{ bar.height|floatformat:'1u' }}%"></span>
-        <span class="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap {% if bar.month >= 10 %}right-0{% elif bar.month <= 3 %}left-0{% else %}left-1/2 -translate-x-1/2{% endif %} rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-sm group-hover:block group-focus-visible:block">
-          {{ bar.name }} · <span class="font-medium tabular-nums">{{ bar.text }} km</span>
-        </span>
-      </a>
-      {% endfor %}
-    </div>
-    <div class="mt-1 flex gap-1 text-center text-xs text-muted-foreground" aria-hidden="true">
-      {% for bar in chart %}<span class="flex-1">{{ bar.label }}</span>{% endfor %}
-    </div>
-  </section>
-</div>
+<div class="mt-6">{% include "garage/_hybrid_chart.html" %}</div>
 
-<div class="card">
-  <header><h2>Ανά μήνα</h2></header>
-  <section class="overflow-x-auto">
+<section class="mt-8" aria-labelledby="per-month">
+  <h2 id="per-month" class="section-title">Ανά μήνα</h2>
+  <div class="panel mt-3 overflow-x-auto">
     <table class="table">
       <thead>
         <tr>
@@ -50,44 +32,63 @@
           <th class="text-right">Οδήγηση</th>
           <th class="text-right">Μέση ταχ.</th>
           <th class="text-right">Καύσιμο</th>
-          <th class="text-right">l/100</th>
+          <th class="text-right">l/100 km</th>
           <th class="text-right">Ηλεκτρικά</th>
           <th class="text-right">Βαθμός</th>
-          <th class="text-right">Επιτάχ.</th>
-          <th class="text-right">Φρένο</th>
         </tr>
       </thead>
       <tbody>
         {% for m in months %}{% if m.trips %}
         <tr>
-          <td><a class="hover:underline" href="{% url 'stats-month' year m.month %}">{{ m.name }}</a></td>
-          <td class="text-right tabular-nums">{{ m.trips }}</td>
-          <td class="text-right tabular-nums">{{ m.km|floatformat:"0g" }} km</td>
-          <td class="text-right tabular-nums">{{ m.hours|floatformat:1 }} ώρ.</td>
-          <td class="text-right tabular-nums">{{ m.speed|floatformat:0 }} km/h</td>
-          <td class="text-right tabular-nums">{{ m.fuel|floatformat:1 }} l</td>
-          <td class="text-right tabular-nums">{{ m.consumption|floatformat:1|default:"—" }}</td>
-          <td class="text-right tabular-nums">{{ m.ev_km|floatformat:"0g" }} km · {{ m.ev_share|floatformat:0 }}%</td>
-          <td class="text-right tabular-nums">{{ m.score|floatformat:0|default:"—" }}</td>
-          <td class="text-right tabular-nums">{{ m.acceleration|floatformat:0|default:"—" }}</td>
-          <td class="text-right tabular-nums">{{ m.braking|floatformat:0|default:"—" }}</td>
+          <td><a class="font-medium hover:underline" href="{% url 'stats-month' year m.month %}">{{ m.name }}</a></td>
+          <td class="num text-right">{{ m.trips }}</td>
+          <td class="num text-right">{{ m.km|floatformat:"0g" }} km</td>
+          <td class="num text-right">{{ m.hours|floatformat:1 }} ώρες</td>
+          <td class="num text-right">{{ m.speed|floatformat:0 }} km/h</td>
+          <td class="num text-right">{{ m.fuel|floatformat:1 }} l</td>
+          <td class="num text-right">{{ m.consumption|floatformat:1|default:"—" }}</td>
+          <td class="num text-right">{{ m.ev_share|floatformat:0 }}%</td>
+          <td class="num text-right font-semibold">{{ m.score|floatformat:0|default:"—" }}</td>
         </tr>
         {% endif %}{% endfor %}
-        <tr class="font-medium">
-          <td>Σύνολο {{ year }}</td>
-          <td class="text-right tabular-nums">{{ current.trips }}</td>
-          <td class="text-right tabular-nums">{{ current.km|floatformat:"0g" }} km</td>
-          <td class="text-right tabular-nums">{{ current.hours|floatformat:1 }} ώρ.</td>
-          <td class="text-right tabular-nums">{{ current.speed|floatformat:0|default:"—" }} km/h</td>
-          <td class="text-right tabular-nums">{{ current.fuel|floatformat:1|default:"0" }} l</td>
-          <td class="text-right tabular-nums">{{ current.consumption|floatformat:1|default:"—" }}</td>
-          <td class="text-right tabular-nums">{{ current.ev_km|floatformat:"0g"|default:"0" }} km · {{ current.ev_share|floatformat:0|default:"—" }}%</td>
-          <td class="text-right tabular-nums">{{ current.score|floatformat:0|default:"—" }}</td>
-          <td class="text-right tabular-nums">{{ current.acceleration|floatformat:0|default:"—" }}</td>
-          <td class="text-right tabular-nums">{{ current.braking|floatformat:0|default:"—" }}</td>
+      </tbody>
+      <tfoot>
+        <tr class="font-semibold">
+          <td>{{ year }}</td>
+          <td class="num text-right">{{ current.trips }}</td>
+          <td class="num text-right">{{ current.km|floatformat:"0g" }} km</td>
+          <td class="num text-right">{{ current.hours|floatformat:1 }} ώρες</td>
+          <td class="num text-right">{{ current.speed|floatformat:0|default:"—" }} km/h</td>
+          <td class="num text-right">{{ current.fuel|floatformat:1|default:"0" }} l</td>
+          <td class="num text-right">{{ current.consumption|floatformat:1|default:"—" }}</td>
+          <td class="num text-right">{{ current.ev_share|floatformat:0|default:"—" }}%</td>
+          <td class="num text-right">{{ current.score|floatformat:0|default:"—" }}</td>
         </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+{% if year_rows|length > 1 %}
+<section class="mt-8" aria-labelledby="per-year">
+  <h2 id="per-year" class="section-title">Ανά έτος</h2>
+  <div class="panel mt-3 overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Έτος</th><th class="text-right">Διαδρομές</th><th class="text-right">Απόσταση</th><th class="text-right">l/100 km</th><th class="text-right">Ηλεκτρικά</th><th class="text-right">Βαθμός</th></tr></thead>
+      <tbody>
+        {% for y in year_rows %}
+        <tr>
+          <td><a class="font-medium hover:underline" href="{% url 'stats-year' y.year %}">{{ y.year }}</a></td>
+          <td class="num text-right">{{ y.trips }}</td>
+          <td class="num text-right">{{ y.km|floatformat:"0g" }} km</td>
+          <td class="num text-right">{{ y.consumption|floatformat:1|default:"—" }}</td>
+          <td class="num text-right">{{ y.ev_share|floatformat:0|default:"—" }}%</td>
+          <td class="num text-right">{{ y.score|floatformat:0|default:"—" }}</td>
+        </tr>
+        {% endfor %}
       </tbody>
     </table>
-  </section>
-</div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

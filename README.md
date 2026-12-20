@@ -18,7 +18,7 @@ docker compose run --rm assets   # ξαναχτίζει την CSS μετά απ
 - `sync`: συγχρονισμός με την Toyota και email υπενθυμίσεων, στις 00, 06, 12 και 18 UTC (`deploy/scheduler.sh`). Όσο περιμένει δεν φορτώνει το Django.
 - `caddy`: HTTPS για το corolla.makematter.io, μπροστά από το `web`.
 
-Το image χτίζεται στο droplet: το Node χτίζει την CSS και αντιγράφει τα htmx, Alpine και Basecoat, και το uv εγκαθιστά τα πακέτα Python από το `uv.lock`.
+Το image χτίζεται στο droplet: το Node χτίζει την CSS και αντιγράφει τα htmx, Alpine, Basecoat, Leaflet και τη γραμματοσειρά Commissioner, και το uv εγκαθιστά τα πακέτα Python από το `uv.lock`.
 
 ## Ρυθμίσεις
 
@@ -38,15 +38,21 @@ git pull && docker compose -f compose.prod.yaml up -d --build   # νέα έκδ�
 docker compose -f compose.prod.yaml logs -f web                 # logs
 docker compose -f compose.prod.yaml exec web python manage.py createsuperuser
 docker compose -f compose.prod.yaml exec web python manage.py sync
+docker compose -f compose.prod.yaml exec web python manage.py routes --limit 300   # χάρτες διαδρομών που λείπουν
 ```
 
 ## Πώς είναι στημένο
 
 - `src/garage/toyota/client.py`: το pytoyoda (async), με `asyncio.run` από τον συγχρονισμό και τις σελίδες. Οι debug logs του μένουν κλειστοί, γιατί γράφουν τον κωδικό.
-- `src/garage/sync.py`: ένας συγχρονισμός. Τον τρέχουν το `manage.py sync` και το κουμπί «Συγχρονισμός».
+- `src/garage/sync.py`: ένας συγχρονισμός. Τον τρέχουν το `manage.py sync` και το κουμπί «Φέρε τα στοιχεία τώρα». Μετά φέρνει και τους χάρτες έως 80 νέων διαδρομών (`routes.py`) και δίνει όνομα στους συχνούς προορισμούς.
+- `src/garage/routes.py`: η διαδρομή σημείο προς σημείο (περίπου 600 σημεία, με το αν κινούνταν ηλεκτρικά), από το `/v1/trips/{id}` της Toyota. Μια διαδρομή χωρίς χάρτη τον φέρνει και όταν ανοίξει η σελίδα της.
+- `src/garage/places.py`: συχνοί προορισμοί (ομαδοποίηση των σημείων άφιξης) και heatmap. Τα ονόματα έρχονται από το Nominatim του OpenStreetMap, μία φορά για κάθε μέρος.
+- Χάρτες: Leaflet με τα tiles του OpenStreetMap. Στο σκοτεινό θέμα τα tiles σκουραίνουν με CSS filter.
+- PWA: `manifest.webmanifest`, `sw.js` (κρατά μόνο τα static, οι σελίδες έρχονται πάντα από τον server) και σελίδα `offline/` (`views_pwa.py`). Τα εικονίδια είναι στο `src/static/pwa/`.
+- Νέος κωδικός: «Τον ξέχασες;» στη σύνδεση. Το email πάει στο email του λογαριασμού, που ορίζεται στις Ρυθμίσεις.
 - `src/garage/reminders.py`: κανόνες service και λαδιών, email όταν κάτι πλησιάζει ή έχει περάσει.
 - `manage.py import_trips <αρχείο>`: περνάει ένα αντίγραφο διαδρομών (εκτός repository). Ό,τι υπάρχει ήδη το προσπερνά.
 - UI: Tailwind 4 + Basecoat + HTMX + Alpine (σερβίρονται από την ίδια την εφαρμογή, χωρίς CDN), components με django-cotton στο `src/templates/cotton/`. Τα static σερβίρει το WhiteNoise.
-- Το sidebar του Basecoat ανοιγοκλείνει με `element.toggle()`. Δεν δένεται μόνο του στο `aria-controls`.
+- Χρώματα: μπλε σημαίνει ηλεκτρικά, κεχριμπαρί κινητήρας, παντού (`assets/css/app.css`). Το σκοτεινό θέμα είναι η κλάση `dark` στο `<html>` και ακολουθεί το σύστημα, εκτός αν διαλέξεις αλλιώς στις Ρυθμίσεις.
 - Η σύνδεση με το Neon περνά από τον pooler του (PgBouncer): χωρίς server-side cursors και χωρίς prepared statements (`settings.py`).
 - Η διαδρομή κρατάει δικά της `year` και `month`, από την εποχή της D1. Δεν πειράζουν.

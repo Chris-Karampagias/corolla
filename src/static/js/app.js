@@ -1,0 +1,163 @@
+// Theme, the installable app and the maps. Loaded on every page.
+
+(() => {
+  // --- Theme: "auto" follows the phone; "light" / "dark" are fixed. -------
+  const media = matchMedia("(prefers-color-scheme: dark)");
+
+  function mode() {
+    return localStorage.getItem("theme") || "auto";
+  }
+
+  function apply() {
+    const dark = mode() === "dark" || (mode() === "auto" && media.matches);
+    document.documentElement.classList.toggle("dark", dark);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = dark ? "#12171d" : "#f2f4f7";
+    window.dispatchEvent(new CustomEvent("themechange", { detail: { dark } }));
+  }
+
+  media.addEventListener("change", () => mode() === "auto" && apply());
+
+  window.corollaTheme = {
+    mode,
+    set(value) {
+      if (value === "auto") localStorage.removeItem("theme");
+      else localStorage.setItem("theme", value);
+      apply();
+    },
+    toggle() {
+      this.set(document.documentElement.classList.contains("dark") ? "light" : "dark");
+    },
+  };
+
+  // --- Installable app ------------------------------------------------------
+  if ("serviceWorker" in navigator) {
+    addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
+
+  // Filters: leave empty fields out of the address.
+  document.addEventListener("htmx:configRequest", (event) => {
+    if (event.detail.verb !== "get") return;
+    for (const [key, value] of Object.entries(event.detail.parameters)) {
+      if (value === "") delete event.detail.parameters[key];
+    }
+  });
+
+  // --- Maps (Leaflet, loaded only on pages that have one) ------------------
+  // OpenStreetMap's own tiles (no key). The dark look is a CSS filter on the
+  // tile layer, so the routes and pins on top keep their true colours.
+  const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+
+  function css(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function isDark() {
+    return document.documentElement.classList.contains("dark");
+  }
+
+  const CAR_ICON =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>';
+
+  window.CorollaMap = {
+    create(element, options = {}) {
+      const map = L.map(element, {
+        zoomControl: options.zoom !== false,
+        scrollWheelZoom: false,
+        dragging: options.dragging !== false,
+        attributionControl: true,
+        ...options.leaflet,
+      });
+      map.attributionControl.setPrefix(false);
+      L.tileLayer(TILES, {
+        attribution: ATTRIBUTION,
+        maxZoom: 19,
+        // OSM asks sites to say who they are: send the origin, not the page.
+        referrerPolicy: "strict-origin-when-cross-origin",
+      }).addTo(map);
+      const onTheme = () => map.fire("corolla:theme");
+      window.addEventListener("themechange", onTheme);
+      map.on("unload", () => window.removeEventListener("themechange", onTheme));
+      return map;
+    },
+
+    // A route as runs of electric (blue) and engine (amber) driving.
+    route(map, points) {
+      if (!points.length) return null;
+      const runs = [];
+      let run = null;
+      for (const [lat, lon, ev] of points) {
+        if (!run || run.ev !== ev) {
+          const start = run ? run.latlngs[run.latlngs.length - 1] : null;
+          run = { ev, latlngs: start ? [start] : [] };
+          runs.push(run);
+        }
+        run.latlngs.push([lat, lon]);
+      }
+      const group = L.featureGroup().addTo(map);
+      const lines = runs.map((r) =>
+        L.polyline(r.latlngs, { weight: 5, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(group),
+      );
+      const ends = [points[0], points[points.length - 1]].map((p, i) =>
+        L.circleMarker([p[0], p[1]], { radius: 6, weight: 3, fillOpacity: 1 })
+          .bindTooltip(i ? "Άφιξη" : "Αναχώρηση")
+          .addTo(group),
+      );
+      const paint = () => {
+        runs.forEach((r, i) => lines[i].setStyle({ color: css(r.ev ? "--ev" : "--engine") }));
+        ends.forEach((m, i) =>
+          m.setStyle({ color: css("--card"), fillColor: i ? css("--foreground") : css("--card"), weight: 3 }),
+        );
+        ends[0].setStyle({ color: css("--foreground") });
+      };
+      paint();
+      map.on("corolla:theme", paint);
+      map.fitBounds(group.getBounds(), { padding: [24, 24] });
+      return group;
+    },
+
+    car(map, lat, lon, label) {
+      const icon = L.divIcon({ className: "", html: `<span class="car-pin">${CAR_ICON}</span>`, iconSize: [36, 36], iconAnchor: [18, 18] });
+      return L.marker([lat, lon], { icon, title: label || "" }).addTo(map);
+    },
+
+    // Where the car goes: a single-hue heat map of the route points.
+    heat(map, cells) {
+      if (!cells.length) return null;
+      const weights = cells.map((c) => Math.log1p(c[2]));
+      const max = Math.max(...weights);
+      let layer = null;
+      const draw = () => {
+        if (layer) map.removeLayer(layer);
+        const ev = css("--ev");
+        layer = L.heatLayer(
+          cells.map((c, i) => [c[0], c[1], weights[i]]),
+          {
+            radius: 14,
+            blur: 16,
+            max,
+            minOpacity: 0.25,
+            gradient: isDark()
+              ? { 0.2: "#1d3a5c", 0.5: ev, 0.85: "#9cc8ff", 1: "#e6f1ff" }
+              : { 0.2: "#bcd6f5", 0.5: ev, 0.85: "#0f4c98", 1: "#082c5c" },
+          },
+        ).addTo(map);
+      };
+      draw();
+      map.on("corolla:theme", draw);
+      map.fitBounds(L.latLngBounds(cells.map((c) => [c[0], c[1]])), { padding: [16, 16] });
+      return layer;
+    },
+
+    places(map, places, onPick) {
+      return places.map((p) => {
+        const icon = L.divIcon({ className: "", html: `<span class="place-pin">${p.rank}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+        const marker = L.marker([p.lat, p.lon], { icon }).addTo(map);
+        marker.bindTooltip(`${p.name || "Μέρος " + p.rank}: ${p.visits} επισκέψεις`);
+        if (onPick) marker.on("click", () => onPick(p));
+        return marker;
+      });
+    },
+  };
+})();

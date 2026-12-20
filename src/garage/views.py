@@ -37,12 +37,16 @@ def overview(request):
     vehicle = Vehicle.objects.first()
     context = {"vehicle": vehicle, "last_run": SyncRun.objects.first()}
     if vehicle:
+        from .views_trips import annotated
+
+        month = _month(vehicle)
+        month["engine_km"] = max((month["km"] or 0) - (month["ev_km"] or 0), 0)
         context |= {
             "dues": evaluate_all(vehicle),
-            "month": _month(vehicle),
+            "month": month,
             "status": vehicle.statuses.first(),
-            "trips": vehicle.trips.all()[:8],
-            "services": vehicle.services.all()[:5],
+            "location": vehicle.locations.order_by("-recorded_at").first(),
+            "trips": annotated(vehicle.trips.all()).order_by("-start_at")[:5],
         }
     return render(request, "garage/overview.html", context)
 

@@ -1,13 +1,14 @@
 {% extends "app.html" %}
 
 {% block title %}Κανόνας · Corolla{% endblock %}
-{% block heading %}{% if rule %}{{ rule.name }}{% else %}Νέος κανόνας{% endif %}{% endblock %}
+{% block short_title %}{% if rule %}{{ rule.name }}{% else %}Νέος κανόνας{% endif %}{% endblock %}
+{% block back %}<a href="{% url 'reminders' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Συντήρηση"><c-icon name="left" /></a>{% endblock %}
 
 {% block content %}
-<form method="post" class="card max-w-2xl">
+<h1 class="page-title">{% if rule %}{{ rule.name }}{% else %}Νέος κανόνας{% endif %}</h1>
+<form method="post" class="card mt-6 max-w-2xl">
   {% csrf_token %}
   <header>
-    <h2>{% if rule %}Αλλαγή κανόνα{% else %}Νέος κανόνας{% endif %}</h2>
     <p>Λήγει όποιο από τα δύο όρια (χιλιόμετρα ή μήνες) έρθει πρώτο.</p>
   </header>
   <section class="grid gap-4">
@@ -29,7 +30,7 @@
   </footer>
 </form>
 {% if rule %}
-<form method="post" action="{% url 'rule-delete' rule.pk %}" onsubmit="return confirm('Διαγραφή του κανόνα «{{ rule.name|escapejs }}»;')">
+<form class="mt-6" method="post" action="{% url 'rule-delete' rule.pk %}" onsubmit="return confirm('Να διαγραφεί ο κανόνας «{{ rule.name|escapejs }}»;')">
   {% csrf_token %}
   <button type="submit" class="btn" data-variant="destructive" data-size="sm">Διαγραφή κανόνα</button>
 </form>

@@ -15,6 +15,10 @@ MONTHS = [
     "Ιανουάριος", "Φεβρουάριος", "Μάρτιος", "Απρίλιος", "Μάιος", "Ιούνιος",
     "Ιούλιος", "Αύγουστος", "Σεπτέμβριος", "Οκτώβριος", "Νοέμβριος", "Δεκέμβριος",
 ]
+MONTHS_GENITIVE = [
+    "Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου",
+    "Ιουλίου", "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου",
+]
 MONTHS_SHORT = ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μάι", "Ιούν", "Ιούλ", "Αύγ", "Σεπ", "Οκτ", "Νοέ", "Δεκ"]
 
 AGGREGATES = {
@@ -148,3 +152,29 @@ def chart(rows: list[dict], key="km") -> list[dict]:
         }
         for r in rows
     ]
+
+
+def hybrid_bars(rows: list[dict], label, name) -> dict:
+    """Stacked electric/engine km per row (month or day), heights in percent
+    of the tallest; plus consumption per row on its own scale."""
+    top = max((r.get("km") or 0 for r in rows), default=0) or 1
+    top_cons = max((r.get("consumption") or 0 for r in rows), default=0) or 1
+    bars = []
+    for r in rows:
+        km = r.get("km") or 0
+        ev = min(r.get("ev_km") or 0, km)
+        bars.append({
+            "label": label(r),
+            "name": name(r),
+            "km": km,
+            "ev_km": ev,
+            "engine_km": km - ev,
+            "ev_height": ev / top * 100,
+            "engine_height": (km - ev) / top * 100,
+            "ev_share": r.get("ev_share"),
+            "consumption": r.get("consumption"),
+            "cons_height": (r.get("consumption") or 0) / top_cons * 100,
+            "trips": r.get("trips") or 0,
+            "row": r,
+        })
+    return {"bars": bars, "top": top, "top_cons": top_cons}

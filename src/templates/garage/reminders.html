@@ -1,64 +1,66 @@
 {% extends "app.html" %}
+{% load garage %}
 
-{% block title %}Υπενθυμίσεις · Corolla{% endblock %}
-{% block heading %}Υπενθυμίσεις{% endblock %}
+{% block title %}Συντήρηση · Corolla{% endblock %}
+{% block short_title %}Συντήρηση{% endblock %}
 
 {% block content %}
-<div class="card">
-  <header class="flex flex-wrap items-start justify-between gap-2">
-    <div>
-      <h2>Κανόνες συντήρησης</h2>
-      <p>Ελέγχονται μετά από κάθε συγχρονισμό, κάθε 6 ώρες. Κάθε κανόνας στέλνει ένα email όταν πλησιάζει και άλλο ένα αν περάσει.</p>
-    </div>
-    <a href="{% url 'rule-new' %}" class="btn" data-variant="outline" data-size="sm">Νέος κανόνας</a>
-  </header>
-  <section class="overflow-x-auto">
-    <table class="table">
-      <thead>
-        <tr><th>Κανόνας</th><th>Κάθε</th><th>Ειδοποίηση πριν</th><th>Κατάσταση</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% for item in dues %}
-        {% with rule=item.due.rule due=item.due %}
-        <tr>
-          <td>
-            {{ rule.name }}{% if not rule.active %} <span class="badge" data-variant="outline">Ανενεργός</span>{% endif %}
-            <div class="text-xs text-muted-foreground">Μετράει από {{ rule.get_counts_from_display|lower }}</div>
-          </td>
-          <td class="tabular-nums">{% if rule.interval_km %}{{ rule.interval_km|floatformat:"0g" }} km{% endif %}{% if rule.interval_km and rule.interval_months %} ή {% endif %}{% if rule.interval_months %}{{ rule.interval_months }} μήνες{% endif %}</td>
-          <td class="tabular-nums">{{ rule.warn_km|floatformat:"0g" }} km{% if rule.interval_months %} / {{ rule.warn_days }} ημέρες{% endif %}</td>
-          <td>
-            {% if due.state == "overdue" %}<span class="badge" data-variant="destructive">Έχει περάσει</span>{% elif due.state == "soon" %}<span class="badge">Πλησιάζει</span>{% else %}<span class="badge" data-variant="secondary">Εντάξει</span>{% endif %}
-            <div class="text-xs text-muted-foreground">{{ item.text }}</div>
-          </td>
-          <td class="text-right"><a href="{% url 'rule-edit' rule.pk %}" class="btn" data-variant="ghost" data-size="sm">Αλλαγή</a></td>
-        </tr>
-        {% endwith %}
-        {% empty %}
-        <tr><td colspan="5" class="text-muted-foreground">{% if vehicle %}Κανένας κανόνας.{% else %}Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.{% endif %}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </section>
+{% with nav_care="reminders" %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">Συντήρηση</h1>
+    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Κάθε κανόνας στέλνει ένα email όταν πλησιάζει και άλλο ένα αν περάσει. Ελέγχονται κάθε 6 ώρες.</p>
+  </div>
+  {% include "garage/_care_tabs.html" %}
 </div>
+{% endwith %}
 
-<div class="grid gap-6 lg:grid-cols-2">
+<section class="mt-6" aria-labelledby="rules">
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="rules" class="section-title">Κανόνες</h2>
+    <a href="{% url 'rule-new' %}" class="btn" data-variant="outline" data-size="sm">Νέος κανόνας</a>
+  </div>
+  <ul class="panel mt-3">
+    {% for item in dues %}
+    {% with rule=item.due.rule due=item.due %}
+    <li class="border-t border-border first:border-t-0">
+      <a href="{% url 'rule-edit' rule.pk %}" class="grid gap-x-4 gap-y-1 px-4 py-3.5 hover:bg-muted sm:grid-cols-[1fr_auto] {% if not rule.active %}opacity-60{% endif %}">
+        <div class="min-w-0">
+          <p class="font-medium">{{ rule.name }}{% if not rule.active %} <span class="text-sm font-normal text-muted-foreground">(ανενεργός)</span>{% endif %}</p>
+          <p class="text-sm text-muted-foreground">
+            Κάθε {% if rule.interval_km %}{{ rule.interval_km|floatformat:"0g" }} km{% endif %}{% if rule.interval_km and rule.interval_months %} ή {% endif %}{% if rule.interval_months %}{{ rule.interval_months }} μήνες{% endif %},
+            ειδοποίηση {{ rule.warn_km|floatformat:"0g" }} km{% if rule.interval_months %} ή {{ rule.warn_days }} ημέρες{% endif %} πριν
+          </p>
+        </div>
+        <div class="sm:text-right">
+          {% include "garage/_due_state.html" %}
+          <p class="text-sm text-muted-foreground">{{ item.text }}</p>
+        </div>
+      </a>
+    </li>
+    {% endwith %}
+    {% empty %}
+    <li class="p-4 text-sm text-muted-foreground">{% if vehicle %}Κανένας κανόνας ακόμα.{% else %}Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<div class="mt-8 grid gap-8 lg:grid-cols-2">
   {% include "garage/_recipients.html" %}
 
-  <div class="card self-start">
-    <header><h2>Τελευταία email</h2></header>
-    <section>
-      <ul class="grid gap-3 text-sm">
-        {% for notice in notices %}
-        <li>
-          <span class="font-medium">{{ notice.rule.name }}</span> · {{ notice.get_level_display }}
-          <div class="text-xs text-muted-foreground">{{ notice.sent_at|date:"j M Y, H:i" }} · {{ notice.recipients|length }} παραλήπτες{% if not notice.ok %} · <span class="text-destructive">σφάλμα: {{ notice.error }}</span>{% endif %}</div>
-        </li>
-        {% empty %}
-        <li class="text-muted-foreground">Δεν έχει σταλεί ακόμα κανένα.</li>
-        {% endfor %}
-      </ul>
-    </section>
-  </div>
+  <section aria-labelledby="sent">
+    <h2 id="sent" class="section-title">Τελευταία email</h2>
+    <ul class="panel mt-3">
+      {% for notice in notices %}
+      <li class="border-t border-border px-4 py-3 first:border-t-0">
+        <p class="font-medium">{{ notice.rule.name }}: {{ notice.get_level_display|lower }}</p>
+        <p class="text-sm text-muted-foreground">{{ notice.sent_at|date:"j M Y, H:i" }}, σε {{ notice.recipients|length }} παραλήπτες</p>
+        {% if not notice.ok %}<p class="state mt-1" data-tone="bad"><c-icon name="alert" size="14" />Δεν στάλθηκε: {{ notice.error }}</p>{% endif %}
+      </li>
+      {% empty %}
+      <li class="p-4 text-sm text-muted-foreground">Δεν έχει σταλεί ακόμα κανένα.</li>
+      {% endfor %}
+    </ul>
+  </section>
 </div>
 {% endblock %}

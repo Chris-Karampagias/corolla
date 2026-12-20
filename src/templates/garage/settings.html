@@ -1,0 +1,72 @@
+{% extends "app.html" %}
+
+{% block title %}Ρυθμίσεις · Corolla{% endblock %}
+{% block short_title %}Ρυθμίσεις{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Ρυθμίσεις</h1>
+
+<div class="mt-6 grid max-w-2xl gap-8">
+  <section aria-labelledby="look">
+    <h2 id="look" class="section-title">Εμφάνιση</h2>
+    <div class="panel mt-3 p-4" x-data="{ mode: corollaTheme.mode() }">
+      <fieldset>
+        <legend class="text-sm text-muted-foreground">Θέμα</legend>
+        <div class="segments mt-2" role="radiogroup">
+          {% for value, label in themes %}
+          <a href="#" role="radio" :aria-checked="mode === '{{ value }}'" :aria-current="mode === '{{ value }}' ? 'page' : null"
+             @click.prevent="corollaTheme.set('{{ value }}'); mode = '{{ value }}'">{{ label }}</a>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <p class="mt-3 text-sm text-muted-foreground">Το «Αυτόματο» ακολουθεί το κινητό ή τον υπολογιστή.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="account">
+    <h2 id="account" class="section-title">Λογαριασμός</h2>
+    <form method="post" class="panel mt-3 grid gap-4 p-4">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="email">
+      <p class="text-sm">Συνδεδεμένος ως <strong>{{ request.user.get_username }}</strong></p>
+      <c-field :field="account_form.email" />
+      <div><button type="submit" class="btn">Αποθήκευση email</button></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="password">
+    <h2 id="password" class="section-title">Κωδικός</h2>
+    <form method="post" class="panel mt-3 grid gap-4 p-4">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="password">
+      {% for error in password_form.non_field_errors %}<div class="alert" data-variant="destructive"><c-icon name="alert" /><h2>{{ error }}</h2></div>{% endfor %}
+      <c-field :field="password_form.old_password" />
+      <c-field :field="password_form.new_password1" />
+      <c-field :field="password_form.new_password2" />
+      <div><button type="submit" class="btn">Αλλαγή κωδικού</button></div>
+    </form>
+  </section>
+
+  <section aria-labelledby="app">
+    <h2 id="app" class="section-title">Εφαρμογή στο κινητό</h2>
+    <div class="panel mt-3 p-4 text-sm">
+      <p>Στο iPhone: Safari, κουμπί κοινοποίησης, «Προσθήκη στην οθόνη Αφετηρίας».</p>
+      <p class="mt-1">Στο Android: Chrome, μενού, «Εγκατάσταση εφαρμογής».</p>
+      <p class="mt-2 text-muted-foreground">Ανοίγει σε πλήρη οθόνη, όπως μια κανονική εφαρμογή.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="data">
+    <h2 id="data" class="section-title">Δεδομένα</h2>
+    <div class="panel mt-3 grid gap-3 p-4">
+      <p class="text-sm text-muted-foreground">Τα στοιχεία έρχονται από την Toyota κάθε 6 ώρες. Μαζί έρχονται και οι νέες διαδρομές με τον χάρτη τους.</p>
+      {% include "garage/_sync_panel.html" %}
+    </div>
+  </section>
+
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn" data-variant="outline"><c-icon name="logout" size="16" />Αποσύνδεση</button>
+  </form>
+</div>
+{% endblock %}

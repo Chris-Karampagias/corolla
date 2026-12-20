@@ -126,3 +126,37 @@ async def climate_status(username: str, password: str, vin: str) -> dict:
     vehicle = await _vehicle(client, vin)
     status = await vehicle._api.get_climate_status(vin)
     return _dump(status.payload) or {}
+
+
+PAUSE_BETWEEN_ROUTES_S = 0.6
+
+
+async def fetch_routes(
+    username: str, password: str, vin: str, trip_ids: list[str]
+) -> dict[str, list | None]:
+    """Each trip's GPS route (Toyota's trip detail). None for a trip whose
+    request failed, so it is tried again next time."""
+    from pytoyoda import MyT
+    from pytoyoda.const import VEHICLE_TRIP_DETAIL_ENDPOINT
+
+    client = MyT(username=username, password=password, use_metric=True)
+    await client.login()
+    vehicle = await _vehicle(client, vin)
+    controller = vehicle._api.controller
+    routes, failures = {}, 0
+    for index, trip_id in enumerate(trip_ids):
+        if index:
+            await asyncio.sleep(PAUSE_BETWEEN_ROUTES_S)
+        try:
+            page = await controller.request_json(
+                "GET", VEHICLE_TRIP_DETAIL_ENDPOINT.format(trip_id=trip_id), vin=vin
+            )
+        except Exception:  # noqa: BLE001 - one bad trip should not stop the rest
+            routes[trip_id] = None
+            failures += 1
+            if failures >= 3:  # Toyota is refusing: stop and try later
+                break
+            continue
+        failures = 0
+        routes[trip_id] = (page.get("payload") or {}).get("route") or []
+    return routes

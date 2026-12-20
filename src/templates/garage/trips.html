@@ -1,0 +1,53 @@
+{% extends "app.html" %}
+
+{% block title %}Διαδρομές · Corolla{% endblock %}
+{% block short_title %}Διαδρομές{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">Διαδρομές</h1>
+    <p class="mt-1 text-sm text-muted-foreground">{{ total }} διαδρομές από την Toyota. Πάτα μία για να τη δεις στον χάρτη.</p>
+  </div>
+  {% include "garage/_trips_tabs.html" %}
+</div>
+
+<form id="trip-filters" class="mt-6" method="get" action="{% url 'trips' %}"
+      hx-get="{% url 'trips' %}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:500ms from:input[type=number], submit"
+      x-data="{ open: {{ filters_on|yesno:'true,false' }} }">
+  {{ form.sort }}
+  <div class="flex flex-wrap items-center gap-2">
+    <button type="button" class="btn" data-variant="outline" @click="open = !open" :aria-expanded="open" aria-controls="filter-fields">
+      <c-icon name="filter" size="16" />Φίλτρα
+    </button>
+  </div>
+  <div id="filter-fields" x-show="open" x-cloak class="panel mt-3 grid gap-x-4 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <fieldset class="grid grid-cols-2 gap-2 sm:col-span-2">
+      <legend class="mb-1.5 text-sm font-medium">Ημερομηνίες</legend>
+      <label class="grid gap-1 text-xs text-muted-foreground">Από{{ form.date_from }}</label>
+      <label class="grid gap-1 text-xs text-muted-foreground">Έως{{ form.date_to }}</label>
+    </fieldset>
+    <fieldset class="grid grid-cols-2 gap-2 sm:col-span-2">
+      <legend class="mb-1.5 text-sm font-medium">Απόσταση (km)</legend>
+      <label class="grid gap-1 text-xs text-muted-foreground">Από{{ form.km_min }}</label>
+      <label class="grid gap-1 text-xs text-muted-foreground">Έως{{ form.km_max }}</label>
+    </fieldset>
+    <fieldset class="grid grid-cols-2 gap-2 sm:col-span-2">
+      <legend class="mb-1.5 text-sm font-medium">Διάρκεια (λεπτά)</legend>
+      <label class="grid gap-1 text-xs text-muted-foreground">Από{{ form.min_min }}</label>
+      <label class="grid gap-1 text-xs text-muted-foreground">Έως{{ form.min_max }}</label>
+    </fieldset>
+    <fieldset class="grid grid-cols-2 gap-2 sm:col-span-2">
+      <legend class="mb-1.5 text-sm font-medium">Βαθμολογία</legend>
+      <label class="grid gap-1 text-xs text-muted-foreground">Από{{ form.score_min }}</label>
+      <label class="grid gap-1 text-xs text-muted-foreground">Έως{{ form.score_max }}</label>
+    </fieldset>
+    <label class="grid gap-1 text-sm font-medium sm:col-span-2">Κατανάλωση έως (l/100 km){{ form.cons_max }}</label>
+    <label class="grid gap-1 text-sm font-medium sm:col-span-2">Ηλεκτρικά τουλάχιστον (%){{ form.ev_min }}</label>
+    <noscript><button type="submit" class="btn">Εφαρμογή</button></noscript>
+  </div>
+</form>
+
+{% include "garage/_trip_results.html" %}
+{% endblock %}

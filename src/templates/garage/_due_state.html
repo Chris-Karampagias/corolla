@@ -1,0 +1,3 @@
+{% if due.state == "overdue" %}<span class="state" data-tone="bad"><c-icon name="alert" size="14" />Έχει περάσει</span>
+{% elif due.state == "soon" %}<span class="state" data-tone="warn"><c-icon name="clock" size="14" />Πλησιάζει</span>
+{% else %}<span class="state" data-tone="good"><c-icon name="check" size="14" />Εντάξει</span>{% endif %}

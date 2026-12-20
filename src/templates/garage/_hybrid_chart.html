@@ -1,0 +1,54 @@
+{# Stacked electric/engine km per column, then consumption on its own scale. Expects `chart`. #}
+<div class="grid gap-6">
+  <figure class="panel p-4 sm:p-5">
+    <figcaption class="flex flex-wrap items-baseline justify-between gap-2">
+      <span class="section-title">Χιλιόμετρα</span>
+      <c-hybrid-legend />
+    </figcaption>
+    <div class="relative mt-5">
+      <p class="num absolute -top-4 left-0 text-[0.6875rem] text-muted-foreground">{{ chart.top|floatformat:"0g" }} km</p>
+      <div class="columns h-44 border-b border-border border-t border-dashed border-t-border/70 pt-0">
+        {% for bar in chart.bars %}
+        <a {% if bar.href %}href="{{ bar.href }}"{% else %}aria-disabled="true"{% endif %} class="col {% if not bar.href %}pointer-events-none{% endif %}"
+           x-data="{ tip: false }" @mouseenter="tip = true" @mouseleave="tip = false" @focus="tip = true" @blur="tip = false"
+           aria-label="{{ bar.name }}: {{ bar.km|floatformat:'0g' }} km, ηλεκτρικά {{ bar.ev_share|floatformat:0|default:'0' }}%">
+          <span class="tip {% if bar.edge == 'start' %}left-0{% elif bar.edge == 'end' %}right-0{% else %}left-1/2 -translate-x-1/2{% endif %}" x-show="tip" x-cloak>
+            <span class="font-medium">{{ bar.name }}</span><br>
+            <span class="num">{{ bar.km|floatformat:"0g" }} km, {{ bar.trips }} διαδρομές</span><br>
+            <span class="num"><span class="mr-1 inline-block size-2 rounded-sm bg-ev"></span>ηλεκτρικά {{ bar.ev_km|floatformat:"0g" }} km ({{ bar.ev_share|floatformat:0|default:"0" }}%)</span><br>
+            <span class="num"><span class="mr-1 inline-block size-2 rounded-sm bg-engine"></span>κινητήρας {{ bar.engine_km|floatformat:"0g" }} km</span>
+          </span>
+          {% if bar.ev_km %}<span class="ev" style="height: {{ bar.ev_height|floatformat:'2u' }}%"></span>{% endif %}
+          {% if bar.engine_km %}<span class="engine" style="height: {{ bar.engine_height|floatformat:'2u' }}%"></span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      <div class="mt-1.5 flex gap-1 text-center text-[0.6875rem] text-muted-foreground" aria-hidden="true">
+        {% for bar in chart.bars %}<span class="flex-1">{% if bar.show_label %}<span class="hidden sm:inline">{{ bar.label }}</span><span class="sm:hidden">{{ bar.initial }}</span>{% endif %}</span>{% endfor %}
+      </div>
+    </div>
+  </figure>
+
+  <figure class="panel p-4 sm:p-5">
+    <figcaption class="section-title">Κατανάλωση <span class="text-sm font-normal text-muted-foreground">l/100 km</span></figcaption>
+    <div class="relative mt-5">
+      <p class="num absolute -top-4 left-0 text-[0.6875rem] text-muted-foreground">{% if chart.top_cons > 1 %}{{ chart.top_cons|floatformat:1 }}{% endif %}</p>
+      <div class="columns h-32 border-b border-border border-t border-dashed border-t-border/70">
+        {% for bar in chart.bars %}
+        <a {% if bar.href %}href="{{ bar.href }}"{% else %}aria-disabled="true"{% endif %} class="col {% if not bar.href %}pointer-events-none{% endif %}"
+           x-data="{ tip: false }" @mouseenter="tip = true" @mouseleave="tip = false" @focus="tip = true" @blur="tip = false"
+           aria-label="{{ bar.name }}: {{ bar.consumption|floatformat:1|default:'—' }} l/100 km">
+          <span class="tip {% if bar.edge == 'start' %}left-0{% elif bar.edge == 'end' %}right-0{% else %}left-1/2 -translate-x-1/2{% endif %}" x-show="tip" x-cloak>
+            <span class="font-medium">{{ bar.name }}</span><br>
+            <span class="num">{{ bar.consumption|floatformat:1|default:"—" }} l/100 km</span>
+          </span>
+          {% if bar.consumption %}<span class="one" style="height: {{ bar.cons_height|floatformat:'2u' }}%"></span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      <div class="mt-1.5 flex gap-1 text-center text-[0.6875rem] text-muted-foreground" aria-hidden="true">
+        {% for bar in chart.bars %}<span class="flex-1">{% if bar.show_label %}<span class="hidden sm:inline">{{ bar.label }}</span><span class="sm:hidden">{{ bar.initial }}</span>{% endif %}</span>{% endfor %}
+      </div>
+    </div>
+  </figure>
+</div>

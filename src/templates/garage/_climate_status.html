@@ -1,24 +1,60 @@
-<div id="climate-status" class="card self-start">
-  <header class="flex items-start justify-between gap-2">
+{# The climate state, and a command's progress while the car answers. #}
+<div id="climate-status" class="panel self-start p-5">
+  <div class="flex items-start justify-between gap-3">
     <div>
-      <h2>Κατάσταση</h2>
-      <p>Όπως την έδωσε η Toyota{% if vehicle.last_synced_at %} (ενημερώνεται και σε κάθε συγχρονισμό){% endif %}.</p>
+      <h2 class="section-title">Κατάσταση</h2>
+      <p class="text-sm text-muted-foreground">Όπως τη δίνει τώρα το αυτοκίνητο.</p>
     </div>
-    <button type="button" class="btn" data-variant="ghost" data-size="sm"
+    {% if vehicle and not polling %}
+    <button type="button" class="btn htmx-hide-on-request" data-variant="ghost" data-size="sm"
             hx-post="{% url 'climate-refresh' %}" hx-target="#climate-status" hx-swap="outerHTML"
-            hx-disabled-elt="this" hx-indicator="#climate-spinner">Ανανέωση</button>
-  </header>
-  <section class="grid gap-3">
-    <p class="text-2xl font-semibold">
-      {{ state }}
-      {% if running %}<span class="badge">σε λειτουργία</span>{% endif %}
-    </p>
-    {% if target %}<p class="text-sm text-muted-foreground">Στόχος: {{ target|floatformat:1 }} °C</p>{% endif %}
-    <p id="climate-spinner" class="htmx-indicator text-sm text-muted-foreground">Μιλάω με την Toyota…</p>
-    {% if message %}
-      <div class="alert" {% if tone == "bad" %}data-variant="destructive"{% endif %} role="status">
-        <h2>{{ message }}</h2>
-      </div>
+            hx-disabled-elt="this" hx-indicator="#climate-status">
+      <c-icon name="refresh" size="16" />Ανανέωση
+    </button>
     {% endif %}
-  </section>
+  </div>
+
+  {# While a request is out (a command, a refresh): what is happening. #}
+  <div class="show-on-request mt-4 items-center gap-3 rounded-lg bg-muted p-3 text-sm" role="status">
+    <span class="spinner text-ev"></span>
+    <span>Μιλάω με την Toyota. Συνήθως παίρνει 5 έως 15 δευτερόλεπτα.</span>
+  </div>
+
+  <div class="htmx-hide-on-request">
+    <p class="mt-4 flex items-center gap-2 text-3xl figure">
+      {% if running %}<span class="inline-block size-2.5 rounded-full bg-good" aria-hidden="true"></span>{% endif %}
+      {{ state }}
+    </p>
+    {% if target %}<p class="mt-1 text-sm text-muted-foreground">Στόχος {{ target|floatformat:1 }} °C</p>{% endif %}
+
+    {% if command %}
+    <ol class="steps mt-5" aria-label="Πρόοδος εντολής">
+      <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Η εντολή στάλθηκε</li>
+      <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Η Toyota τη δέχτηκε</li>
+      {% if reached %}
+      <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Το αυτοκίνητο απάντησε: {{ state|lower }}</li>
+      {% elif gave_up %}
+      <li data-state="failed"><span class="dot"><c-icon name="x" size="12" /></span>Το αυτοκίνητο δεν απάντησε ακόμα</li>
+      {% else %}
+      <li data-state="now"><span class="dot"></span>Περιμένω το αυτοκίνητο… <span class="num text-muted-foreground" data-elapsed></span></li>
+      {% endif %}
+    </ol>
+    {% if gave_up %}
+    <p class="mt-3 text-sm text-muted-foreground">Η εντολή έφτασε στην Toyota, αλλά το αυτοκίνητο δεν έχει αλλάξει κατάσταση. Πάτα «Ανανέωση» σε λίγο· αν δεν ξεκίνησε, ίσως είναι ξεκλείδωτο ή κάποια πόρτα είναι ανοιχτή.</p>
+    {% endif %}
+    {% if polling %}
+    <div hx-get="{% url 'climate-poll' command %}?n={{ poll }}" hx-trigger="load delay:{{ poll_s }}s"
+         hx-target="#climate-status" hx-swap="outerHTML"></div>
+    {% endif %}
+    <script>
+      {% if poll == 1 %}window.climateStarted = Date.now();{% endif %}
+      {% if not polling %}window.climateStarted = null;{% endif %}
+    </script>
+    {% elif message %}
+    <div class="alert mt-5" {% if tone == "bad" %}data-variant="destructive"{% endif %} role="status">
+      <c-icon name="{% if tone == 'bad' %}alert{% else %}check{% endif %}" />
+      <h2>{{ message }}</h2>
+    </div>
+    {% endif %}
+  </div>
 </div>

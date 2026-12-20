@@ -1,0 +1,9 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Χωρίς σύνδεση · Corolla{% endblock %}
+
+{% block card %}
+<h1 class="text-xl font-semibold tracking-tight">Χωρίς σύνδεση στο internet</h1>
+<p class="mt-2 text-sm text-muted-foreground">Η εφαρμογή χρειάζεται internet για να δείξει τα στοιχεία του αυτοκινήτου. Δοκίμασε ξανά μόλις συνδεθείς.</p>
+<button type="button" class="btn mt-5 w-full" onclick="location.reload()">Δοκίμασε ξανά</button>
+{% endblock %}

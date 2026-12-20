@@ -1,0 +1,74 @@
+{% extends "app.html" %}
+{% load static %}
+
+{% block title %}Πού πηγαίνω · Corolla{% endblock %}
+{% block short_title %}Πού πηγαίνω{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">Πού πηγαίνω</h1>
+    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Ο χάρτης δείχνει πόσο συχνά πέρασε το αυτοκίνητο από κάθε σημείο. Η λίστα, τους προορισμούς που επαναλαμβάνονται.</p>
+  </div>
+  {% include "garage/_trips_tabs.html" %}
+</div>
+
+<section class="mt-5 overflow-hidden rounded-[1.25rem] border border-border bg-card" aria-label="Χάρτης κίνησης">
+  <div class="map h-[22rem] sm:h-[30rem]" id="places-map"></div>
+  {% if routes_missing %}
+  <p class="px-4 py-3 text-xs text-muted-foreground">Λείπουν ακόμα οι διαδρομές {{ routes_missing }} από τις {{ total }} διαδρομές· έρχονται με τους επόμενους συγχρονισμούς.</p>
+  {% endif %}
+</section>
+
+<section class="mt-8" aria-labelledby="top-places">
+  <h2 id="top-places" class="section-title">Συχνοί προορισμοί</h2>
+  <ol class="panel mt-3">
+    {% for place in places %}
+    <li class="grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-3 gap-y-1 border-t border-border px-4 py-3 first:border-t-0">
+      <span class="place-pin !size-7 text-xs" aria-hidden="true">{{ forloop.counter }}</span>
+      <div class="min-w-0">
+        <p class="truncate font-medium">{{ place.place.name|default:"Χωρίς όνομα" }}</p>
+        <p class="truncate text-xs text-muted-foreground">{% if place.place.area %}{{ place.place.area }}, τελευταία{% else %}Τελευταία{% endif %} {{ place.last|date:"j/n/Y" }}</p>
+      </div>
+      <div class="text-right">
+        <p class="num font-semibold">{{ place.visits }}</p>
+        <p class="text-xs text-muted-foreground">φορές</p>
+      </div>
+      <div class="col-start-2 col-end-4 h-1 overflow-hidden rounded-full bg-muted">
+        <div class="h-full rounded-full bg-ev" style="width: {{ place.share|floatformat:'1u' }}%"></div>
+      </div>
+      <div class="col-start-2 col-end-4 flex gap-3 text-xs">
+        <a class="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" href="https://www.google.com/maps/dir/?api=1&destination={{ place.lat|floatformat:'6u' }},{{ place.lon|floatformat:'6u' }}" target="_blank" rel="noopener">Πλοήγηση</a>
+        <a class="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" href="{% url 'trips' %}?sort=-date" data-lat="{{ place.lat|floatformat:'6u' }}" data-lon="{{ place.lon|floatformat:'6u' }}" onclick="event.preventDefault(); window.focusPlace && focusPlace(this.dataset.lat, this.dataset.lon)">Στον χάρτη</a>
+      </div>
+    </li>
+    {% empty %}
+    <li class="p-4 text-sm text-muted-foreground">Δεν υπάρχουν ακόμα αρκετές διαδρομές.</li>
+    {% endfor %}
+  </ol>
+  <p class="mt-2 text-xs text-muted-foreground">Τα ονόματα έρχονται από το OpenStreetMap, μία φορά για κάθε μέρος.</p>
+</section>
+
+{{ heat|json_script:"heat-cells" }}
+{{ markers|json_script:"place-markers" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+<script src="{% static 'vendor/leaflet/leaflet-heat.js' %}" defer></script>
+<script>
+  addEventListener("DOMContentLoaded", () => {
+    const map = CorollaMap.create(document.getElementById("places-map"), { leaflet: { tap: false } });
+    const cells = JSON.parse(document.getElementById("heat-cells").textContent);
+    const places = JSON.parse(document.getElementById("place-markers").textContent);
+    if (cells.length) CorollaMap.heat(map, cells);
+    else map.setView([37.98, 23.73], 11);
+    CorollaMap.places(map, places);
+    window.focusPlace = (lat, lon) => {
+      map.setView([parseFloat(lat), parseFloat(lon)], 16);
+      document.getElementById("places-map").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+  });
+</script>
+{% endblock %}

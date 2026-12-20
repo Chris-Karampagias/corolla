@@ -1,0 +1,4 @@
+<nav class="segments" aria-label="Συντήρηση">
+  <a href="{% url 'reminders' %}" {% if nav_care == 'reminders' %}aria-current="page"{% endif %}>Υπενθυμίσεις</a>
+  <a href="{% url 'services' %}" {% if nav_care == 'services' %}aria-current="page"{% endif %}>Ιστορικό</a>
+</nav>

@@ -1,0 +1,70 @@
+{% extends "app.html" %}
+{% load static garage %}
+
+{% block title %}Διαδρομή {{ local_start|date:"j/n H:i" }} · Corolla{% endblock %}
+{% block short_title %}Διαδρομή{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+{% block back %}<a href="{% url 'trips' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Όλες οι διαδρομές"><c-icon name="left" /></a>{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="page-title">{{ local_start|date:"l j F Y" }}</h1>
+    <p class="mt-1 text-muted-foreground num">{{ trip.start_at|date:"H:i" }} έως {{ trip.end_at|date:"H:i" }}, {{ trip.duration_s|duration }}</p>
+  </div>
+  <nav class="flex gap-2" aria-label="Άλλες διαδρομές">
+    {% if older %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'trip' older.pk %}"><c-icon name="left" size="16" />Προηγούμενη</a>{% endif %}
+    {% if newer %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'trip' newer.pk %}">Επόμενη<c-icon name="right" size="16" /></a>{% endif %}
+  </nav>
+</div>
+
+<section class="mt-5 overflow-hidden rounded-[1.25rem] border border-border bg-card" aria-label="Χάρτης διαδρομής">
+  <div id="trip-map-slot" hx-get="{% url 'trip-route' trip.pk %}" hx-trigger="load" hx-swap="outerHTML">
+    <div class="map grid h-80 place-items-center sm:h-[26rem]">
+      <p class="flex items-center gap-2 text-sm text-muted-foreground"><span class="spinner"></span>Φέρνω τη διαδρομή από την Toyota…</p>
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <c-hybrid-legend />
+    <p class="text-xs text-muted-foreground">Το χρώμα της γραμμής δείχνει πώς κινήθηκε το αυτοκίνητο σε κάθε σημείο.</p>
+  </div>
+</section>
+
+<section class="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+  <div class="panel p-4 sm:p-5">
+    <h2 class="section-title">Η διαδρομή</h2>
+    <dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+      <c-stat label="Απόσταση" value="{{ trip.distance_km|floatformat:1 }}" unit="km" />
+      <c-stat label="Μέση ταχύτητα" value="{{ trip.average_speed_kmh|floatformat:0|default:'—' }}" unit="km/h" />
+      <c-stat label="Κατανάλωση" value="{{ trip.consumption|floatformat:1|default:'—' }}" unit="l/100 km" />
+      <c-stat label="Καύσιμο" value="{{ trip.fuel_l|floatformat:2|default:'—' }}" unit="l" />
+      <c-stat label="Ηλεκτρικά" value="{{ trip.ev_distance_km|floatformat:1|default:'—' }}" unit="km" hint="{{ trip.ev_pct|floatformat:0|default:'—' }}% της απόστασης" />
+      <c-stat label="Χρόνος στο ρεύμα" value="{{ trip.ev_duration_s|duration }}" />
+    </dl>
+    <div class="mt-5"><c-ribbon :ev="trip.ev_distance_km" :km="trip.distance_km" /></div>
+  </div>
+
+  <div class="panel p-4 sm:p-5">
+    <h2 class="section-title">Βαθμολογία οδήγησης</h2>
+    <p class="mt-3 text-5xl figure">{{ trip.score|default_if_none:"—" }}<span class="ml-1 text-base font-normal text-muted-foreground">/100</span></p>
+    <ul class="mt-4 grid gap-3">
+      <li>
+        <div class="flex justify-between text-sm"><span>Επιτάχυνση</span><span class="num font-medium">{{ trip.score_acceleration|default_if_none:"—" }}</span></div>
+        <div class="mt-1 h-1.5 rounded-full bg-muted"><div class="h-full rounded-full bg-foreground/70" style="width: {{ trip.score_acceleration|default:0 }}%"></div></div>
+      </li>
+      <li>
+        <div class="flex justify-between text-sm"><span>Φρενάρισμα</span><span class="num font-medium">{{ trip.score_braking|default_if_none:"—" }}</span></div>
+        <div class="mt-1 h-1.5 rounded-full bg-muted"><div class="h-full rounded-full bg-foreground/70" style="width: {{ trip.score_braking|default:0 }}%"></div></div>
+      </li>
+      {% if trip.score_constant_speed is not None %}
+      <li>
+        <div class="flex justify-between text-sm"><span>Σταθερή ταχύτητα</span><span class="num font-medium">{{ trip.score_constant_speed }}</span></div>
+        <div class="mt-1 h-1.5 rounded-full bg-muted"><div class="h-full rounded-full bg-foreground/70" style="width: {{ trip.score_constant_speed }}%"></div></div>
+      </li>
+      {% endif %}
+    </ul>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>{% endblock %}

@@ -1,16 +1,21 @@
 SECTIONS = {
     "home": "home",
+    "trips": "trips",
+    "trip": "trips",
     "stats": "stats",
-    "service": "services",
-    "services": "services",
-    "reminders": "reminders",
-    "rule": "reminders",
-    "climate": "climate",
+    "services": "care",
+    "service": "care",
+    "reminders": "care",
+    "rule": "care",
+    "recipient": "care",
+    "test": "care",
+    "climate": "control",
+    "settings": "settings",
 }
 
 
 def nav(request):
-    """The sidebar section of the current page, from its URL name."""
+    """The navigation section of the current page, from its URL name."""
     match = getattr(request, "resolver_match", None)
     name = (match.url_name or "") if match else ""
-    return {"nav": SECTIONS.get(name.split("-")[0], "")}
+    return {"nav": SECTIONS.get(name, SECTIONS.get(name.split("-")[0], ""))}

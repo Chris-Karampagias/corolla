@@ -1,0 +1,15 @@
+<div id="trip-map-slot">
+  <div class="map h-80 sm:h-[26rem]" id="trip-map"></div>
+  {% if error %}<p class="px-4 pt-3 text-sm text-bad">Η διαδρομή δεν ήρθε από την Toyota ({{ error }}). Δείχνω μόνο αφετηρία και προορισμό.</p>
+  {% elif not has_route %}<p class="px-4 pt-3 text-sm text-muted-foreground">Η Toyota δεν έχει τη διαδρομή σημείο προς σημείο· δείχνω αφετηρία και προορισμό.</p>{% endif %}
+  {{ points|json_script:"trip-points" }}
+  <script>
+    (function draw() {
+      if (!window.L || !window.CorollaMap) return setTimeout(draw, 50);
+      const map = CorollaMap.create(document.getElementById("trip-map"), { leaflet: { tap: false } });
+      const points = JSON.parse(document.getElementById("trip-points").textContent);
+      if (points.length) CorollaMap.route(map, points);
+      else map.setView([37.98, 23.73], 11);
+    })();
+  </script>
+</div>

@@ -17,6 +17,9 @@ from .store import store_car, trips_since
 
 # A run that has not finished after this long is treated as dead.
 RUN_TIMEOUT = timedelta(minutes=15)
+# Trip routes fetched per sync: more on the timer, few behind the button.
+ROUTES_PER_SYNC = {SyncRun.Trigger.CRON: 80}
+ROUTES_PER_MANUAL_SYNC = 10
 
 
 class SyncBusy(Exception):
@@ -84,4 +87,22 @@ def sync(trigger=SyncRun.Trigger.MANUAL) -> SyncRun:
     except Exception as error:  # noqa: BLE001
         return _finish(run, error=error)
     _notify(run)
+    _extras(run, ROUTES_PER_SYNC.get(trigger, ROUTES_PER_MANUAL_SYNC))
     return run
+
+
+def _extras(run: SyncRun, routes_limit: int):
+    """Trip routes and place names; neither ever fails the sync."""
+    from . import places, routes
+
+    extras = {}
+    try:
+        extras["routes"] = routes.fetch_missing(routes_limit, _credentials())
+    except Exception as error:  # noqa: BLE001
+        extras["routes"] = f"σφάλμα: {type(error).__name__}: {error}"
+    try:
+        extras["places"] = places.name_frequent()
+    except Exception as error:  # noqa: BLE001
+        extras["places"] = f"σφάλμα: {type(error).__name__}: {error}"
+    run.stats |= extras
+    run.save(update_fields=["stats"])

@@ -3,6 +3,7 @@ node_modules/
 .local/
 src/static/css/
 src/static/vendor/
+src/static/fonts/
 __pycache__/
 .env
 staticfiles/
