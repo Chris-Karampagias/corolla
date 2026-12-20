@@ -46,7 +46,7 @@ def _percentile(values, share):
 def pace(vehicle: Vehicle, today: date | None = None) -> Pace | None:
     today = today or timezone.now().astimezone(LOCAL_TZ).date()
     last_day = today - timedelta(days=1)  # today is not over yet
-    trips = Trip.objects.filter(
+    trips = Trip.counted.filter(  # estimated days are km driven too
         vehicle=vehicle,
         start_at__gte=datetime.combine(today - timedelta(days=WINDOW_DAYS + 1), time.min, tzinfo=LOCAL_TZ),
     ).values_list("start_at", "distance_km")

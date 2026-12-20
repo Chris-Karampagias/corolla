@@ -26,12 +26,12 @@ def _linked(chart, href):
 
 
 def _year_rows():
-    trips = Trip.objects.all()
+    trips = Trip.counted.all()
     return [stats.totals(trips.filter(year=y)) | {"year": y} for y in _years()]
 
 
 def _years():
-    return sorted(set(Trip.objects.values_list("year", flat=True).distinct()), reverse=True)
+    return sorted(set(Trip.counted.values_list("year", flat=True).distinct()), reverse=True)
 
 
 def _month_days(year, month, rows):
@@ -80,11 +80,11 @@ def stats_index(request):
 @login_required
 def stats_all(request):
     """Every year together: one column per month from the first trip on."""
-    trips = Trip.objects.all()
+    trips = Trip.counted.all()
     months = []
     for year in sorted(_years()):
         months += [m | {"year": year} for m in stats.by_month(trips, year)]
-    with_data = [i for i, m in enumerate(months) if m.get("trips")]
+    with_data = [i for i, m in enumerate(months) if m.get("km")]
     months = months[with_data[0]: with_data[-1] + 1] if with_data else []
     chart = _linked(
         stats.hybrid_bars(
@@ -115,7 +115,7 @@ def stats_all(request):
 
 @login_required
 def stats_year(request, year):
-    trips = Trip.objects.all()
+    trips = Trip.counted.all()
     months = stats.by_month(trips, year)
     current = stats.totals(trips.filter(year=year))
     previous = stats.totals(trips.filter(year=year - 1))
@@ -147,10 +147,10 @@ def stats_year(request, year):
 def stats_month(request, year, month):
     if not 1 <= month <= 12:
         raise Http404
-    trips = Trip.objects.filter(year=year, month=month)
+    trips = Trip.counted.filter(year=year, month=month)
     prev_year, prev_month = (year, month - 1) if month > 1 else (year - 1, 12)
     current = stats.totals(trips)
-    previous = stats.totals(Trip.objects.filter(year=prev_year, month=prev_month))
+    previous = stats.totals(Trip.counted.filter(year=prev_year, month=prev_month))
     return render(
         request,
         "garage/stats_month.html",
@@ -174,7 +174,7 @@ def stats_month(request, year, month):
                     if r.get("trips") else ""
                 ),
             ),
-            "trips": stats.with_fuel_cost(annotated(trips).order_by("-start_at")),
+            "trips": stats.with_fuel_cost(annotated(trips.filter(estimated=False)).order_by("-start_at")),
             "last_day": date(year, month, calendar.monthrange(year, month)[1]),
             "previous_month": (prev_year, prev_month),
             "next_month": _not_future((year, month + 1) if month < 12 else (year + 1, 1)),

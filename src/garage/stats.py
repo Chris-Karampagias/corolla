@@ -23,7 +23,9 @@ MONTHS_GENITIVE = [
 MONTHS_SHORT = ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μάι", "Ιούν", "Ιούλ", "Αύγ", "Σεπ", "Οκτ", "Νοέ", "Δεκ"]
 
 AGGREGATES = {
-    "trips": Count("id"),
+    # Estimated days (Trip.estimated) add km, litres and time, never trips.
+    "trips": Count("id", filter=Q(estimated=False)),
+    "estimated_km": Sum("distance_km", filter=Q(estimated=True)),
     "km": Sum("distance_km"),
     "seconds": Sum("duration_s"),
     "fuel": Sum("fuel_l"),
@@ -103,7 +105,8 @@ def by_day(trips) -> list[dict]:
     rows = []
     for day, items in sorted(days.items()):
         row = {
-            "trips": len(items),
+            "trips": sum(1 for t in items if not t.estimated),
+            "estimated_km": sum(t.distance_km for t in items if t.estimated),
             "km": sum(t.distance_km for t in items),
             "seconds": sum(t.duration_s for t in items),
             "fuel": sum(t.fuel_l or 0 for t in items),
@@ -174,7 +177,7 @@ def chart(rows: list[dict], key="km") -> list[dict]:
             "text": _fmt(r.get(key) or 0, 0),
             "height": (r.get(key) or 0) / top * 100,
             "month": r["month"],
-            "has_data": bool(r.get("trips")),
+            "has_data": bool(r.get("trips") or r.get("km")),
         }
         for r in rows
     ]
@@ -206,6 +209,7 @@ def hybrid_bars(rows: list[dict], label, name) -> dict:
             "fuel_price": r.get("fuel_price"),
             "cost_height": (r.get("fuel_cost") or 0) / top_cost * 100,
             "trips": r.get("trips") or 0,
+            "estimated_km": r.get("estimated_km") or 0,
             "row": r,
         })
     return {

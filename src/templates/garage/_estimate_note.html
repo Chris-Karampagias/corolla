@@ -1,0 +1,7 @@
+{# Says when the totals include estimated days (Trip.estimated). Expects `current`. #}
+{% if current.estimated_km %}
+<p class="mt-3 flex max-w-prose gap-2 text-sm text-muted-foreground">
+  <c-icon name="info" size="16" class="mt-0.5 shrink-0" />
+  <span>Μαζί με {{ current.estimated_km|floatformat:"0g" }} km εκτίμηση: ημέρες χωρίς διαδρομές από την Toyota, συμπληρωμένες από το οδόμετρο με τη μέση κατανάλωση, το μέσο ποσοστό ηλεκτρικής οδήγησης και την τιμή της βενζίνης εκείνων των ημερών. Οι διαδρομές και η βαθμολογία είναι μόνο οι πραγματικές.</span>
+</p>
+{% endif %}

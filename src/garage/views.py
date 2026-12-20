@@ -5,7 +5,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import SavedPlace, SyncRun, Vehicle
+from .models import SavedPlace, SyncRun, Trip, Vehicle
 from .reminders import evaluate_all
 from . import places, stats
 from .stats import fuel_costs
@@ -15,8 +15,10 @@ from .sync import SyncBusy, sync
 
 def _month(vehicle):
     now = timezone.now().astimezone(LOCAL_TZ)
-    totals = vehicle.trips.filter(year=now.year, month=now.month).aggregate(
-        trips=Count("id"),
+    # With the estimated days: they are km the car did this month.
+    month_trips = Trip.counted.filter(vehicle=vehicle, year=now.year, month=now.month)
+    totals = month_trips.aggregate(
+        trips=Count("id", filter=Q(estimated=False)),
         km=Sum("distance_km"),
         fuel=Sum("fuel_l"),
         ev_km=Sum("ev_distance_km"),
@@ -29,7 +31,6 @@ def _month(vehicle):
     totals["score"] = totals["score_km"] / totals["scored_km"] if totals["scored_km"] else None
     totals["consumption"] = totals["fuel"] / km * 100 if km and totals["fuel"] else None
     totals["ev_share"] = totals["ev_km"] / km * 100 if km and totals["ev_km"] else None
-    month_trips = vehicle.trips.filter(year=now.year, month=now.month)
     totals["fuel_cost"] = fuel_costs(month_trips, lambda day: "all").get("all", {}).get("fuel_cost")
     totals["date"] = now
     return totals

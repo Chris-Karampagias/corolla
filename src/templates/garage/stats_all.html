@@ -13,7 +13,7 @@
 </div>
 
 {% if chart.bars %}
-<div class="mt-6">{% include "garage/_compare_cards.html" %}</div>
+<div class="mt-6">{% include "garage/_compare_cards.html" %}{% include "garage/_estimate_note.html" %}</div>
 <div class="mt-6">{% include "garage/_hybrid_chart.html" %}</div>
 <div class="mt-8">{% include "garage/_years_table.html" %}</div>
 {% else %}

@@ -93,7 +93,19 @@ class ParkingLocation(models.Model):
         ]
 
 
+class RecordedTrips(models.Manager):
+    """Toyota's own trips, without the estimates."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(estimated=False)
+
+
 class Trip(models.Model):
+    """A trip from Toyota, or an estimate: one per day without trips, for the
+    km the odometer shows but Toyota has no trip for (manage.py estimate_gap).
+    `objects` has Toyota's trips only (lists, maps, places); `counted` adds the
+    estimates, for the totals (statistics, the overview, the forecast)."""
+
     vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="trips")
     toyota_id = models.CharField("Toyota id", max_length=64, unique=True)
     start_at = models.DateTimeField("Αναχώρηση")
@@ -119,6 +131,13 @@ class Trip(models.Model):
     end_lon = models.FloatField(null=True)
 
     raw = models.JSONField("Δεδομένα Toyota", default=dict)
+    estimated = models.BooleanField(
+        "Εκτίμηση", default=False, db_default=False,
+        help_text="Χιλιόμετρα χωρίς διαδρομή από την Toyota, από το οδόμετρο και τους μέσους όρους.",
+    )
+
+    objects = RecordedTrips()
+    counted = models.Manager()
 
     class Meta:
         verbose_name = "Διαδρομή"
