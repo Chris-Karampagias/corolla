@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from config.settings import setting
 
 from .forms import ClimateForm
-from .models import Vehicle
+from .models import RemoteCommand, Vehicle
 
 STATES = {
     "stopped": "Κλειστός",
@@ -59,12 +59,20 @@ def _status_context(vehicle, message=None, tone=None, command=None, poll=None):
 
 
 @login_required
-def climate(request):
+def control(request):
+    """Doors and climate on one page."""
+    from .views_locks import lock_context
+
     vehicle = Vehicle.objects.first()
     return render(
         request,
-        "garage/climate.html",
-        {"form": ClimateForm(initial=_initial(vehicle)), **_status_context(vehicle)},
+        "garage/control.html",
+        {
+            "form": ClimateForm(initial=_initial(vehicle)),
+            **_status_context(vehicle),
+            **lock_context(vehicle),
+            "commands": RemoteCommand.objects.select_related("user")[:6],
+        },
     )
 
 
@@ -95,6 +103,7 @@ def climate_command(request, command):
         )
     from .toyota.client import climate as send
 
+    record = RemoteCommand(vehicle=vehicle, user=request.user, kind=f"climate-{command}")
     try:
         result = _run(
             send(
@@ -106,15 +115,20 @@ def climate_command(request, command):
             )
         )
     except Exception as error:  # noqa: BLE001 - shown to the user
+        record.error = f"{type(error).__name__}: {error}"
+        record.save()
         return render(
             request,
             "garage/_climate_status.html",
-            _status_context(vehicle, f"Σφάλμα: {type(error).__name__}: {error}", "bad"),
+            _status_context(vehicle, f"Σφάλμα: {record.error}", "bad"),
         )
+    record.return_code = result.get("return_code") or ""
+    record.accepted = record.return_code == "000000"
+    record.save()
     if result.get("status"):
         vehicle.climate_status = result["status"]
         vehicle.save(update_fields=["climate_status"])
-    accepted = result.get("return_code") == "000000"
+    accepted = record.accepted
     what = "Έναρξη" if command == "start" else "Διακοπή"
     message = (
         f"{what}: η Toyota δέχτηκε την εντολή."

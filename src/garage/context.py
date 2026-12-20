@@ -10,6 +10,8 @@ SECTIONS = {
     "recipient": "care",
     "test": "care",
     "climate": "control",
+    "control": "control",
+    "lock": "control",
     "settings": "settings",
 }
 

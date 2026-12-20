@@ -31,7 +31,7 @@ def manifest(request):
         ],
         "shortcuts": [
             {"name": "Διαδρομές", "url": "/trips/"},
-            {"name": "Κλιματισμός", "url": "/climate/"},
+            {"name": "Έλεγχος", "url": "/control/"},
         ],
     }
     return HttpResponse(json.dumps(data, ensure_ascii=False), content_type="application/manifest+json")

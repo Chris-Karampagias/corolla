@@ -160,3 +160,45 @@ async def fetch_routes(
         failures = 0
         routes[trip_id] = (page.get("payload") or {}).get("route") or []
     return routes
+
+
+# Remote door commands. The page asks for confirmation; the server refuses a
+# POST without it. Toyota's "000000" means the command reached the car.
+DOOR_COMMANDS = {"lock": "door-lock", "unlock": "door-unlock"}
+
+
+async def door_command(username: str, password: str, vin: str, command: str) -> dict:
+    """Locks or unlocks the doors. Returns Toyota's return code and raw answer."""
+    from pytoyoda import MyT
+    from pytoyoda.const import VEHICLE_COMMAND_ENDPOINT
+
+    if command not in DOOR_COMMANDS:
+        raise ValueError(command)
+    client = MyT(username=username, password=password, use_metric=True)
+    await client.login()
+    vehicle = await _vehicle(client, vin)
+    # No automatic retry: a command is sent once.
+    answer = await vehicle._api.controller.request_json(
+        "POST", VEHICLE_COMMAND_ENDPOINT, vin=vin,
+        body={"command": DOOR_COMMANDS[command]}, retry_transient=False,
+    )
+    payload = answer.get("payload") or {}
+    return {"return_code": payload.get("returnCode"), "answer": answer}
+
+
+async def door_status(username: str, password: str, vin: str, wake: bool = False) -> dict:
+    """The doors' lock and open state. `wake` first asks the car to report
+    afresh (Toyota's app does this too); it changes nothing on the car."""
+    from pytoyoda import MyT
+
+    client = MyT(username=username, password=password, use_metric=True)
+    await client.login()
+    vehicle = await _vehicle(client, vin)
+    if wake:
+        try:
+            await vehicle._api.refresh_vehicle_status(vin)
+            await asyncio.sleep(4)
+        except Exception:  # noqa: BLE001 - the plain read below still works
+            pass
+    status = await vehicle._api.get_remote_status(vin)
+    return _dump(status.payload) or {}

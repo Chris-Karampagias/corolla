@@ -133,6 +133,32 @@ class Trip(models.Model):
 
 
 
+class RemoteCommand(models.Model):
+    """Every command sent to the car from the app: who, what, and Toyota's answer."""
+
+    class Kind(models.TextChoices):
+        LOCK = "lock", "Κλείδωμα"
+        UNLOCK = "unlock", "Ξεκλείδωμα"
+        CLIMATE_START = "climate-start", "Έναρξη κλιματισμού"
+        CLIMATE_STOP = "climate-stop", "Διακοπή κλιματισμού"
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="commands")
+    user = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True)
+    sent_at = models.DateTimeField("Στάλθηκε", auto_now_add=True)
+    kind = models.CharField("Εντολή", max_length=20, choices=Kind.choices)
+    accepted = models.BooleanField("Η Toyota τη δέχτηκε", default=False)
+    return_code = models.CharField("Κωδικός", max_length=20, blank=True)
+    error = models.TextField("Σφάλμα", blank=True)
+
+    class Meta:
+        verbose_name = "Εντολή"
+        verbose_name_plural = "Εντολές"
+        ordering = ["-sent_at"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.sent_at:%Y-%m-%d %H:%M}"
+
+
 class TripRoute(models.Model):
     """A trip's GPS route from Toyota's trip detail: [[lat, lon, ev], ...],
     ev 1 where the car drove on electricity. Empty when Toyota had none."""

@@ -49,6 +49,7 @@ docker compose -f compose.prod.yaml exec web python manage.py routes --limit 300
 - `src/garage/places.py`: συχνοί προορισμοί (ομαδοποίηση των σημείων άφιξης) και heatmap. Τα ονόματα έρχονται από το Nominatim του OpenStreetMap, μία φορά για κάθε μέρος.
 - Χάρτες: Leaflet με τα tiles του OpenStreetMap. Στο σκοτεινό θέμα τα tiles σκουραίνουν με CSS filter.
 - PWA: `manifest.webmanifest`, `sw.js` (κρατά μόνο τα static, οι σελίδες έρχονται πάντα από τον server) και σελίδα `offline/` (`views_pwa.py`). Τα εικονίδια είναι στο `src/static/pwa/`.
+- Έλεγχος (`/control/`): κλείδωμα και ξεκλείδωμα (`views_locks.py`) και κλιματισμός (`views_climate.py`). Κάθε εντολή θέλει επιβεβαίωση, ο server αρνείται POST χωρίς `confirm=yes`, και καταγράφεται στο `RemoteCommand` (ποιος, πότε, η απάντηση της Toyota). Μετά την εντολή η σελίδα κοιτάζει την κατάσταση του αυτοκινήτου ώσπου να αλλάξει.
 - Νέος κωδικός: «Τον ξέχασες;» στη σύνδεση. Το email πάει στο email του λογαριασμού, που ορίζεται στις Ρυθμίσεις.
 - `src/garage/reminders.py`: κανόνες service και λαδιών, email όταν κάτι πλησιάζει ή έχει περάσει.
 - `manage.py import_trips <αρχείο>`: περνάει ένα αντίγραφο διαδρομών (εκτός repository). Ό,τι υπάρχει ήδη το προσπερνά.

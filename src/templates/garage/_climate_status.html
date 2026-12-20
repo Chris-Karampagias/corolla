@@ -36,7 +36,7 @@
       {% elif gave_up %}
       <li data-state="failed"><span class="dot"><c-icon name="x" size="12" /></span>Το αυτοκίνητο δεν απάντησε ακόμα</li>
       {% else %}
-      <li data-state="now"><span class="dot"></span>Περιμένω το αυτοκίνητο… <span class="num text-muted-foreground" data-elapsed></span></li>
+      <li data-state="now"><span class="dot"></span>Περιμένω το αυτοκίνητο… <span class="num text-muted-foreground" data-elapsed="climate"></span></li>
       {% endif %}
     </ol>
     {% if gave_up %}
@@ -47,8 +47,8 @@
          hx-target="#climate-status" hx-swap="outerHTML"></div>
     {% endif %}
     <script>
-      {% if poll == 1 %}window.climateStarted = Date.now();{% endif %}
-      {% if not polling %}window.climateStarted = null;{% endif %}
+      {% if poll == 1 %}window.commandStarted = window.commandStarted || {}; window.commandStarted.climate = Date.now();{% endif %}
+      {% if not polling %}if (window.commandStarted) window.commandStarted.climate = null;{% endif %}
     </script>
     {% elif message %}
     <div class="alert mt-5" {% if tone == "bad" %}data-variant="destructive"{% endif %} role="status">

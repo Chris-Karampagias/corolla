@@ -14,7 +14,7 @@
       <a href="{% url 'trips' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" />Διαδρομές</a>
       <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" />Στατιστικά</a>
       <a href="{% url 'reminders' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" />Συντήρηση</a>
-      <a href="{% url 'climate' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" />Έλεγχος</a>
+      <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" />Έλεγχος</a>
     </nav>
     <nav class="sidenav mt-auto grid gap-1" aria-label="Λογαριασμός">
       <a href="{% url 'settings' %}" {% if nav == 'settings' %}aria-current="page"{% endif %}><c-icon name="settings" />Ρυθμίσεις</a>
@@ -57,6 +57,6 @@
   <a href="{% url 'trips' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" size="22" />Διαδρομές</a>
   <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" size="22" />Στατιστικά</a>
   <a href="{% url 'reminders' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" size="22" />Συντήρηση</a>
-  <a href="{% url 'climate' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" size="22" />Έλεγχος</a>
+  <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" size="22" />Έλεγχος</a>
 </nav>
 {% endblock %}

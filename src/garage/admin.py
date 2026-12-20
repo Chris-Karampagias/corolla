@@ -64,3 +64,17 @@ class NotificationRecipientAdmin(admin.ModelAdmin):
 class ReminderNoticeAdmin(admin.ModelAdmin):
     list_display = ["sent_at", "rule", "level", "ok"]
     list_filter = ["level", "ok"]
+
+
+@admin.register(models.RemoteCommand)
+class RemoteCommandAdmin(admin.ModelAdmin):
+    """The command history: read only, it is the record of what was sent."""
+
+    list_display = ["sent_at", "kind", "user", "accepted", "return_code"]
+    list_filter = ["kind", "accepted"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

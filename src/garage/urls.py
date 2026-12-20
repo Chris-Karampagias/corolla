@@ -1,6 +1,7 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
-from . import views, views_climate, views_reminders, views_settings, views_stats, views_trips
+from . import views, views_climate, views_locks, views_reminders, views_settings, views_stats, views_trips
 
 urlpatterns = [
     path("", views.overview, name="home"),
@@ -37,8 +38,12 @@ urlpatterns = [
     path("stats/", views_stats.stats_index, name="stats"),
     path("stats/<int:year>/", views_stats.stats_year, name="stats-year"),
     path("stats/<int:year>/<int:month>/", views_stats.stats_month, name="stats-month"),
-    # Remote climate
-    path("climate/", views_climate.climate, name="climate"),
+    # Remote control: doors and climate
+    path("control/", views_climate.control, name="control"),
+    path("control/doors/refresh/", views_locks.lock_refresh, name="lock-refresh"),
+    path("control/doors/<str:command>/poll/", views_locks.lock_poll, name="lock-poll"),
+    path("control/doors/<str:command>/", views_locks.lock_command, name="lock-command"),
+    path("climate/", RedirectView.as_view(pattern_name="control"), name="climate"),
     path("climate/refresh/", views_climate.climate_refresh, name="climate-refresh"),
     path("climate/<str:command>/poll/", views_climate.climate_poll, name="climate-poll"),
     path(
