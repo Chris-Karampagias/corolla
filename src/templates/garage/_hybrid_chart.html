@@ -51,4 +51,30 @@
       </div>
     </div>
   </figure>
+
+  {% if chart.has_cost %}
+  <figure class="panel p-4 sm:p-5">
+    <figcaption class="section-title">Βενζίνη <span class="text-sm font-normal text-muted-foreground">€</span></figcaption>
+    <div class="relative mt-5">
+      <p class="num absolute -top-4 left-0 text-[0.6875rem] text-muted-foreground">{{ chart.top_cost|floatformat:"0g" }} €</p>
+      <div class="columns h-32 border-b border-border border-t border-dashed border-t-border/70">
+        {% for bar in chart.bars %}
+        <a {% if bar.href %}href="{{ bar.href }}"{% else %}aria-disabled="true"{% endif %} class="col {% if not bar.href %}pointer-events-none{% endif %}"
+           x-data="{ tip: false }" @mouseenter="tip = true" @mouseleave="tip = false" @focus="tip = true" @blur="tip = false"
+           aria-label="{{ bar.name }}: {{ bar.fuel_cost|floatformat:2|default:'0' }} €, {{ bar.fuel_l|floatformat:1 }} l">
+          <span class="tip {% if bar.edge == 'start' %}left-0{% elif bar.edge == 'end' %}right-0{% else %}left-1/2 -translate-x-1/2{% endif %}" x-show="tip" x-cloak>
+            <span class="font-medium">{{ bar.name }}</span><br>
+            <span class="num">{{ bar.fuel_cost|floatformat:2|default:"0" }} € για {{ bar.fuel_l|floatformat:1 }} l</span>
+            {% if bar.fuel_price %}<br><span class="num">μέση τιμή {{ bar.fuel_price|floatformat:3 }} €/l</span>{% endif %}
+          </span>
+          {% if bar.fuel_cost %}<span class="one" style="height: {{ bar.cost_height|floatformat:'2u' }}%"></span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      <div class="mt-1.5 flex gap-1 text-center text-[0.6875rem] text-muted-foreground" aria-hidden="true">
+        {% for bar in chart.bars %}<span class="flex-1">{% if bar.show_label %}<span class="hidden sm:inline">{{ bar.label }}</span><span class="sm:hidden">{{ bar.initial }}</span>{% endif %}</span>{% endfor %}
+      </div>
+    </div>
+  </figure>
+  {% endif %}
 </div>

@@ -368,6 +368,99 @@ html.dark {
     color: var(--background);
   }
 
+  /* A document's pages in a window over the page (service_detail.html). */
+  .viewer {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    overscroll-behavior: contain;
+  }
+  .viewer[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  html:has(.viewer[open]) {
+    overflow: hidden;
+  }
+  .viewer::backdrop {
+    background: rgb(0 0 0 / 0.88);
+  }
+  .viewer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: max(0.5rem, env(safe-area-inset-top)) 0.75rem 0.5rem 1rem;
+    font-size: 0.9375rem;
+  }
+  .viewer-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    padding: 0 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .viewer-page {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 0.375rem;
+    background: #fff;
+    box-shadow: 0 8px 40px rgb(0 0 0 / 0.5);
+  }
+  .viewer-pdf {
+    width: min(100%, 60rem);
+    height: 100%;
+    border: 0;
+  }
+  .viewer-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    color: #fff;
+    background: rgb(255 255 255 / 0.1);
+    transition: background-color 0.15s;
+  }
+  .viewer-btn:hover {
+    background: rgb(255 255 255 / 0.22);
+  }
+  .viewer-btn:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .viewer-prev,
+  .viewer-next {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    width: 3rem;
+    height: 3rem;
+    background: rgb(0 0 0 / 0.45);
+  }
+  .viewer-prev {
+    left: 0.75rem;
+  }
+  .viewer-next {
+    right: 0.75rem;
+  }
+  /* Phones swipe; the arrows would cover the page. */
+  @media (pointer: coarse) and (max-width: 640px) {
+    .viewer-prev,
+    .viewer-next {
+      display: none;
+    }
+  }
+
   /* The climate command's progress. */
   .steps {
     display: grid;

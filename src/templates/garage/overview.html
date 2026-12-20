@@ -63,10 +63,10 @@
       <a class="btn" data-variant="outline" href="https://www.google.com/maps/search/?api=1&query={{ location.latitude|floatformat:'6u' }},{{ location.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
         <c-icon name="map" size="16" />Στο Google Maps
       </a>
-      <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Προορισμοί</a>
+      <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Πρόσφατοι προορισμοί</a>
     </div>
     {% else %}
-    <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Προορισμοί</a>
+    <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Πρόσφατοι προορισμοί</a>
     {% endif %}
   </div>
   {% if saved_places %}
@@ -81,6 +81,29 @@
   {% endif %}
 </section>
 
+{# Where the car went last, one row per place. #}
+{% if recent_places %}
+<section aria-labelledby="recent-places" class="mt-8">
+  <div class="flex items-baseline justify-between gap-2">
+    <h2 id="recent-places" class="section-title">Πρόσφατοι προορισμοί</h2>
+    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'trip-recent' %}">Όλοι, με χάρτη</a>
+  </div>
+  <ol class="panel mt-3">
+    {% for item in recent_places %}
+    <li class="flex items-center justify-between gap-3 border-t border-border px-4 py-3 first:border-t-0">
+      <div class="min-w-0">
+        <p class="truncate font-medium">{% if item.saved %}{{ item.saved.name }}{% else %}{{ item.place.name|default:"Σημείο χωρίς όνομα" }}{% endif %}</p>
+        <p class="truncate text-xs text-muted-foreground">{% if item.saved and item.place.name %}{{ item.place.name }}, {% elif item.place.area %}{{ item.place.area }}, {% endif %}{{ item.trip.end_at|date:"D j/n, H:i" }}</p>
+      </div>
+      <a class="btn shrink-0" data-variant="outline" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ item.lat|floatformat:'6u' }},{{ item.lon|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση: {% if item.saved %}{{ item.saved.name }}{% else %}{{ item.place.name|default:'σημείο χωρίς όνομα' }}{% endif %}">
+        <c-icon name="navigation" size="14" />Πλοήγηση
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
 {# What is due. #}
 {% if dues %}
 <section aria-labelledby="due" class="mt-8">
@@ -88,29 +111,7 @@
     <h2 id="due" class="section-title">Συντήρηση</h2>
     <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'reminders' %}">Κανόνες και ιστορικό</a>
   </div>
-  <ul class="panel mt-3">
-    {% for due in dues %}
-    <li class="flex items-center justify-between gap-4 border-t border-border px-4 py-3 first:border-t-0">
-      <div class="min-w-0">
-        <p class="font-medium">{{ due.rule.name }}</p>
-        <p class="text-xs text-muted-foreground">
-          {% if due.due_km is not None %}Στα {{ due.due_km|floatformat:"0g" }} km{% endif %}{% if due.due_km is not None and due.due_date %} ή {% endif %}{% if due.due_date %}έως {{ due.due_date|date:"j/n/Y" }}{% endif %}
-        </p>
-        {% if due.estimate %}<p class="mt-0.5 text-sm">{% include "garage/_due_estimate.html" %}</p>{% endif %}
-      </div>
-      <div class="text-right">
-        {% if due.remaining_km is not None %}
-          <p class="figure text-lg">{% if due.remaining_km < 0 %}−{% endif %}{{ due.remaining_km|absolute|floatformat:"0g" }} km</p>
-        {% elif due.remaining_days is not None %}
-          <p class="figure text-lg">{{ due.remaining_days }} ημέρες</p>
-        {% endif %}
-        {% if due.state == "overdue" %}<p class="state" data-tone="bad"><c-icon name="alert" size="14" />Έχει περάσει</p>
-        {% elif due.state == "soon" %}<p class="state" data-tone="warn"><c-icon name="clock" size="14" />Πλησιάζει</p>
-        {% else %}<p class="state" data-tone="good"><c-icon name="check" size="14" />Εντάξει</p>{% endif %}
-      </div>
-    </li>
-    {% endfor %}
-  </ul>
+  {% include "garage/_due_list.html" %}
 </section>
 {% endif %}
 

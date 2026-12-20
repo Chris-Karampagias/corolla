@@ -1,14 +1,14 @@
 {% extends "app.html" %}
 {% load static %}
 
-{% block title %}Προορισμοί · Corolla{% endblock %}
-{% block short_title %}Προορισμοί{% endblock %}
+{% block title %}Πρόσφατοι προορισμοί · Corolla{% endblock %}
+{% block short_title %}Πρόσφατοι προορισμοί{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-4">
   <div>
-    <h1 class="page-title">Προορισμοί</h1>
+    <h1 class="page-title">Πρόσφατοι προορισμοί</h1>
     <p class="mt-1 max-w-prose text-sm text-muted-foreground">Δώσε όνομα σε έναν προορισμό, όπως «Σπίτι» ή «Δουλειά», για να τον βρίσκεις με αναζήτηση. Η πλοήγηση ανοίγει στο Google Maps.</p>
   </div>
   {% include "garage/_trips_tabs.html" %}

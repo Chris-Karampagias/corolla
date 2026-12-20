@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from .models import SavedPlace, SyncRun, Vehicle
 from .reminders import evaluate_all
-from . import stats
+from . import places, stats
 from .stats import fuel_costs
 from .store import LOCAL_TZ
 from .sync import SyncBusy, sync
@@ -53,6 +53,7 @@ def overview(request):
             "location": vehicle.locations.order_by("-recorded_at").first(),
             "trips": stats.with_fuel_cost(annotated(vehicle.trips.all()).order_by("-start_at")[:5]),
             "saved_places": SavedPlace.objects.all()[:8],
+            "recent_places": places.recent_unique(5),
         }
     return render(request, "garage/overview.html", context)
 

@@ -161,3 +161,48 @@
     },
   };
 })();
+
+/* The pages of a record's documents in a window over the page: arrows, swipe,
+   Esc or a click outside to close. Each thumbnail is a link to the file, so
+   it still opens on its own without the script. */
+window.docViewer = () => ({
+  pages: [],
+  index: 0,
+  touchX: null,
+
+  get page() {
+    return this.pages[this.index] || {};
+  },
+
+  showPage(event) {
+    const link = event.currentTarget;
+    const group = link.closest("[data-doc]");
+    this.pages = [...group.querySelectorAll("[data-page]")].map((a) => ({
+      src: a.getAttribute("href"),
+      image: a.dataset.image === "1",
+      title: group.dataset.doc,
+    }));
+    this.index = Math.max(0, this.pages.findIndex((p) => p.src === link.getAttribute("href")));
+    this.$refs.viewer.showModal();
+  },
+
+  closeViewer() {
+    this.$refs.viewer.close();
+  },
+
+  step(by) {
+    const n = this.pages.length;
+    if (n > 1) this.index = (this.index + by + n) % n;
+  },
+
+  swipeStart(event) {
+    this.touchX = event.changedTouches[0].clientX;
+  },
+
+  swipeEnd(event) {
+    if (this.touchX === null) return;
+    const dx = event.changedTouches[0].clientX - this.touchX;
+    this.touchX = null;
+    if (Math.abs(dx) > 50) this.step(dx < 0 ? 1 : -1);
+  },
+});

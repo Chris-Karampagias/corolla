@@ -187,3 +187,18 @@ def name_recent(limit=RECENT) -> int:
         named += 1
         time.sleep(1.1)
     return named
+
+
+def recent_unique(limit=5, scan=RECENT) -> list[dict]:
+    """The last `limit` different destinations, newest first: a place the
+    car keeps going back to shows once."""
+    seen, items = set(), []
+    for item in recent(scan):
+        key = ("saved", item["saved"].pk) if item["saved"] else item["key"]
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(item)
+        if len(items) == limit:
+            break
+    return items

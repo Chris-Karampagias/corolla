@@ -3,15 +3,17 @@
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Prefetch, Q, Sum
+from django.db.models import Count, Prefetch, Q, Sum, Value
+from django.db.models.functions import Replace, Upper
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import BasecoatMixin, ServiceRecordForm
-from .models import Document, DocumentFile, ServiceRecord, Vehicle
+from .models import Document, DocumentFile, DocumentLine, ServiceRecord, Vehicle
 from .r2 import R2Storage
+from .reminders import evaluate_all
 from .store import LOCAL_TZ
 
 
@@ -25,6 +27,7 @@ class ServiceFilter(BasecoatMixin, forms.Form):
         label="Αλλαγή λαδιών", required=False,
         choices=[("", "Όλες"), ("yes", "Με αλλαγή λαδιών"), ("no", "Χωρίς αλλαγή λαδιών")],
     )
+    part = forms.CharField(label="Κωδικός ανταλλακτικού", required=False)
     title = forms.CharField(label="Τίτλος", required=False)
     provider = forms.CharField(label="Συνεργείο", required=False)
     notes = forms.CharField(label="Σημειώσεις", required=False)
@@ -39,6 +42,22 @@ class ServiceFilter(BasecoatMixin, forms.Form):
                 field.widget.attrs.update({"inputmode": "decimal", "placeholder": "—", "step": "any"})
             elif isinstance(field, forms.CharField):
                 field.widget.attrs["placeholder"] = "Περιέχει…"
+        self.fields["part"].widget.attrs.update(
+            {"placeholder": "Κωδικός ανταλλακτικού", "autocomplete": "off", "class": "input pl-9"}
+        )
+
+
+def _plain_code(text):
+    """A part code without case, spaces, dashes or dots: «90915-yzzd3» = «90915YZZD3»."""
+    return "".join(c for c in text.upper() if c not in " -./")
+
+
+def part_lines(code):
+    """The invoice lines whose part code contains `code`, written any way."""
+    plain = Upper("code")
+    for mark in (" ", "-", ".", "/"):
+        plain = Replace(plain, Value(mark), Value(""))
+    return DocumentLine.objects.annotate(plain_code=plain).filter(plain_code__contains=_plain_code(code))
 
 
 def _filtered(data):
@@ -62,6 +81,8 @@ def _filtered(data):
     ):
         if value is not None:
             records = records.filter(**{f"{field}__{lookup}": value})
+    if d["part"] and _plain_code(d["part"]):
+        records = records.filter(pk__in=part_lines(d["part"]).values("document__record"))
     oil = Q(kind=ServiceRecord.Kind.OIL_CHANGE) | Q(includes_oil_change=True)
     if d["oil"] == "yes":
         records = records.filter(oil)
@@ -71,22 +92,40 @@ def _filtered(data):
     return form, records, filters_on
 
 
+def _with_parts(records, form):
+    """The records to list; with a part code filter, each one also gets the
+    invoice lines that matched it (`matched_parts`)."""
+    # An aggregate drops Meta.ordering, so the order is given again.
+    records = list(records.annotate(document_count=Count("documents")).order_by("-date", "-odometer_km"))
+    code = form.cleaned_data.get("part") if form.is_valid() else ""
+    if code and _plain_code(code):
+        matched = {}
+        for line in part_lines(code).select_related("document").order_by("document__date", "position"):
+            matched.setdefault(line.document.record_id, []).append(line)
+        for record in records:
+            record.matched_parts = matched.get(record.pk, [])
+    return records
+
+
 @login_required
 def services(request):
     vehicle = Vehicle.objects.first()
     form, records, filters_on = _filtered(request.GET)
+    partial = request.headers.get("HX-Target") == "service-results"
+    # The filters only redraw the list; the expected days are for the full page.
+    dues = evaluate_all(vehicle) if vehicle and not partial else []
     context = {
         "vehicle": vehicle,
         "form": form,
-        # An aggregate drops Meta.ordering, so the order is given again.
-        "records": records.annotate(document_count=Count("documents")).order_by("-date", "-odometer_km"),
+        "dues": dues,
+        "pace": dues[0].pace if dues else None,
+        "records": _with_parts(records, form),
         "filters_on": filters_on,
         "total": ServiceRecord.objects.count(),
         # The purchase of the car is not a running cost.
         "cost": records.exclude(kind=ServiceRecord.Kind.PURCHASE).aggregate(total=Sum("cost"))["total"],
         "has_purchase": records.filter(kind=ServiceRecord.Kind.PURCHASE, cost__isnull=False).exists(),
     }
-    partial = request.headers.get("HX-Target") == "service-results"
     return render(request, "garage/_service_results.html" if partial else "garage/services.html", context)
 
 

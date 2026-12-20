@@ -1,0 +1,25 @@
+{# The active rules with what is left and the expected day. Expects `dues`. #}
+{% load garage %}
+<ul class="panel mt-3">
+  {% for due in dues %}
+  <li class="flex items-center justify-between gap-4 border-t border-border px-4 py-3 first:border-t-0">
+    <div class="min-w-0">
+      <p class="font-medium">{{ due.rule.name }}</p>
+      <p class="text-xs text-muted-foreground">
+        {% if due.due_km is not None %}Στα {{ due.due_km|floatformat:"0g" }} km{% endif %}{% if due.due_km is not None and due.due_date %} ή {% endif %}{% if due.due_date %}έως {{ due.due_date|date:"j/n/Y" }}{% endif %}
+      </p>
+      {% if due.estimate %}<p class="mt-0.5 text-sm">{% include "garage/_due_estimate.html" %}</p>{% endif %}
+    </div>
+    <div class="shrink-0 whitespace-nowrap text-right">
+      {% if due.remaining_km is not None %}
+        <p class="figure text-lg">{% if due.remaining_km < 0 %}−{% endif %}{{ due.remaining_km|absolute|floatformat:"0g" }} km</p>
+      {% elif due.remaining_days is not None %}
+        <p class="figure text-lg">{{ due.remaining_days }} ημέρες</p>
+      {% endif %}
+      {% if due.state == "overdue" %}<p class="state" data-tone="bad"><c-icon name="alert" size="14" />Έχει περάσει</p>
+      {% elif due.state == "soon" %}<p class="state" data-tone="warn"><c-icon name="clock" size="14" />Πλησιάζει</p>
+      {% else %}<p class="state" data-tone="good"><c-icon name="check" size="14" />Εντάξει</p>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>

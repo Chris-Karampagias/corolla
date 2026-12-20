@@ -182,9 +182,10 @@ def chart(rows: list[dict], key="km") -> list[dict]:
 
 def hybrid_bars(rows: list[dict], label, name) -> dict:
     """Stacked electric/engine km per row (month or day), heights in percent
-    of the tallest; plus consumption per row on its own scale."""
+    of the tallest; consumption and the petrol cost each on its own scale."""
     top = max((r.get("km") or 0 for r in rows), default=0) or 1
     top_cons = max((r.get("consumption") or 0 for r in rows), default=0) or 1
+    top_cost = max((r.get("fuel_cost") or 0 for r in rows), default=0) or 1
     bars = []
     for r in rows:
         km = r.get("km") or 0
@@ -200,10 +201,17 @@ def hybrid_bars(rows: list[dict], label, name) -> dict:
             "ev_share": r.get("ev_share"),
             "consumption": r.get("consumption"),
             "cons_height": (r.get("consumption") or 0) / top_cons * 100,
+            "fuel_l": r.get("fuel") or 0,
+            "fuel_cost": r.get("fuel_cost"),
+            "fuel_price": r.get("fuel_price"),
+            "cost_height": (r.get("fuel_cost") or 0) / top_cost * 100,
             "trips": r.get("trips") or 0,
             "row": r,
         })
-    return {"bars": bars, "top": top, "top_cons": top_cons}
+    return {
+        "bars": bars, "top": top, "top_cons": top_cons, "top_cost": top_cost,
+        "has_cost": any(r.get("fuel_cost") for r in rows),
+    }
 
 
 def with_fuel_cost(trips) -> list:

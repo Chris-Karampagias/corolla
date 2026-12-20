@@ -24,6 +24,7 @@
         <span class="text-sm text-muted-foreground">{{ record.date|date:"j/n/Y" }}{% if record.odometer_km %}, {{ record.odometer_km|floatformat:"0g" }} km{% endif %}</span>
         <span class="flex items-center justify-end gap-2 text-xs text-muted-foreground">{% if record.document_count %}<span class="flex items-center gap-0.5" title="Έγγραφα"><c-icon name="paperclip" size="13" />{{ record.document_count }}</span>{% endif %}{{ record.get_source_display }}</span>
         {% if record.title or record.provider %}<span class="col-span-2 truncate text-sm text-muted-foreground">{{ record.title }}{% if record.title and record.provider %}, {% endif %}{{ record.provider }}</span>{% endif %}
+        {% for line in record.matched_parts %}<span class="col-span-2 mt-1 text-sm"><span class="num font-semibold">{{ line.code }}</span> {{ line.description }}{% if line.quantity %}, {{ line.quantity_display }} τεμ.{% endif %}</span>{% endfor %}
       </a>
     </li>
     {% empty %}
@@ -51,6 +52,7 @@
           <td class="max-w-64">
             <div class="truncate">{{ record.title|default:"—" }}</div>
             {% if record.provider %}<div class="truncate text-xs text-muted-foreground">{{ record.provider }}</div>{% endif %}
+            {% for line in record.matched_parts %}<div class="mt-1 text-sm"><span class="num font-semibold">{{ line.code }}</span> {{ line.description }}{% if line.quantity %}, {{ line.quantity_display }} τεμ.{% endif %}</div>{% endfor %}
           </td>
           <td class="num text-right">{{ record.odometer_km|floatformat:"0g"|default:"—" }}</td>
           <td class="num text-right">{% if record.cost is not None %}{{ record.cost|floatformat:"2g" }} €{% else %}—{% endif %}</td>
