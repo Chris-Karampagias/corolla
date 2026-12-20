@@ -49,7 +49,7 @@
         <tr class="cursor-pointer" onclick="if (!event.target.closest('a')) location.href='{% url 'service-detail' record.pk %}'">
           <td class="whitespace-nowrap"><a href="{% url 'service-detail' record.pk %}" class="font-medium hover:underline">{{ record.date|date:"j/n/Y" }}</a>{% if record.document_count %}<div class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><c-icon name="paperclip" size="12" />{{ record.document_count }} {% if record.document_count == 1 %}έγγραφο{% else %}έγγραφα{% endif %}</div>{% endif %}</td>
           <td>{{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %}<div class="text-xs text-muted-foreground">με αλλαγή λαδιών</div>{% endif %}</td>
-          <td class="max-w-64">
+          <td class="w-full max-w-0">
             <div class="truncate">{{ record.title|default:"—" }}</div>
             {% if record.provider %}<div class="truncate text-xs text-muted-foreground">{{ record.provider }}</div>{% endif %}
             {% for line in record.matched_parts %}<div class="mt-1 text-sm"><span class="num font-semibold">{{ line.code }}</span> {{ line.description }}{% if line.quantity %}, {{ line.quantity_display }} τεμ.{% endif %}</div>{% endfor %}

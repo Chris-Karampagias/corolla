@@ -2,6 +2,7 @@
 
 {% block title %}{% block tab_title %}Συντήρηση{% endblock %} · My Corolla{% endblock %}
 {% block short_title %}Συντήρηση{% endblock %}
+{% block main_width %}max-w-6xl{% endblock %}
 
 {% block content %}
 <h1 class="page-title">Συντήρηση</h1>
@@ -10,24 +11,48 @@
 {% if not vehicle %}
 <div class="panel mt-6 p-5"><p>Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.</p></div>
 {% else %}
-{# Always on top, whatever the tab. #}
-{% if dues %}
-<section aria-labelledby="next" class="mt-6">
-  <div class="flex items-baseline justify-between gap-2">
-    <h2 id="next" class="section-title">Επόμενα</h2>
-    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'reminders' %}">Κανόνες</a>
+{% with tab=request.resolver_match.url_name %}
+<div class="mt-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+  {# The three views: a column at the side on wide screens, a row of tabs on smaller ones. #}
+  <nav class="pagenav hidden lg:sticky lg:top-20 lg:grid" aria-label="Συντήρηση">
+    <a href="{% url 'services' %}" {% if tab == 'services' %}aria-current="page"{% endif %}>
+      <c-icon name="chart" />
+      <span><strong>Επισκόπηση</strong><small>Έξοδα και το επόμενο service</small></span>
+    </a>
+    <a href="{% url 'services-planned' %}" {% if tab == 'services-planned' %}aria-current="page"{% endif %}>
+      <c-icon name="clock" />
+      <span><strong>Προβλεπόμενα service</strong><small>Τι έρχεται, με τις τιμές της Toyota</small></span>
+    </a>
+    <a href="{% url 'services-history' %}" {% if tab == 'services-history' %}aria-current="page"{% endif %}>
+      <c-icon name="file" />
+      <span><strong>Ιστορικό service</strong><small>Όλες οι καταχωρήσεις, με φίλτρα</small></span>
+    </a>
+  </nav>
+
+  <div class="min-w-0">
+    {# Always on top, whatever the tab. #}
+    {% if dues %}
+    <section aria-labelledby="next">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 id="next" class="section-title">Επόμενα</h2>
+        <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'reminders' %}">Κανόνες</a>
+      </div>
+      {% include "garage/_due_list.html" %}
+      {% if pace %}<p class="mt-2 text-xs text-muted-foreground">Οι ημερομηνίες είναι εκτίμηση από τα περίπου {{ pace.km_per_day|floatformat:0 }} km που κάνεις την ημέρα τις τελευταίες εβδομάδες.</p>{% endif %}
+    </section>
+    {% endif %}
+
+    <nav class="segments mt-8 lg:hidden" aria-label="Συντήρηση">
+      <a href="{% url 'services' %}" {% if tab == 'services' %}aria-current="page"{% endif %}>Επισκόπηση</a>
+      <a href="{% url 'services-planned' %}" {% if tab == 'services-planned' %}aria-current="page"{% endif %}><span class="sm:hidden">Προβλεπόμενα</span><span class="hidden sm:inline">Προβλεπόμενα service</span></a>
+      <a href="{% url 'services-history' %}" {% if tab == 'services-history' %}aria-current="page"{% endif %}><span class="sm:hidden">Ιστορικό</span><span class="hidden sm:inline">Ιστορικό service</span></a>
+    </nav>
+    {# Wide screens: the open view's name, since its tab is at the side. #}
+    <h2 class="section-title mt-9 hidden lg:block">{% if tab == 'services' %}Επισκόπηση{% elif tab == 'services-planned' %}Προβλεπόμενα service{% else %}Ιστορικό service{% endif %}</h2>
+
+    {% block tab %}{% endblock %}
   </div>
-  {% include "garage/_due_list.html" %}
-  {% if pace %}<p class="mt-2 text-xs text-muted-foreground">Οι ημερομηνίες είναι εκτίμηση από τα περίπου {{ pace.km_per_day|floatformat:0 }} km που κάνεις την ημέρα τις τελευταίες εβδομάδες.</p>{% endif %}
-</section>
-{% endif %}
-
-<nav class="segments mt-8" aria-label="Συντήρηση">
-  <a href="{% url 'services' %}" {% if request.resolver_match.url_name == 'services' %}aria-current="page"{% endif %}>Επισκόπηση</a>
-  <a href="{% url 'services-planned' %}" {% if request.resolver_match.url_name == 'services-planned' %}aria-current="page"{% endif %}><span class="sm:hidden">Προβλεπόμενα</span><span class="hidden sm:inline">Προβλεπόμενα service</span></a>
-  <a href="{% url 'services-history' %}" {% if request.resolver_match.url_name == 'services-history' %}aria-current="page"{% endif %}><span class="sm:hidden">Ιστορικό</span><span class="hidden sm:inline">Ιστορικό service</span></a>
-</nav>
-
-{% block tab %}{% endblock %}
+</div>
+{% endwith %}
 {% endif %}
 {% endblock %}

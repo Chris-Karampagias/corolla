@@ -43,7 +43,7 @@
       <a href="{% url 'settings' %}" class="btn md:hidden {% if nav == 'settings' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Ρυθμίσεις" {% if nav == 'settings' %}aria-current="page"{% endif %}><c-icon name="settings" /></a>
     </header>
 
-    <main class="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
+    <main class="mx-auto w-full {% block main_width %}max-w-5xl{% endblock %} px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
       {% if messages %}
       <div class="mb-5 grid gap-2" role="status">
         {% for message in messages %}
