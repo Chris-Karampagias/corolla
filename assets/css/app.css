@@ -509,6 +509,183 @@ html.dark {
     border-top-color: transparent;
     animation: spin 0.9s linear infinite;
   }
+
+  /* Search: the header button and the pop-up (app.html, app.js). */
+  .search-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: calc(var(--radius) - 0.25rem);
+    color: var(--muted-foreground);
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .search-trigger:hover {
+    background: var(--accent);
+    color: var(--foreground);
+  }
+  .search-trigger:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (min-width: 48rem) {
+    .search-trigger {
+      width: 17rem;
+      justify-content: flex-start;
+      padding: 0 0.5rem 0 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 0.875rem;
+    }
+    .search-trigger kbd {
+      margin-left: auto;
+    }
+  }
+  .search-trigger kbd,
+  .search-close kbd {
+    padding: 0.0625rem 0.375rem;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+    font: inherit;
+    font-size: 0.6875rem;
+    color: var(--muted-foreground);
+  }
+
+  .search-dialog {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+  }
+  .search-dialog[open] {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  html:has(.search-dialog[open]) {
+    overflow: hidden;
+  }
+  .search-dialog::backdrop {
+    background: rgb(10 14 19 / 0.5);
+    backdrop-filter: blur(2px);
+  }
+  .search-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    padding-top: env(safe-area-inset-top);
+  }
+  @media (min-width: 40rem) {
+    .search-panel {
+      width: min(40rem, calc(100% - 2rem));
+      height: auto;
+      max-height: min(36rem, 76dvh);
+      margin-top: 12dvh;
+      padding-top: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+      overflow: hidden;
+    }
+  }
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.375rem 0.5rem 0.375rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-bar input {
+    flex: 1;
+    min-width: 0;
+    height: 2.75rem;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font-size: 1rem; /* 16px: iPhones do not zoom in */
+  }
+  .search-bar input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .search-close {
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.4rem;
+    font-size: 0.9375rem;
+    color: var(--ring);
+  }
+  .search-close:hover {
+    background: var(--accent);
+  }
+  .search-results {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem 0.5rem 0.75rem;
+  }
+  .search-results:empty {
+    display: none;
+  }
+  .search-group h3 {
+    padding: 0.75rem 0.5rem 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .search-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem;
+    border-radius: calc(var(--radius) - 0.25rem);
+    scroll-margin: 0.5rem;
+  }
+  .search-item[aria-selected="true"] {
+    background: var(--accent);
+  }
+  .search-item mark {
+    background: transparent;
+    color: inherit;
+    font-weight: 650;
+    text-decoration: underline;
+    text-decoration-color: var(--ring);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .search-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+  .search-more {
+    display: block;
+    padding: 0.375rem 0.5rem 0.25rem 3.25rem;
+    font-size: 0.8125rem;
+    color: var(--ring);
+  }
+  .search-more:hover {
+    text-decoration: underline;
+  }
+  .search-empty {
+    padding: 1.25rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
 }
 
 @keyframes spin {

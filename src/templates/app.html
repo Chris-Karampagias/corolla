@@ -28,6 +28,11 @@
       {% block back %}{% endblock %}
       <p class="min-w-0 flex-1 truncate font-semibold tracking-tight md:hidden">{% block short_title %}My Corolla{% endblock %}</p>
       <div class="hidden flex-1 md:block"></div>
+      <button type="button" class="search-trigger" onclick="corollaSearch.open()" aria-label="Αναζήτηση" aria-haspopup="dialog" aria-controls="search">
+        <c-icon name="search" />
+        <span class="hidden md:inline">Αναζήτηση</span>
+        <kbd class="hidden md:inline" data-search-shortcut>Ctrl K</kbd>
+      </button>
       <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Φωτεινό ή σκοτεινό θέμα"
               onclick="corollaTheme.toggle()">
         <span class="dark:hidden"><c-icon name="moon" /></span>
@@ -53,6 +58,24 @@
     </main>
   </div>
 </div>
+
+{# Search: opened from the header, Ctrl K / ⌘K or "/". Results come from /search/ as you type. #}
+<dialog id="search" class="search-dialog" aria-label="Αναζήτηση">
+  <div class="search-panel">
+    <form class="search-bar" role="search" action="{% url 'search' %}" method="get" onsubmit="return false">
+      <c-icon name="search" class="text-muted-foreground" />
+      <input id="search-input" type="search" name="q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"
+             placeholder="Ψάξε μέρη, service, κωδικούς, μήνες…" aria-label="Αναζήτηση σε όλη την εφαρμογή"
+             role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list"
+             hx-get="{% url 'search' %}" hx-trigger="input changed delay:150ms, search, search-open"
+             hx-target="#search-results" hx-sync="this:replace">
+      <button type="button" class="search-close" onclick="corollaSearch.close()">
+        <span class="sm:hidden">Άκυρο</span><kbd class="hidden sm:inline">Esc</kbd>
+      </button>
+    </form>
+    <div id="search-results" class="search-results" role="listbox" aria-label="Αποτελέσματα"></div>
+  </div>
+</dialog>
 
 {# Bottom tab bar on phones. #}
 <nav class="tabbar md:hidden" aria-label="Κύρια πλοήγηση">

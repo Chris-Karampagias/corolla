@@ -15,8 +15,8 @@
 <form id="trip-filters" class="mt-6" method="get" action="{% url 'trips' %}"
       hx-get="{% url 'trips' %}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:500ms from:input[type=number], submit"
-      x-data="{ open: {{ filters_on|yesno:'true,false' }} }">
-  {{ form.sort }}
+      x-data="{ open: {{ fields_on|yesno:'true,false' }} }">
+  {{ form.sort }}{{ form.to }}
   <div class="flex flex-wrap items-center gap-2">
     <button type="button" class="btn" data-variant="outline" @click="open = !open" :aria-expanded="open" aria-controls="filter-fields">
       <c-icon name="filter" size="16" />Φίλτρα

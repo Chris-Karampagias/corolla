@@ -40,6 +40,20 @@ class TripFilter(BasecoatMixin, forms.Form):
     cons_max = forms.FloatField(label="Κατανάλωση έως (l/100)", required=False, min_value=0)
     ev_min = forms.IntegerField(label="Ηλεκτρικά τουλάχιστον (%)", required=False, min_value=0, max_value=100)
     sort = forms.CharField(required=False, widget=forms.HiddenInput)
+    # Trips to one place, from the search: "lat,lon".
+    to = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def clean_to(self):
+        value = self.cleaned_data["to"]
+        if not value:
+            return None
+        try:
+            lat, lon = (float(v) for v in value.split(","))
+        except ValueError:
+            raise forms.ValidationError("Άκυρο σημείο.") from None
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise forms.ValidationError("Άκυρο σημείο.")
+        return lat, lon
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -69,6 +83,8 @@ def _filtered(data):
         trips = trips.filter(start_at__date__gte=d["date_from"])
     if d["date_to"]:
         trips = trips.filter(start_at__date__lte=d["date_to"])
+    if d["to"]:
+        trips = places.ended_near(trips, *d["to"])
     for field, lookup, value in (
         ("distance_km", "gte", d["km_min"]),
         ("distance_km", "lte", d["km_max"]),
@@ -125,12 +141,18 @@ def trip_list(request):
     filters_on = form.is_valid() and any(
         v not in (None, "") for k, v in form.cleaned_data.items() if k != "sort"
     )
+    to = form.cleaned_data.get("to") if form.is_valid() else None
     context = {
         "form": form,
         "page": page,
         "columns": columns,
         "summary": stats.totals(trips),
         "filters_on": filters_on,
+        # The panel opens for its own fields; the place has its own line.
+        "fields_on": filters_on and any(
+            v not in (None, "") for k, v in form.cleaned_data.items() if k not in ("sort", "to")
+        ),
+        "to_place": (places.name_of(*to) or "ένα σημείο") if to else "",
         "page_query": _query(request, page=None),
         "total": Trip.objects.count(),
         "sort": sort,

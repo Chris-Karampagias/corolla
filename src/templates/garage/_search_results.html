@@ -1,0 +1,26 @@
+{# The search pop-up's results: groups of links, kept in step with the arrow keys by searchBox(). #}
+{% if groups %}
+{% for group in groups %}
+<section class="search-group" aria-labelledby="search-group-{{ forloop.counter }}">
+  <h3 id="search-group-{{ forloop.counter }}">{{ group.name }}</h3>
+  <ul role="presentation">
+    {% for item in group.items %}
+    <li role="presentation">
+      <a href="{{ item.url }}" id="search-result-{{ item.index }}" class="search-item" role="option" data-result
+         aria-selected="{% if item.index == 0 %}true{% else %}false{% endif %}">
+        <span class="search-icon"><c-icon name="{{ item.icon }}" size="16" /></span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate">{{ item.title_html }}</span>
+          {% if item.subtitle %}<span class="block truncate text-xs text-muted-foreground">{{ item.subtitle }}</span>{% endif %}
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if group.more %}<a href="{{ group.more.0 }}" class="search-more">{{ group.more.1 }}</a>{% endif %}
+</section>
+{% endfor %}
+{% elif typed %}
+<p class="search-empty">Τίποτα για «{{ query }}». Δοκίμασε λιγότερα ή άλλα γράμματα, π.χ. ένα κομμάτι του ονόματος ή του κωδικού.</p>
+{% endif %}
+<p class="sr-only" role="status">{% if typed %}{{ count }} αποτελέσματα{% endif %}</p>

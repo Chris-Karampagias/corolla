@@ -140,6 +140,26 @@ def saved_near(lat, lon, saved, radius=RADIUS_M):
     return best
 
 
+def ended_near(trips, lat, lon, radius=RADIUS_M):
+    """The trips that ended within about `radius` metres of a point (a box)."""
+    dlat = radius / 111_320
+    dlon = dlat / max(math.cos(math.radians(lat)), 0.01)
+    return trips.filter(end_lat__range=(lat - dlat, lat + dlat), end_lon__range=(lon - dlon, lon + dlon))
+
+
+def name_of(lat, lon) -> str:
+    """The owner's name for a point, else the looked-up place's, else ""."""
+    saved = saved_near(lat, lon, SavedPlace.objects.all())
+    if saved:
+        return saved.name
+    best, best_d = None, RADIUS_M
+    for place in Place.objects.exclude(name="", area=""):
+        distance = _metres(lat, lon, place.latitude, place.longitude)
+        if distance < best_d:
+            best, best_d = place, distance
+    return (best.name or best.area) if best else ""
+
+
 def recent(limit=RECENT) -> list[dict]:
     """The last trips' destinations, newest first, with the place's name when
     it has been looked up. `saved` is the owner's name for it, if one

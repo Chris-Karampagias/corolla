@@ -7,7 +7,7 @@
 
   {% if filters_on %}
   <p class="mb-3 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-    Δείχνω {{ summary.trips }} από τις {{ total }} διαδρομές.
+    Δείχνω {{ summary.trips }} από τις {{ total }} διαδρομές{% if to_place %} με προορισμό «{{ to_place }}»{% endif %}.
     <a href="{% url 'trips' %}" class="underline underline-offset-2 hover:text-foreground">Όλες οι διαδρομές</a>
   </p>
   {% endif %}

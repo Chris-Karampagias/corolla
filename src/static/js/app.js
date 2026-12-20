@@ -206,3 +206,87 @@ window.docViewer = () => ({
     if (Math.abs(dx) > 50) this.step(dx < 0 ? 1 : -1);
   },
 });
+
+// --- Search: the pop-up from the header (Ctrl K, ⌘K or /). ---------------
+// The input asks /search/ through htmx as you type; the arrow keys move the
+// highlighted result and Enter opens it.
+(() => {
+  const dialog = () => document.getElementById("search");
+  const input = () => document.getElementById("search-input");
+  const results = () => [...document.querySelectorAll("#search-results [data-result]")];
+  let active = 0;
+
+  function select(index) {
+    const items = results();
+    if (!items.length) {
+      input()?.removeAttribute("aria-activedescendant");
+      return;
+    }
+    active = (index + items.length) % items.length;
+    items.forEach((item, i) => item.setAttribute("aria-selected", String(i === active)));
+    items[active].scrollIntoView({ block: "nearest" });
+    input().setAttribute("aria-activedescendant", items[active].id);
+  }
+
+  function open() {
+    const box = dialog();
+    if (!box || box.open) return;
+    box.showModal();
+    const field = input();
+    field.focus();
+    field.select();
+    field.dispatchEvent(new Event("search-open"));
+  }
+
+  function close() {
+    dialog()?.close();
+  }
+
+  window.corollaSearch = { open, close };
+
+  document.addEventListener("keydown", (event) => {
+    const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+    if ((event.key === "k" || event.key === "K") && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      dialog()?.open ? close() : open();
+    } else if (event.key === "/" && !typing && !dialog()?.open) {
+      event.preventDefault();
+      open();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.target !== input()) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      select(active + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      select(active - 1);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const item = results()[active];
+      if (item) item.click();
+    }
+  });
+
+  document.addEventListener("htmx:afterSwap", (event) => {
+    if (event.target.id === "search-results") select(0);
+  });
+  document.addEventListener("mousemove", (event) => {
+    const item = event.target.closest?.("#search-results [data-result]");
+    if (item) select(results().indexOf(item));
+  });
+  document.addEventListener("click", (event) => {
+    // A click on the dim backdrop (the dialog itself, outside its panel) closes it.
+    if (event.target === dialog()) close();
+  });
+  // Coming back with the browser's Back button: start closed.
+  window.addEventListener("pageshow", (event) => event.persisted && close());
+
+  // The shortcut as this computer writes it.
+  document.addEventListener("DOMContentLoaded", () => {
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll("[data-search-shortcut]").forEach((el) => (el.textContent = mac ? "⌘K" : "Ctrl K"));
+  });
+})();

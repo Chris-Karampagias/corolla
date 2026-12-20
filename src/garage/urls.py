@@ -9,12 +9,14 @@ from . import (
     views_services,
     views_settings,
     views_stats,
+    views_search,
     views_trips,
 )
 
 urlpatterns = [
     path("", views.overview, name="home"),
     path("sync/", views.sync_now, name="sync"),
+    path("search/", views_search.search, name="search"),
     # Trips and places
     path("trips/", views_trips.trip_list, name="trips"),
     path("trips/places/", views_trips.trip_places, name="trip-places"),
