@@ -41,14 +41,14 @@
           <th>Τίτλος και συνεργείο</th>
           <th class="text-right">Χιλιόμετρα</th>
           <th class="text-right">Κόστος</th>
-          <th>Πηγή</th>
+          <th class="hidden xl:table-cell">Πηγή</th>
         </tr>
       </thead>
       <tbody>
         {% for record in records %}
         <tr class="cursor-pointer" onclick="if (!event.target.closest('a')) location.href='{% url 'service-detail' record.pk %}'">
           <td class="whitespace-nowrap"><a href="{% url 'service-detail' record.pk %}" class="font-medium hover:underline">{{ record.date|date:"j/n/Y" }}</a>{% if record.document_count %}<div class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><c-icon name="paperclip" size="12" />{{ record.document_count }} {% if record.document_count == 1 %}έγγραφο{% else %}έγγραφα{% endif %}</div>{% endif %}</td>
-          <td>{{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %}<div class="text-xs text-muted-foreground">με αλλαγή λαδιών</div>{% endif %}</td>
+          <td class="min-w-[7.5rem] whitespace-normal">{{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %}<div class="text-xs text-muted-foreground">με αλλαγή λαδιών</div>{% endif %}</td>
           <td class="w-full max-w-0">
             <div class="truncate">{{ record.title|default:"—" }}</div>
             {% if record.provider %}<div class="truncate text-xs text-muted-foreground">{{ record.provider }}</div>{% endif %}
@@ -56,7 +56,7 @@
           </td>
           <td class="num text-right">{{ record.odometer_km|floatformat:"0g"|default:"—" }}</td>
           <td class="num text-right">{% if record.cost is not None %}{{ record.cost|floatformat:"2g" }} €{% else %}—{% endif %}</td>
-          <td>{{ record.get_source_display }}</td>
+          <td class="hidden xl:table-cell">{{ record.get_source_display }}</td>
         </tr>
         {% empty %}
         <tr><td colspan="6" class="py-8 text-center text-muted-foreground">{% if filters_on %}Καμία καταχώρηση με αυτά τα φίλτρα.{% else %}Καμία καταχώρηση ακόμα.{% endif %}</td></tr>

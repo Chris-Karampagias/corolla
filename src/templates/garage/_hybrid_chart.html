@@ -6,7 +6,7 @@
       <c-hybrid-legend />
     </figcaption>
     <div class="relative mt-5">
-      <p class="num absolute -top-4 left-0 text-[0.6875rem] text-muted-foreground">{{ chart.top|floatformat:"0g" }} km</p>
+      <p class="num absolute -top-4 left-0 text-[0.75rem] text-muted-foreground">{{ chart.top|floatformat:"0g" }} km</p>
       <div class="columns h-44 border-b border-border border-t border-dashed border-t-border/70 pt-0">
         {% for bar in chart.bars %}
         <a {% if bar.href %}href="{{ bar.href }}"{% else %}aria-disabled="true"{% endif %} class="col {% if not bar.href and not bar.km %}pointer-events-none{% endif %}"
@@ -24,7 +24,7 @@
         </a>
         {% endfor %}
       </div>
-      <div class="mt-1.5 flex gap-1 text-center text-[0.6875rem] text-muted-foreground" aria-hidden="true">
+      <div class="mt-1.5 flex gap-1 text-center text-[0.75rem] text-muted-foreground" aria-hidden="true">
         {% for bar in chart.bars %}<span class="flex-1">{% if bar.show_label %}<span class="hidden sm:inline">{{ bar.label }}</span><span class="sm:hidden">{{ bar.initial }}</span>{% endif %}</span>{% endfor %}
       </div>
     </div>
@@ -33,7 +33,7 @@
   <figure class="panel p-4 sm:p-5">
     <figcaption class="section-title">Κατανάλωση <span class="text-sm font-normal text-muted-foreground">l/100 km</span></figcaption>
     <div class="relative mt-5">
-      <p class="num absolute -top-4 left-0 text-[0.6875rem] text-muted-foreground">{% if chart.top_cons > 1 %}{{ chart.top_cons|floatformat:1 }}{% endif %}</p>
+      <p class="num absolute -top-4 left-0 text-[0.75rem] text-muted-foreground">{% if chart.top_cons > 1 %}{{ chart.top_cons|floatformat:1 }}{% endif %}</p>
       <div class="columns h-32 border-b border-border border-t border-dashed border-t-border/70">
         {% for bar in chart.bars %}
         <a {% if bar.href %}href="{{ bar.href }}"{% else %}aria-disabled="true"{% endif %} class="col {% if not bar.href and not bar.km %}pointer-events-none{% endif %}"
@@ -47,7 +47,7 @@
         </a>
         {% endfor %}
       </div>
-      <div class="mt-1.5 flex gap-1 text-center text-[0.6875rem] text-muted-foreground" aria-hidden="true">
+      <div class="mt-1.5 flex gap-1 text-center text-[0.75rem] text-muted-foreground" aria-hidden="true">
         {% for bar in chart.bars %}<span class="flex-1">{% if bar.show_label %}<span class="hidden sm:inline">{{ bar.label }}</span><span class="sm:hidden">{{ bar.initial }}</span>{% endif %}</span>{% endfor %}
       </div>
     </div>
@@ -57,7 +57,7 @@
   <figure class="panel p-4 sm:p-5">
     <figcaption class="section-title">Βενζίνη <span class="text-sm font-normal text-muted-foreground">€</span></figcaption>
     <div class="relative mt-5">
-      <p class="num absolute -top-4 left-0 text-[0.6875rem] text-muted-foreground">{{ chart.top_cost|floatformat:"0g" }} €</p>
+      <p class="num absolute -top-4 left-0 text-[0.75rem] text-muted-foreground">{{ chart.top_cost|floatformat:"0g" }} €</p>
       <div class="columns h-32 border-b border-border border-t border-dashed border-t-border/70">
         {% for bar in chart.bars %}
         <a {% if bar.href %}href="{{ bar.href }}"{% else %}aria-disabled="true"{% endif %} class="col {% if not bar.href and not bar.km %}pointer-events-none{% endif %}"
@@ -72,7 +72,7 @@
         </a>
         {% endfor %}
       </div>
-      <div class="mt-1.5 flex gap-1 text-center text-[0.6875rem] text-muted-foreground" aria-hidden="true">
+      <div class="mt-1.5 flex gap-1 text-center text-[0.75rem] text-muted-foreground" aria-hidden="true">
         {% for bar in chart.bars %}<span class="flex-1">{% if bar.show_label %}<span class="hidden sm:inline">{{ bar.label }}</span><span class="sm:hidden">{{ bar.initial }}</span>{% endif %}</span>{% endfor %}
       </div>
     </div>
