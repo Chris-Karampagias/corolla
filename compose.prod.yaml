@@ -6,6 +6,8 @@ name: corolla
 x-app: &app
   image: corolla:latest
   env_file: .env
+  # Django takes the Message-ID domain of its emails from the hostname.
+  hostname: corolla.makematter.io
   restart: unless-stopped
   mem_limit: 300m
   logging:
