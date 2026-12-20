@@ -36,11 +36,13 @@ def overview(request):
     vehicle = Vehicle.objects.first()
     context = {"vehicle": vehicle, "last_run": SyncRun.objects.first()}
     if vehicle:
+        from .views_climate import controls_context
         from .views_trips import annotated
 
         month = _month(vehicle)
         month["engine_km"] = max((month["km"] or 0) - (month["ev_km"] or 0), 0)
         context |= {
+            **controls_context(vehicle),
             "dues": evaluate_all(vehicle),
             "month": month,
             "status": vehicle.statuses.first(),

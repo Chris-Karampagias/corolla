@@ -1,9 +1,9 @@
 {# The climate state, and a command's progress while the car answers. #}
-<div id="climate-status" class="panel self-start p-5">
+<div id="climate-status">
   <div class="flex items-start justify-between gap-3">
     <div>
-      <h2 class="section-title">Κατάσταση</h2>
-      <p class="text-sm text-muted-foreground">Όπως τη δίνει τώρα το αυτοκίνητο.</p>
+      <h2 class="section-title">Κλιματισμός</h2>
+      <p class="text-sm text-muted-foreground">Όπως τον δίνει τώρα το αυτοκίνητο.</p>
     </div>
     {% if vehicle and not polling %}
     <button type="button" class="btn htmx-hide-on-request" data-variant="ghost" data-size="sm"

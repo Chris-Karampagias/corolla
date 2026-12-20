@@ -58,19 +58,26 @@ def _status_context(vehicle, message=None, tone=None, command=None, poll=None):
     }
 
 
-@login_required
-def control(request):
-    """Doors and climate on one page."""
+def controls_context(vehicle):
+    """What `_controls.html` needs: the doors, the climate and its form."""
     from .views_locks import lock_context
 
+    return {
+        "form": ClimateForm(initial=_initial(vehicle)),
+        **_status_context(vehicle),
+        **lock_context(vehicle),
+    }
+
+
+@login_required
+def control(request):
+    """Doors and climate on one page, with the command history."""
     vehicle = Vehicle.objects.first()
     return render(
         request,
         "garage/control.html",
         {
-            "form": ClimateForm(initial=_initial(vehicle)),
-            **_status_context(vehicle),
-            **lock_context(vehicle),
+            **controls_context(vehicle),
             "commands": RemoteCommand.objects.select_related("user")[:6],
         },
     )
