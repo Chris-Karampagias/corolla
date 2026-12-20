@@ -147,6 +147,10 @@ R2_ENDPOINT = setting("R2_ENDPOINT", "")
 R2_BUCKET = setting("R2_BUCKET", "")
 R2_ACCESS_KEY_ID = setting("R2_ACCESS_KEY_ID", "")
 R2_SECRET_ACCESS_KEY = setting("R2_SECRET_ACCESS_KEY", "")
+
+# The prefecture whose average petrol price the fuel costs use, as the
+# Ministry's daily bulletin names it (ΝΟΜΟΣ …).
+FUEL_PRICE_AREA = setting("FUEL_PRICE_AREA", "ΑΤΤΙΚΗΣ")
 if R2_BUCKET:
     STORAGES["default"] = {"BACKEND": "garage.r2.R2Storage"}
 MEDIA_ROOT = PROJECT_DIR / "media"

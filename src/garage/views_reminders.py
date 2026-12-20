@@ -4,6 +4,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import MaintenanceRuleForm
 from .models import MaintenanceRule, NotificationRecipient, ReminderNotice, Vehicle
+from .forecast import pace
 from .reminders import describe, evaluate
 
 
@@ -11,9 +12,10 @@ from .reminders import describe, evaluate
 def reminders(request):
     vehicle = Vehicle.objects.first()
     dues = []
+    current_pace = pace(vehicle) if vehicle else None
     if vehicle:
         for rule in MaintenanceRule.objects.all():
-            due = evaluate(vehicle, rule)
+            due = evaluate(vehicle, rule, current_pace=current_pace)
             dues.append({"due": due, "text": describe(due)})
     return render(
         request,
@@ -21,6 +23,7 @@ def reminders(request):
         {
             "vehicle": vehicle,
             "dues": dues,
+            "pace": current_pace,
             "notices": ReminderNotice.objects.select_related("rule")[:10],
             "active_recipients": NotificationRecipient.objects.filter(active=True).count(),
         },

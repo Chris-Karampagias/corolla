@@ -1,0 +1,2 @@
+{# The expected day of a rule (due.estimate), in one line. #}
+{% with expected=due.estimate %}{% if expected %}{% if expected.by_time %}Περίπου στις {{ expected.day|date:"j E Y" }}, γιατί θα φτάσει πρώτα το όριο του χρόνου{% else %}Γύρω στις {{ expected.day|date:"j E Y" }}{% if expected.latest and expected.latest != expected.earliest %}, από {{ expected.earliest|date:"j/n" }} έως {{ expected.latest|date:"j/n" }}{% endif %}{% endif %}{% endif %}{% endwith %}

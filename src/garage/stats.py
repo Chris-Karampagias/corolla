@@ -9,6 +9,7 @@ from collections import defaultdict
 from django.db.models import Count, F, Q, Sum
 from django.utils.formats import number_format
 
+from . import fuel as fuel_prices
 from .store import LOCAL_TZ
 
 MONTHS = [
@@ -53,16 +54,38 @@ def derive(row: dict) -> dict:
         "score": _ratio(row.get("score_km"), row.get("scored_km")),
         "acceleration": _ratio(row.get("acc_score_km"), row.get("acc_km")),
         "braking": _ratio(row.get("brake_score_km"), row.get("brake_km")),
+        "fuel_price": _ratio(row.get("fuel_cost"), row.get("priced_l")),
     }
 
 
+def fuel_costs(trips, key) -> dict:
+    """Petrol cost per group (key of the local day): each trip's litres at
+    the average price of its day (garage.fuel). Trips without a price nearby
+    are left out of the cost, so `priced_l` can be less than `fuel`.
+    """
+    rows = [(s.astimezone(LOCAL_TZ).date(), l) for s, l in trips.filter(fuel_l__gt=0).values_list("start_at", "fuel_l")]
+    if not rows:
+        return {}
+    table = fuel_prices.prices(min(d for d, _ in rows), max(d for d, _ in rows))
+    groups = defaultdict(lambda: {"fuel_cost": 0.0, "priced_l": 0.0})
+    for day, litres in rows:
+        price = fuel_prices.price_on(day, table)
+        if price is not None:
+            group = groups[key(day)]
+            group["fuel_cost"] += litres * float(price)
+            group["priced_l"] += litres
+    return dict(groups)
+
+
 def totals(trips) -> dict:
-    return derive(trips.aggregate(**AGGREGATES))
+    cost = fuel_costs(trips, lambda day: "all").get("all", {})
+    return derive(trips.aggregate(**AGGREGATES) | cost)
 
 
 def by_month(trips, year: int) -> list[dict]:
+    costs = fuel_costs(trips.filter(year=year), lambda day: day.month)
     rows = {
-        r["month"]: derive(r)
+        r["month"]: derive(r | costs.get(r["month"], {}))
         for r in trips.filter(year=year).values("month").annotate(**AGGREGATES).order_by("month")
     }
     return [
@@ -73,6 +96,7 @@ def by_month(trips, year: int) -> list[dict]:
 
 def by_day(trips) -> list[dict]:
     """Per local day; done in Python (a month is a few hundred trips at most)."""
+    costs = fuel_costs(trips, lambda day: day)
     days = defaultdict(list)
     for trip in trips.order_by("start_at"):
         days[trip.start_at.astimezone(LOCAL_TZ).date()].append(trip)
@@ -87,7 +111,7 @@ def by_day(trips) -> list[dict]:
             "scored_km": sum(t.distance_km for t in items if t.score is not None),
             "score_km": sum(t.score * t.distance_km for t in items if t.score is not None),
         }
-        rows.append(derive(row) | {"day": day})
+        rows.append(derive(row | costs.get(day, {})) | {"day": day})
     return rows
 
 
@@ -97,6 +121,8 @@ COMPARED = [
     ("trips", "Διαδρομές", "", 0, False),
     ("hours", "Οδήγηση", "ώρες", 1, False),
     ("consumption", "Κατανάλωση", "l/100", 1, True),
+    ("fuel", "Βενζίνη", "l", 1, True),
+    ("fuel_cost", "Κόστος βενζίνης", "€", 2, True),
     ("ev_share", "Ηλεκτρικά", "%", 0, False),
     ("score", "Βαθμολογία", "", 0, False),
 ]

@@ -185,6 +185,27 @@ class TripRoute(models.Model):
         verbose_name_plural = "Διαδρομές στον χάρτη"
 
 
+class FuelPrice(models.Model):
+    """The average price of unleaded 95 in one prefecture on one day.
+
+    From the daily bulletin of the Παρατηρητήριο Τιμών Υγρών Καυσίμων. A day
+    without a bulletin is kept with no price, so it is not asked for again.
+    """
+
+    day = models.DateField("Ημέρα")
+    area = models.CharField("Νομός", max_length=60)
+    unleaded_95 = models.DecimalField("Αμόλυβδη 95 (€/l)", max_digits=5, decimal_places=3, null=True)
+    fetched_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-day"]
+        constraints = [models.UniqueConstraint(fields=["day", "area"], name="fuel_price_day_area")]
+        verbose_name = "Τιμή βενζίνης"
+        verbose_name_plural = "Τιμές βενζίνης"
+
+    def __str__(self):
+        return f"{self.day:%d/%m/%Y} {self.area}: {self.unleaded_95}"
+
 class Place(models.Model):
     """The name of a frequent place (reverse geocoding, cached).
     `key` is the place's cell on a ~300 m grid."""
@@ -202,6 +223,27 @@ class Place(models.Model):
 
     def __str__(self):
         return self.name or self.key
+
+
+class SavedPlace(models.Model):
+    """A destination named by the owner («Σπίτι», «Δουλειά»), to find it with
+    search and navigate there. A trip that ends within RADIUS_M of it gets
+    its name (garage.places)."""
+
+    name = models.CharField("Όνομα", max_length=80)
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    address = models.CharField("Διεύθυνση", max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Αποθηκευμένος προορισμός"
+        verbose_name_plural = "Αποθηκευμένοι προορισμοί"
+
+    def __str__(self):
+        return self.name
+
 
 class ServiceRecord(models.Model):
     class Kind(models.TextChoices):

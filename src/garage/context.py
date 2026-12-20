@@ -1,3 +1,5 @@
+from .fuel import area_label
+
 SECTIONS = {
     "home": "home",
     "trips": "trips",
@@ -22,4 +24,4 @@ def nav(request):
     """The navigation section of the current page, from its URL name."""
     match = getattr(request, "resolver_match", None)
     name = (match.url_name or "") if match else ""
-    return {"nav": SECTIONS.get(name, SECTIONS.get(name.split("-")[0], ""))}
+    return {"nav": SECTIONS.get(name, SECTIONS.get(name.split("-")[0], "")), "fuel_area": area_label()}

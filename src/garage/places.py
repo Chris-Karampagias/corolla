@@ -14,7 +14,7 @@ from collections import Counter
 
 from django.utils import timezone
 
-from .models import Place, Trip, TripRoute
+from .models import Place, SavedPlace, Trip, TripRoute
 
 RADIUS_M = 250
 RECENT = 30
@@ -130,14 +130,26 @@ def name_frequent(limit=12) -> int:
     return named
 
 
+def saved_near(lat, lon, saved, radius=RADIUS_M):
+    """The closest saved destination within `radius` metres, or None."""
+    best, best_d = None, radius
+    for place in saved:
+        distance = _metres(lat, lon, place.latitude, place.longitude)
+        if distance < best_d:
+            best, best_d = place, distance
+    return best
+
+
 def recent(limit=RECENT) -> list[dict]:
     """The last trips' destinations, newest first, with the place's name when
-    it has been looked up."""
+    it has been looked up. `saved` is the owner's name for it, if one
+    is close enough."""
     trips = list(
         Trip.objects.filter(end_lat__isnull=False, end_lon__isnull=False).order_by("-end_at")[:limit]
     )
     keys = {_key(t.end_lat, t.end_lon) for t in trips}
     names = {place.key: place for place in Place.objects.filter(key__in=keys)}
+    saved = list(SavedPlace.objects.all())
     return [
         {
             "trip": trip,
@@ -145,6 +157,7 @@ def recent(limit=RECENT) -> list[dict]:
             "lon": trip.end_lon,
             "key": _key(trip.end_lat, trip.end_lon),
             "place": names.get(_key(trip.end_lat, trip.end_lon)),
+            "saved": saved_near(trip.end_lat, trip.end_lon, saved),
         }
         for trip in trips
     ]

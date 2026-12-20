@@ -5,8 +5,9 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import SyncRun, Vehicle
+from .models import SavedPlace, SyncRun, Vehicle
 from .reminders import evaluate_all
+from .stats import fuel_costs
 from .store import LOCAL_TZ
 from .sync import SyncBusy, sync
 
@@ -27,6 +28,8 @@ def _month(vehicle):
     totals["score"] = totals["score_km"] / totals["scored_km"] if totals["scored_km"] else None
     totals["consumption"] = totals["fuel"] / km * 100 if km and totals["fuel"] else None
     totals["ev_share"] = totals["ev_km"] / km * 100 if km and totals["ev_km"] else None
+    month_trips = vehicle.trips.filter(year=now.year, month=now.month)
+    totals["fuel_cost"] = fuel_costs(month_trips, lambda day: "all").get("all", {}).get("fuel_cost")
     totals["date"] = now
     return totals
 
@@ -48,6 +51,7 @@ def overview(request):
             "status": vehicle.statuses.first(),
             "location": vehicle.locations.order_by("-recorded_at").first(),
             "trips": annotated(vehicle.trips.all()).order_by("-start_at")[:5],
+            "saved_places": SavedPlace.objects.all()[:8],
         }
     return render(request, "garage/overview.html", context)
 

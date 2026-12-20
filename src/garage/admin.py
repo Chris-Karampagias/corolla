@@ -98,3 +98,16 @@ class DocumentAdmin(admin.ModelAdmin):
     list_display = ["date", "kind", "number", "issuer", "amount", "record"]
     list_filter = ["kind"]
     inlines = [DocumentFileInline, DocumentLineInline]
+
+
+@admin.register(models.FuelPrice)
+class FuelPriceAdmin(admin.ModelAdmin):
+    list_display = ("day", "area", "unleaded_95", "fetched_at")
+    list_filter = ("area",)
+    date_hierarchy = "day"
+
+
+@admin.register(models.SavedPlace)
+class SavedPlaceAdmin(admin.ModelAdmin):
+    list_display = ("name", "address", "created_at")
+    search_fields = ("name", "address")

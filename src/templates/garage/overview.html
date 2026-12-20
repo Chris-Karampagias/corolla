@@ -63,12 +63,22 @@
       <a class="btn" data-variant="outline" href="https://www.google.com/maps/search/?api=1&query={{ location.latitude|floatformat:'6u' }},{{ location.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
         <c-icon name="map" size="16" />Στο Google Maps
       </a>
-      <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Πρόσφατοι προορισμοί</a>
+      <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Προορισμοί</a>
     </div>
     {% else %}
-    <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Πρόσφατοι προορισμοί</a>
+    <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Προορισμοί</a>
     {% endif %}
   </div>
+  {% if saved_places %}
+  <nav class="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3 sm:px-5" aria-label="Πλοήγηση σε αποθηκευμένο προορισμό">
+    <span class="text-sm text-muted-foreground">Πλοήγηση σε</span>
+    {% for place in saved_places %}
+    <a class="btn" data-variant="outline" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ place.latitude|floatformat:'6u' }},{{ place.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
+      <c-icon name="navigation" size="14" />{{ place.name }}
+    </a>
+    {% endfor %}
+  </nav>
+  {% endif %}
 </section>
 
 {# What is due. #}
@@ -86,6 +96,7 @@
         <p class="text-xs text-muted-foreground">
           {% if due.due_km is not None %}Στα {{ due.due_km|floatformat:"0g" }} km{% endif %}{% if due.due_km is not None and due.due_date %} ή {% endif %}{% if due.due_date %}έως {{ due.due_date|date:"j/n/Y" }}{% endif %}
         </p>
+        {% if due.estimate %}<p class="mt-0.5 text-sm">{% include "garage/_due_estimate.html" %}</p>{% endif %}
       </div>
       <div class="text-right">
         {% if due.remaining_km is not None %}
@@ -112,7 +123,7 @@
   <div class="panel mt-3 p-4 sm:p-5">
     <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
       <c-stat label="Απόσταση" value="{{ month.km|floatformat:'0g'|default:'0' }}" unit="km" hint="{{ month.trips }} διαδρομές" />
-      <c-stat label="Κατανάλωση" value="{{ month.consumption|floatformat:1|default:'—' }}" unit="l/100 km" />
+      <c-stat label="Κατανάλωση" value="{{ month.consumption|floatformat:1|default:'—' }}" unit="l/100 km" hint="{% if month.fuel %}{{ month.fuel|floatformat:1 }} l{% if month.fuel_cost %}, {{ month.fuel_cost|floatformat:'2g' }} €{% endif %}{% endif %}" />
       <c-stat label="Ηλεκτρικά" value="{{ month.ev_share|floatformat:0|default:'—' }}" unit="%" />
       <c-stat label="Βαθμολογία" value="{{ month.score|floatformat:0|default:'—' }}" unit="/100" />
     </dl>

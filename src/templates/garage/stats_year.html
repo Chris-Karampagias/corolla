@@ -27,7 +27,8 @@
           <th class="text-right">Απόσταση</th>
           <th class="text-right">Οδήγηση</th>
           <th class="text-right">Μέση ταχ.</th>
-          <th class="text-right">Καύσιμο</th>
+          <th class="text-right">Βενζίνη</th>
+          <th class="text-right">Κόστος</th>
           <th class="text-right">l/100 km</th>
           <th class="text-right">Ηλεκτρικά</th>
           <th class="text-right">Βαθμός</th>
@@ -42,6 +43,7 @@
           <td class="num text-right">{{ m.hours|floatformat:1 }} ώρες</td>
           <td class="num text-right">{{ m.speed|floatformat:0 }} km/h</td>
           <td class="num text-right">{{ m.fuel|floatformat:1 }} l</td>
+          <td class="num text-right">{% if m.fuel_cost is not None %}{{ m.fuel_cost|floatformat:"2g" }} €{% else %}—{% endif %}</td>
           <td class="num text-right">{{ m.consumption|floatformat:1|default:"—" }}</td>
           <td class="num text-right">{{ m.ev_share|floatformat:0 }}%</td>
           <td class="num text-right font-semibold">{{ m.score|floatformat:0|default:"—" }}</td>
@@ -56,6 +58,7 @@
           <td class="num text-right">{{ current.hours|floatformat:1 }} ώρες</td>
           <td class="num text-right">{{ current.speed|floatformat:0|default:"—" }} km/h</td>
           <td class="num text-right">{{ current.fuel|floatformat:1|default:"0" }} l</td>
+          <td class="num text-right">{% if current.fuel_cost is not None %}{{ current.fuel_cost|floatformat:"2g" }} €{% else %}—{% endif %}</td>
           <td class="num text-right">{{ current.consumption|floatformat:1|default:"—" }}</td>
           <td class="num text-right">{{ current.ev_share|floatformat:0|default:"—" }}%</td>
           <td class="num text-right">{{ current.score|floatformat:0|default:"—" }}</td>

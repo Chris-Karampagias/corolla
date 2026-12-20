@@ -1,85 +1,185 @@
 {% extends "app.html" %}
 {% load static %}
 
-{% block title %}Πρόσφατοι προορισμοί · Corolla{% endblock %}
-{% block short_title %}Πρόσφατοι προορισμοί{% endblock %}
+{% block title %}Προορισμοί · Corolla{% endblock %}
+{% block short_title %}Προορισμοί{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-4">
   <div>
-    <h1 class="page-title">Πρόσφατοι προορισμοί</h1>
-    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Πού τελείωσαν οι τελευταίες {{ items|length }} διαδρομές. Διάλεξε έναν προορισμό για να πας ξανά εκεί με το Google Maps.</p>
+    <h1 class="page-title">Προορισμοί</h1>
+    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Δώσε όνομα σε έναν προορισμό, όπως «Σπίτι» ή «Δουλειά», για να τον βρίσκεις με αναζήτηση. Η πλοήγηση ανοίγει στο Google Maps.</p>
   </div>
   {% include "garage/_trips_tabs.html" %}
 </div>
 
-{% if items %}
-<div class="mt-5 grid items-start gap-4 xl:grid-cols-[1fr_26rem]">
+{% if items or saved %}
+<div class="mt-5 grid items-start gap-4 xl:grid-cols-[1fr_26rem]"
+     x-data="{ q: '', shown: 1 }"
+     x-effect="shown = [...$el.querySelectorAll('[data-search]')].filter((li) => destMatch(q, li.dataset.search)).length">
   <section class="overflow-hidden rounded-[1.25rem] border border-border bg-card xl:sticky xl:top-20" aria-label="Χάρτης προορισμών">
     <div class="map h-72 sm:h-[26rem] xl:h-[34rem]" id="recent-map"></div>
   </section>
 
-  <ol class="panel" aria-label="Προορισμοί, από τον πιο πρόσφατο">
-    {% for item in items %}
-    <li id="dest-{{ forloop.counter }}" class="dest grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-3 border-t border-border px-4 py-3 first:border-t-0">
-      <button type="button" class="place-pin !size-7 text-xs" onclick="focusDestination({{ forloop.counter }})" aria-label="Δείξε τον προορισμό {{ forloop.counter }} στον χάρτη">{{ forloop.counter }}</button>
-      <button type="button" class="min-w-0 text-left" onclick="focusDestination({{ forloop.counter }})">
-        <span class="block truncate font-medium">{{ item.place.name|default:"Σημείο χωρίς όνομα" }}</span>
-        <span class="block truncate text-xs text-muted-foreground">{% if item.place.area %}{{ item.place.area }}, {% endif %}{{ item.trip.end_at|date:"D j/n, H:i" }}, {{ item.trip.distance_km|floatformat:1 }} km</span>
-      </button>
-      <a class="btn" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ item.lat|floatformat:'6u' }},{{ item.lon|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση στον προορισμό {{ forloop.counter }}">
-        <c-icon name="navigation" size="14" />Πλοήγηση
-      </a>
-    </li>
-    {% endfor %}
-  </ol>
+  <div class="grid gap-5">
+    <div class="relative">
+      <label for="dest-search" class="sr-only">Αναζήτηση προορισμού</label>
+      <c-icon name="search" size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      <input id="dest-search" class="input pl-9" type="search" placeholder="Αναζήτηση, π.χ. Σπίτι" autocomplete="off" x-model="q">
+    </div>
+    <p class="text-sm text-muted-foreground" x-show="q && !shown" x-cloak>Κανένας προορισμός δεν ταιριάζει με «<span x-text="q"></span>».</p>
+
+    {% if saved %}
+    <section id="saved" aria-labelledby="saved-title" x-show="!q || [...$el.querySelectorAll('[data-search]')].some((li) => destMatch(q, li.dataset.search))" class="scroll-mt-20">
+      <h2 id="saved-title" class="section-title">Αποθηκευμένοι</h2>
+      <ul class="panel mt-3">
+        {% for place in saved %}
+        <li id="saved-{{ place.pk }}" class="dest border-t border-border px-4 py-3 first:border-t-0"
+            data-search="{{ place.name }} {{ place.address }}" x-show="destMatch(q, $el.dataset.search)" x-data="{ editing: false }">
+          <div class="grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-3">
+            <button type="button" class="place-pin !size-7" data-saved onclick="focusSaved({{ place.pk }})" aria-label="Δείξε το «{{ place.name }}» στον χάρτη"><c-icon name="bookmark" size="12" /></button>
+            <button type="button" class="min-w-0 text-left" onclick="focusSaved({{ place.pk }})">
+              <span class="block truncate font-medium">{{ place.name }}</span>
+              {% if place.address %}<span class="block truncate text-xs text-muted-foreground">{{ place.address }}</span>{% endif %}
+            </button>
+            <div class="flex items-center gap-1">
+              <button type="button" class="btn" data-variant="ghost" data-size="icon" @click="editing = !editing; editing && $nextTick(() => $refs.name.focus())" :aria-expanded="editing" aria-label="Αλλαγή ονόματος ή διαγραφή του «{{ place.name }}»"><c-icon name="pencil" size="16" /></button>
+              <a class="btn" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ place.latitude|floatformat:'6u' }},{{ place.longitude|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση στο «{{ place.name }}»">
+                <c-icon name="navigation" size="14" />Πλοήγηση
+              </a>
+            </div>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2" x-show="editing" x-cloak>
+            <form method="post" action="{% url 'saved-place-edit' place.pk %}" class="flex min-w-0 flex-1 gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="anchor" value="#saved">
+              <label class="sr-only" for="rename-{{ place.pk }}">Νέο όνομα</label>
+              <input class="input min-w-0 flex-1" id="rename-{{ place.pk }}" name="name" value="{{ place.name }}" maxlength="80" required x-ref="name">
+              <button class="btn" data-size="sm">Αποθήκευση</button>
+            </form>
+            <form method="post" action="{% url 'saved-place-delete' place.pk %}" onsubmit="return confirm('Να διαγραφεί ο αποθηκευμένος προορισμός «{{ place.name|escapejs }}»;')">
+              {% csrf_token %}
+              <input type="hidden" name="anchor" value="#saved">
+              <button class="btn" data-variant="ghost" data-size="sm"><c-icon name="trash" size="14" />Διαγραφή</button>
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if items %}
+    <section aria-labelledby="recent-title" x-show="!q || [...$el.querySelectorAll('[data-search]')].some((li) => destMatch(q, li.dataset.search))">
+      <h2 id="recent-title" class="section-title">Πρόσφατοι</h2>
+      <ol class="panel mt-3" aria-label="Προορισμοί, από τον πιο πρόσφατο">
+        {% for item in items %}
+        <li id="dest-{{ forloop.counter }}" class="dest border-t border-border px-4 py-3 first:border-t-0"
+            data-search="{{ item.saved.name }} {{ item.place.name }} {{ item.place.area }}" x-show="destMatch(q, $el.dataset.search)" x-data="{ saving: false }">
+          <div class="grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-3">
+            <button type="button" class="place-pin !size-7 text-xs" onclick="focusDestination({{ forloop.counter }})" aria-label="Δείξε τον προορισμό {{ forloop.counter }} στον χάρτη">{{ forloop.counter }}</button>
+            <button type="button" class="min-w-0 text-left" onclick="focusDestination({{ forloop.counter }})">
+              <span class="block truncate font-medium">{% if item.saved %}{{ item.saved.name }}{% else %}{{ item.place.name|default:"Σημείο χωρίς όνομα" }}{% endif %}</span>
+              <span class="block truncate text-xs text-muted-foreground">{% if item.saved and item.place.name %}{{ item.place.name }}, {% elif item.place.area %}{{ item.place.area }}, {% endif %}{{ item.trip.end_at|date:"D j/n, H:i" }}, {{ item.trip.distance_km|floatformat:1 }} km</span>
+            </button>
+            <div class="flex items-center gap-1">
+              {% if not item.saved %}
+              <button type="button" class="btn" data-variant="ghost" data-size="icon" @click="saving = !saving; saving && $nextTick(() => $refs.name.focus())" :aria-expanded="saving" aria-label="Αποθήκευση του προορισμού {{ forloop.counter }} με όνομα"><c-icon name="bookmark" size="16" /></button>
+              {% endif %}
+              <a class="btn" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ item.lat|floatformat:'6u' }},{{ item.lon|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση στον προορισμό {{ forloop.counter }}">
+                <c-icon name="navigation" size="14" />Πλοήγηση
+              </a>
+            </div>
+          </div>
+          {% if not item.saved %}
+          <form method="post" action="{% url 'saved-place-new' %}" class="mt-3 flex gap-2" x-show="saving" x-cloak>
+            {% csrf_token %}
+            <input type="hidden" name="latitude" value="{{ item.lat|floatformat:'6u' }}">
+            <input type="hidden" name="longitude" value="{{ item.lon|floatformat:'6u' }}">
+            <input type="hidden" name="address" value="{% if item.place.name %}{{ item.place.name }}{% if item.place.area %}, {{ item.place.area }}{% endif %}{% endif %}">
+            <input type="hidden" name="anchor" value="#saved">
+            <label class="sr-only" for="save-{{ forloop.counter }}">Όνομα για τον προορισμό {{ forloop.counter }}</label>
+            <input class="input min-w-0 flex-1" id="save-{{ forloop.counter }}" name="name" maxlength="80" required placeholder="π.χ. Σπίτι" x-ref="name">
+            <button class="btn" data-size="sm">Αποθήκευση</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+  </div>
 </div>
-<p class="mt-2 text-xs text-muted-foreground">Τα ονόματα έρχονται από το OpenStreetMap μετά τον επόμενο συγχρονισμό. Η πλοήγηση ανοίγει στο Google Maps.</p>
+<p class="mt-2 text-xs text-muted-foreground">Ένας αποθηκευμένος προορισμός δίνει το όνομά του σε κάθε διαδρομή που τελειώνει έως 250 m από αυτόν. Τα υπόλοιπα ονόματα έρχονται από το OpenStreetMap.</p>
 {{ markers|json_script:"recent-markers" }}
+{{ saved_markers|json_script:"saved-markers" }}
 {% else %}
 <div class="panel mt-6 p-5"><p class="text-muted-foreground">Δεν υπάρχουν ακόμα διαδρομές με σημείο άφιξης.</p></div>
 {% endif %}
 {% endblock %}
 
 {% block scripts %}
-{% if items %}
+{% if items or saved %}
+<script>
+  // Search without accents or case: «σπιτι» finds «Σπίτι».
+  const destPlain = (text) => (text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  window.destMatch = (q, text) => !q.trim() || destPlain(q).trim().split(/\s+/).every((word) => destPlain(text).includes(word));
+</script>
 <script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
 <script>
   addEventListener("DOMContentLoaded", () => {
     const el = document.getElementById("recent-map");
     const map = CorollaMap.create(el, { leaflet: { tap: false } });
     const items = JSON.parse(document.getElementById("recent-markers").textContent);
+    const saved = JSON.parse(document.getElementById("saved-markers").textContent);
+
+    function popup(title, detail, lat, lon) {
+      const name = document.createElement("strong");
+      name.textContent = title;
+      const box = document.createElement("div");
+      box.append(name);
+      if (detail) {
+        const line = document.createElement("div");
+        line.textContent = detail;
+        box.append(line);
+      }
+      const go = document.createElement("a");
+      go.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+      go.target = "_blank"; go.rel = "noopener"; go.textContent = "Πλοήγηση";
+      box.append(go);
+      return box;
+    }
+
     const markers = items.map((p) => {
       const icon = L.divIcon({ className: "", html: `<span class="place-pin">${p.rank}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
       const marker = L.marker([p.lat, p.lon], { icon, zIndexOffset: items.length - p.rank }).addTo(map);
-      const name = document.createElement("strong");
-      name.textContent = p.name || `Προορισμός ${p.rank}`;
-      const when = document.createElement("div");
-      when.textContent = p.when;
-      const go = document.createElement("a");
-      go.href = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
-      go.target = "_blank"; go.rel = "noopener"; go.textContent = "Πλοήγηση";
-      const box = document.createElement("div");
-      box.append(name, when, go);
-      marker.bindPopup(box);
-      marker.on("click", () => select(p.rank, false));
+      marker.bindPopup(popup(p.name || `Προορισμός ${p.rank}`, p.when, p.lat, p.lon));
+      marker.on("click", () => select(`dest-${p.rank}`));
       return marker;
     });
-    map.fitBounds(L.latLngBounds(items.map((p) => [p.lat, p.lon])), { padding: [32, 32], maxZoom: 15 });
+    const savedMarkers = Object.fromEntries(saved.map((p) => {
+      const icon = L.divIcon({ className: "", html: `<span class="place-pin" data-saved>★</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+      const marker = L.marker([p.lat, p.lon], { icon, zIndexOffset: 1000 }).addTo(map);
+      marker.bindPopup(popup(p.name, "", p.lat, p.lon));
+      marker.on("click", () => select(`saved-${p.id}`));
+      return [p.id, marker];
+    }));
+    const all = [...items, ...saved].map((p) => [p.lat, p.lon]);
+    map.fitBounds(L.latLngBounds(all), { padding: [32, 32], maxZoom: 15 });
 
-    function select(rank, scrollList) {
-      document.querySelectorAll(".dest").forEach((li) => li.classList.toggle("bg-muted", li.id === `dest-${rank}`));
-      if (scrollList) return;
-      document.getElementById(`dest-${rank}`).scrollIntoView({ behavior: "smooth", block: "nearest" });
+    function select(id, fromList) {
+      document.querySelectorAll(".dest").forEach((li) => li.classList.toggle("bg-muted", li.id === id));
+      if (!fromList) document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
-    window.focusDestination = (rank) => {
-      const marker = markers[rank - 1];
+    function focus(marker, id) {
       map.setView(marker.getLatLng(), 16);
       marker.openPopup();
-      select(rank, true);
+      select(id, true);
       if (innerWidth < 1280) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    };
+    }
+    window.focusDestination = (rank) => focus(markers[rank - 1], `dest-${rank}`);
+    window.focusSaved = (id) => focus(savedMarkers[id], `saved-${id}`);
   });
 </script>
 {% endif %}

@@ -33,6 +33,7 @@
         <div class="sm:text-right">
           {% include "garage/_due_state.html" %}
           <p class="text-sm text-muted-foreground">{{ item.text }}</p>
+          {% if due.estimate and rule.active %}<p class="text-sm">{% include "garage/_due_estimate.html" %}</p>{% endif %}
         </div>
       </a>
     </li>
@@ -41,6 +42,7 @@
     <li class="p-4 text-sm text-muted-foreground">{% if vehicle %}Κανένας κανόνας ακόμα.{% else %}Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.{% endif %}</li>
     {% endfor %}
   </ul>
+  {% if pace %}<p class="mt-2 text-xs text-muted-foreground">Οι ημερομηνίες είναι εκτίμηση από τα περίπου {{ pace.km_per_day|floatformat:0 }} km που κάνεις την ημέρα τις τελευταίες εβδομάδες. Οι πιο πρόσφατες μετράνε περισσότερο.</p>{% endif %}
 </section>
 
 <div class="mt-8 max-w-2xl">

@@ -17,6 +17,7 @@ from .models import (
     ServiceRecord,
     Vehicle,
 )
+from .forecast import Estimate, Pace, estimate, pace
 from .store import LOCAL_TZ
 
 OK, SOON, OVERDUE = "ok", "soon", "overdue"
@@ -33,6 +34,8 @@ class Due:
     remaining_km: float | None
     remaining_days: int | None
     state: str
+    pace: Pace | None = None
+    estimate: Estimate | None = None
 
     @property
     def baseline(self) -> str:
@@ -58,8 +61,13 @@ def _last_record(vehicle, rule):
     return records.order_by("-date", "-odometer_km").first()
 
 
-def evaluate(vehicle: Vehicle, rule: MaintenanceRule, today: date | None = None) -> Due:
+_UNSET = object()
+
+
+def evaluate(vehicle: Vehicle, rule: MaintenanceRule, today: date | None = None, current_pace=_UNSET) -> Due:
     today = today or timezone.now().astimezone(LOCAL_TZ).date()
+    if current_pace is _UNSET:
+        current_pace = pace(vehicle, today)
     last = _last_record(vehicle, rule)
     since_km = (last.odometer_km if last and last.odometer_km is not None else 0) or 0
     since_date = last.date if last else vehicle.first_use
@@ -85,11 +93,34 @@ def evaluate(vehicle: Vehicle, rule: MaintenanceRule, today: date | None = None)
         state = SOON
     else:
         state = OK
-    return Due(rule, last, since_km, since_date, due_km, due_date, remaining_km, remaining_days, state)
+    expected = None if state == OVERDUE else estimate(remaining_km, due_date, current_pace, today)
+    return Due(
+        rule, last, since_km, since_date, due_km, due_date, remaining_km, remaining_days, state,
+        current_pace, expected,
+    )
 
 
 def evaluate_all(vehicle: Vehicle) -> list[Due]:
-    return [evaluate(vehicle, rule) for rule in MaintenanceRule.objects.filter(active=True)]
+    current_pace = pace(vehicle)
+    return [
+        evaluate(vehicle, rule, current_pace=current_pace)
+        for rule in MaintenanceRule.objects.filter(active=True)
+    ]
+
+
+def describe_estimate(due: Due) -> str:
+    """The expected day in words, for emails."""
+    expected = due.estimate
+    if not expected:
+        return ""
+    if expected.by_time:
+        return f"Εκτίμηση: στις {expected.day:%d/%m/%Y}, γιατί θα φτάσει πρώτα το όριο του χρόνου."
+    span = f"από {expected.earliest:%d/%m} έως {expected.latest:%d/%m/%Y}" if expected.latest else ""
+    return (
+        f"Εκτίμηση: γύρω στις {expected.day:%d/%m/%Y}"
+        + (f" ({span})" if span else "")
+        + f", με τα περίπου {due.pace.km_per_day:.0f} km που κάνεις την ημέρα."
+    )
 
 
 def _fmt_km(value) -> str:
@@ -128,6 +159,7 @@ def compose(vehicle: Vehicle, due: Due) -> tuple[str, str]:
         "",
         since,
         f"Τώρα: {_fmt_km(vehicle.odometer_km or 0)} km.",
+        *([describe_estimate(due)] if due.estimate else []),
         "",
         "Όταν γίνει, κατέγραψέ το στην εφαρμογή για να ξεκινήσει η νέα μέτρηση.",
     ]

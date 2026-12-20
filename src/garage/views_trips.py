@@ -5,11 +5,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import ExpressionWrapper, F, FloatField, Value
 from django.db.models.functions import NullIf
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from . import places, stats
 from .forms import BasecoatMixin
-from .models import Trip, TripRoute
+from .models import SavedPlace, Trip, TripRoute
 from .store import LOCAL_TZ
 
 PAGE_SIZE = 40
@@ -199,22 +202,87 @@ def trip_places(request):
 
 @login_required
 def trip_recent(request):
-    """The last trips' destinations, to navigate back to any of them."""
+    """Saved destinations and the last trips' ones, to search and navigate."""
     items = places.recent()
+    saved = list(SavedPlace.objects.all())
     return render(
         request,
         "garage/recent.html",
         {
             "items": items,
+            "saved": saved,
+            "saved_markers": [
+                {"lat": p.latitude, "lon": p.longitude, "name": p.name, "id": p.pk} for p in saved
+            ],
             "markers": [
                 {
                     "lat": item["lat"],
                     "lon": item["lon"],
                     "rank": i + 1,
-                    "name": (item["place"].name if item["place"] else "") or "",
+                    "name": (item["saved"].name if item["saved"] else "")
+                    or (item["place"].name if item["place"] else "")
+                    or "",
                     "when": item["trip"].end_at.astimezone(LOCAL_TZ).strftime("%-d/%-m %H:%M"),
                 }
                 for i, item in enumerate(items)
             ],
         },
     )
+
+
+class SavedPlaceForm(forms.ModelForm):
+    class Meta:
+        model = SavedPlace
+        fields = ["name", "latitude", "longitude", "address"]
+
+    def clean_name(self):
+        name = " ".join(self.cleaned_data["name"].split())
+        if not name:
+            raise forms.ValidationError("Γράψε ένα όνομα.")
+        return name
+
+    def clean(self):
+        data = super().clean()
+        lat, lon = data.get("latitude"), data.get("longitude")
+        if lat is not None and not -90 <= lat <= 90 or lon is not None and not -180 <= lon <= 180:
+            raise forms.ValidationError("Το σημείο δεν είναι σωστό.")
+        return data
+
+
+def _back(request):
+    return redirect(reverse("trip-recent") + request.POST.get("anchor", ""))
+
+
+@login_required
+@require_POST
+def saved_place_new(request):
+    form = SavedPlaceForm(request.POST)
+    if form.is_valid():
+        place = form.save()
+        messages.success(request, f"Αποθηκεύτηκε ως «{place.name}».")
+    else:
+        messages.error(request, " ".join(e for errors in form.errors.values() for e in errors))
+    return _back(request)
+
+
+@login_required
+@require_POST
+def saved_place_edit(request, pk):
+    place = get_object_or_404(SavedPlace, pk=pk)
+    name = " ".join(request.POST.get("name", "").split())[:80]
+    if name:
+        place.name = name
+        place.save(update_fields=["name"])
+        messages.success(request, f"Το όνομα άλλαξε σε «{name}».")
+    else:
+        messages.error(request, "Γράψε ένα όνομα.")
+    return _back(request)
+
+
+@login_required
+@require_POST
+def saved_place_delete(request, pk):
+    place = get_object_or_404(SavedPlace, pk=pk)
+    place.delete()
+    messages.success(request, f"Το «{place.name}» δεν είναι πια αποθηκευμένο.")
+    return _back(request)

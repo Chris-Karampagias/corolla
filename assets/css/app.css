@@ -362,6 +362,11 @@ html.dark {
     font-size: 0.6875rem;
     font-weight: 700;
   }
+  /* A saved destination: filled, so it stands out from the numbered ones. */
+  .place-pin[data-saved] {
+    background: var(--foreground);
+    color: var(--background);
+  }
 
   /* The climate command's progress. */
   .steps {

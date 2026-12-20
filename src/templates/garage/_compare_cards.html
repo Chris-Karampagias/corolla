@@ -1,5 +1,5 @@
 {# Expects `cards` (stats.compare), `has_previous` and `previous_label`. #}
-<dl class="panel grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-3 sm:p-5 lg:grid-cols-6">
+<dl class="panel grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-4 sm:p-5">
   {% for card in cards %}
   <div>
     <dt class="text-sm text-muted-foreground">{{ card.label }}</dt>
@@ -13,3 +13,9 @@
   </div>
   {% endfor %}
 </dl>
+{% if current.fuel_price %}
+<p class="mt-2 max-w-prose text-xs text-muted-foreground">
+  Βενζίνη: τα λίτρα που υπολογίζει το αυτοκίνητο. Κόστος: κάθε διαδρομή με τη μέση τιμή της αμόλυβδης 95 στον νομό {{ fuel_area }} εκείνη την ημέρα, από το Παρατηρητήριο Τιμών Καυσίμων.
+  Μέση τιμή εδώ: {{ current.fuel_price|floatformat:3 }} €/l.
+</p>
+{% endif %}

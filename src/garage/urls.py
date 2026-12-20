@@ -19,6 +19,9 @@ urlpatterns = [
     path("trips/", views_trips.trip_list, name="trips"),
     path("trips/places/", views_trips.trip_places, name="trip-places"),
     path("trips/recent/", views_trips.trip_recent, name="trip-recent"),
+    path("trips/saved/new/", views_trips.saved_place_new, name="saved-place-new"),
+    path("trips/saved/<int:pk>/edit/", views_trips.saved_place_edit, name="saved-place-edit"),
+    path("trips/saved/<int:pk>/delete/", views_trips.saved_place_delete, name="saved-place-delete"),
     path("trips/<int:pk>/", views_trips.trip_detail, name="trip"),
     path("trips/<int:pk>/route/", views_trips.trip_route, name="trip-route"),
     # Settings and account
