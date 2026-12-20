@@ -1,0 +1,128 @@
+"""Reads everything Toyota has about the account's cars, through pytoyoda.
+
+Async (pytoyoda is); callers run it with asyncio.run. Returns plain dicts, so
+storing them (store.py) needs neither pytoyoda nor the network.
+"""
+
+import asyncio
+import json
+from datetime import date, timedelta
+
+from loguru import logger
+
+# pytoyoda's debug logs print the login request (password) and tokens.
+logger.disable("pytoyoda")
+
+TRIPS_PAGE_SIZE = 50  # Toyota's maximum
+TRIPS_DEFAULT_DAYS = 90
+PAUSE_BETWEEN_PAGES_S = 1  # Toyota answers 429 to bursts
+
+
+def _dump(model):
+    return None if model is None else json.loads(model.model_dump_json())
+
+
+async def _fetch_trips(vehicle, since: date | None) -> list[dict]:
+    """Raw trips (Toyota's own JSON) from `since` until today, all pages."""
+    from pytoyoda.const import VEHICLE_TRIPS_ENDPOINT
+
+    controller = vehicle._api.controller
+    to_date = date.today()
+    from_date = since or to_date - timedelta(days=TRIPS_DEFAULT_DAYS)
+    trips, offset = [], 0
+    while True:
+        endpoint = VEHICLE_TRIPS_ENDPOINT.format(
+            from_date=from_date,
+            to_date=to_date,
+            summary=False,
+            limit=TRIPS_PAGE_SIZE,
+            offset=offset,
+        )
+        page = await controller.request_json("GET", endpoint, vin=vehicle.vin)
+        payload = page.get("payload") or {}
+        trips.extend(payload.get("trips") or [])
+        next_offset = ((payload.get("_metadata") or {}).get("pagination") or {}).get(
+            "nextOffset"
+        )
+        if not next_offset or next_offset <= offset:
+            return trips
+        offset = next_offset
+        await asyncio.sleep(PAUSE_BETWEEN_PAGES_S)
+
+
+async def fetch_all(username: str, password: str, trips_since: date | None) -> list[dict]:
+    """One dict per car: vin, info, endpoints (by pytoyoda name), trips."""
+    from pytoyoda import MyT
+
+    client = MyT(username=username, password=password, use_metric=True)
+    await client.login()
+    cars = []
+    for vehicle in [v for v in await client.get_vehicles() if v]:
+        # Endpoints one after the other (pytoyoda does that on purpose).
+        await vehicle.update(skip=["trip_history"])
+        cars.append(
+            {
+                "vin": vehicle.vin,
+                "info": _dump(vehicle._vehicle_info),
+                "endpoints": {
+                    name: _dump(data) for name, data in vehicle._endpoint_data.items()
+                },
+                "trips": await _fetch_trips(vehicle, trips_since),
+            }
+        )
+    return cars
+
+
+async def _vehicle(client, vin):
+    for vehicle in await client.get_vehicles():
+        if vehicle and vehicle.vin == vin:
+            return vehicle
+    raise LookupError("Το αυτοκίνητο δεν βρέθηκε στον λογαριασμό Toyota.")
+
+
+async def climate(
+    username: str,
+    password: str,
+    vin: str,
+    command: str,
+    temperature: float | None = None,
+    duration: int | None = None,
+) -> dict:
+    """Starts or stops remote climate. Returns Toyota's return code
+    ("000000" = accepted) and the climate status read right after."""
+    from pytoyoda import MyT
+    from pytoyoda.models.endpoints.climate import V2RemoteClimateControlRequestModel
+    from pytoyoda.models.endpoints.common import UnitValueModel
+
+    if command not in ("start", "stop"):
+        raise ValueError(command)
+    client = MyT(username=username, password=password, use_metric=True)
+    await client.login()
+    vehicle = await _vehicle(client, vin)
+    if command == "start":
+        request = V2RemoteClimateControlRequestModel(
+            command="start",
+            duration=duration,
+            temperature=UnitValueModel(unit="C", value=temperature),
+            save_settings=False,
+        )
+    else:
+        request = V2RemoteClimateControlRequestModel(command="stop")
+    response = await vehicle.set_climate(request)
+    payload = response.payload
+    await asyncio.sleep(2)
+    status = await vehicle._api.get_climate_status(vin)
+    return {
+        "return_code": payload.return_code if payload else None,
+        "status": _dump(status.payload) or {},
+    }
+
+
+async def climate_status(username: str, password: str, vin: str) -> dict:
+    from pytoyoda import MyT
+
+    client = MyT(username=username, password=password, use_metric=True)
+    await client.login()
+    vehicle = await _vehicle(client, vin)
+    status = await vehicle._api.get_climate_status(vin)
+    return _dump(status.payload) or {}

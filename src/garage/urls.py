@@ -1,0 +1,39 @@
+from django.urls import path
+
+from . import views, views_climate, views_reminders, views_stats
+
+urlpatterns = [
+    path("", views.overview, name="home"),
+    path("sync/", views.sync_now, name="sync"),
+    # Service records
+    path("services/", views.services, name="services"),
+    path("services/<int:pk>/", views.services, name="service-edit"),
+    path("services/<int:pk>/delete/", views.service_delete, name="service-delete"),
+    # Reminders, rules, recipients
+    path("reminders/", views_reminders.reminders, name="reminders"),
+    path("reminders/rules/new/", views_reminders.rule_edit, name="rule-new"),
+    path("reminders/rules/<int:pk>/", views_reminders.rule_edit, name="rule-edit"),
+    path("reminders/rules/<int:pk>/delete/", views_reminders.rule_delete, name="rule-delete"),
+    path("reminders/recipients/", views_reminders.recipient_add, name="recipient-add"),
+    path(
+        "reminders/recipients/<int:pk>/toggle/",
+        views_reminders.recipient_toggle,
+        name="recipient-toggle",
+    ),
+    path(
+        "reminders/recipients/<int:pk>/delete/",
+        views_reminders.recipient_delete,
+        name="recipient-delete",
+    ),
+    path("reminders/test-email/", views_reminders.test_email, name="test-email"),
+    # Statistics
+    path("stats/", views_stats.stats_index, name="stats"),
+    path("stats/<int:year>/", views_stats.stats_year, name="stats-year"),
+    path("stats/<int:year>/<int:month>/", views_stats.stats_month, name="stats-month"),
+    # Remote climate
+    path("climate/", views_climate.climate, name="climate"),
+    path("climate/refresh/", views_climate.climate_refresh, name="climate-refresh"),
+    path(
+        "climate/<str:command>/", views_climate.climate_command, name="climate-command"
+    ),
+]

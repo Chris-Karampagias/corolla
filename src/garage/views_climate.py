@@ -1,0 +1,133 @@
+"""Remote climate. Every command is a real action on the car, so the page asks
+for confirmation and the server refuses a POST without `confirm=yes`."""
+
+import asyncio
+
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+from django.views.decorators.http import require_POST
+
+from config.settings import setting
+
+from .forms import ClimateForm
+from .models import Vehicle
+
+STATES = {
+    "stopped": "Κλειστός",
+    "starting": "Ξεκινάει",
+    "running": "Λειτουργεί",
+    "stopping": "Σταματάει",
+}
+
+
+def _initial(vehicle):
+    settings = (vehicle.climate_settings or {}) if vehicle else {}
+    temperature = (settings.get("temperature") or {}).get("value") or 22.0
+    duration = settings.get("duration") or 10
+    return {
+        "temperature": f"{min(max(float(temperature), 18.0), 29.0):.1f}",
+        "duration": duration if duration in (10, 20, 30) else 10,
+    }
+
+
+def _status_context(vehicle, message=None, tone=None):
+    status = (vehicle.climate_status or {}) if vehicle else {}
+    target = (status.get("target_temperature") or {}).get("value")
+    return {
+        "vehicle": vehicle,
+        "state": STATES.get(status.get("status"), status.get("status") or "Άγνωστη"),
+        "running": status.get("status") in ("starting", "running"),
+        "target": target,
+        "message": message,
+        "tone": tone,
+    }
+
+
+@login_required
+def climate(request):
+    vehicle = Vehicle.objects.first()
+    return render(
+        request,
+        "garage/climate.html",
+        {"form": ClimateForm(initial=_initial(vehicle)), **_status_context(vehicle)},
+    )
+
+
+def _run(coro):
+    return asyncio.run(coro)
+
+
+def _credentials():
+    return setting("TOYOTA_USERNAME"), setting("TOYOTA_PASSWORD")
+
+
+@login_required
+@require_POST
+def climate_command(request, command):
+    vehicle = Vehicle.objects.first()
+    if not vehicle or request.POST.get("confirm") != "yes" or command not in ("start", "stop"):
+        return render(
+            request,
+            "garage/_climate_status.html",
+            _status_context(vehicle, "Η εντολή δεν στάλθηκε.", "bad"),
+        )
+    form = ClimateForm(request.POST)
+    if command == "start" and not form.is_valid():
+        return render(
+            request,
+            "garage/_climate_status.html",
+            _status_context(vehicle, "Μη έγκυρη θερμοκρασία ή διάρκεια.", "bad"),
+        )
+    from .toyota.client import climate as send
+
+    try:
+        result = _run(
+            send(
+                *_credentials(),
+                vehicle.vin,
+                command,
+                form.cleaned_data["temperature"] if command == "start" else None,
+                form.cleaned_data["duration"] if command == "start" else None,
+            )
+        )
+    except Exception as error:  # noqa: BLE001 - shown to the user
+        return render(
+            request,
+            "garage/_climate_status.html",
+            _status_context(vehicle, f"Σφάλμα: {type(error).__name__}: {error}", "bad"),
+        )
+    if result.get("status"):
+        vehicle.climate_status = result["status"]
+        vehicle.save(update_fields=["climate_status"])
+    accepted = result.get("return_code") == "000000"
+    what = "Έναρξη" if command == "start" else "Διακοπή"
+    message = (
+        f"{what}: η Toyota δέχτηκε την εντολή. Η κατάσταση ενημερώνεται σε λίγα δευτερόλεπτα."
+        if accepted
+        else f"{what}: η Toyota απέρριψε την εντολή (κωδικός {result.get('return_code')}). "
+        "Συνήθως φταίει ξεκλείδωτο αυτοκίνητο, ανοιχτή πόρτα, κλειδί μέσα ή ήδη σε λειτουργία."
+    )
+    return render(
+        request,
+        "garage/_climate_status.html",
+        _status_context(vehicle, message, "good" if accepted else "bad"),
+    )
+
+
+@login_required
+@require_POST
+def climate_refresh(request):
+    from .toyota.client import climate_status
+
+    vehicle = Vehicle.objects.first()
+    if not vehicle:
+        return render(request, "garage/_climate_status.html", _status_context(None))
+    try:
+        vehicle.climate_status = _run(climate_status(*_credentials(), vehicle.vin))
+        vehicle.save(update_fields=["climate_status"])
+        message, tone = None, None
+    except Exception as error:  # noqa: BLE001
+        message, tone = f"Σφάλμα: {type(error).__name__}: {error}", "bad"
+    return render(
+        request, "garage/_climate_status.html", _status_context(vehicle, message, tone)
+    )

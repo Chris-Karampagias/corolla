@@ -1,0 +1,10 @@
+.env
+.env.production
+.git
+.venv
+.local
+node_modules
+staticfiles
+src/static/css
+src/static/vendor
+**/__pycache__

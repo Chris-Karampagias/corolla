@@ -1,0 +1,25 @@
+{# One maintenance rule's status. Expects `due` (reminders.Due). #}
+<div class="card" data-size="sm">
+  <header class="flex items-start justify-between gap-2">
+    <p class="text-sm text-muted-foreground">{{ due.rule.name }}</p>
+    {% if due.state == "overdue" %}
+      <span class="badge" data-variant="destructive">Έχει περάσει</span>
+    {% elif due.state == "soon" %}
+      <span class="badge">Πλησιάζει</span>
+    {% else %}
+      <span class="badge" data-variant="secondary">Εντάξει</span>
+    {% endif %}
+  </header>
+  <section>
+    {% if due.remaining_km is not None %}
+      <p class="text-3xl font-semibold tabular-nums">{{ due.remaining_km|floatformat:"0g" }}<span class="ml-1 text-base font-normal text-muted-foreground">km ακόμα</span></p>
+    {% elif due.remaining_days is not None %}
+      <p class="text-3xl font-semibold tabular-nums">{{ due.remaining_days }}<span class="ml-1 text-base font-normal text-muted-foreground">ημέρες ακόμα</span></p>
+    {% endif %}
+    <p class="mt-1 text-xs text-muted-foreground">
+      {% if due.due_km is not None %}Στα {{ due.due_km|floatformat:"0g" }} km{% endif %}{% if due.due_km is not None and due.due_date %} ή {% endif %}{% if due.due_date %}έως {{ due.due_date|date:"j/n/Y" }}{% endif %}
+      ·
+      {% if due.last %}τελευταία {{ due.last.date|date:"j/n/Y" }} στα {{ due.since_km|floatformat:"0g" }} km{% else %}από την πρώτη χρήση{% endif %}
+    </p>
+  </section>
+</div>

@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "basecoat-css";
+
+@source "../../src/templates";
+@source "../../src/core";

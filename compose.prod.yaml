@@ -1,0 +1,48 @@
+# The server (droplet). Secrets in .env next to this file, never in git.
+#   docker compose -f compose.prod.yaml up -d --build
+#   docker compose -f compose.prod.yaml exec web python manage.py <command>
+name: corolla
+
+x-app: &app
+  image: corolla:latest
+  env_file: .env
+  restart: unless-stopped
+  mem_limit: 300m
+  logging:
+    driver: json-file
+    options: { max-size: 5m, max-file: "3" }
+
+services:
+  web:
+    <<: *app
+    build:
+      context: .
+      target: prod
+    # Migrations on every start; nothing to do when the schema is current.
+    command: sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi --workers 1 --threads 2 --timeout 120 --bind 0.0.0.0:8000 --access-logfile -"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # HTTPS for corolla.makematter.io (needs ports 80 and 443 open in ufw).
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    mem_limit: 64m
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+
+  # Toyota sync and reminder emails at 00, 06, 12 and 18 UTC.
+  sync:
+    <<: *app
+    command: sh /app/deploy/scheduler.sh
+    depends_on: [web]
+
+volumes:
+  caddy_data:
+  caddy_config:

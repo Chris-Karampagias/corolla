@@ -1,0 +1,279 @@
+"""The car, what Toyota reports about it, and what we record ourselves.
+
+D1 notes: no transactions, at most 100 parameters per query (django-cf sets
+that, so bulk_create batches itself), and no date lookups such as __month or
+Trunc. That is why Trip keeps its own year and month (Europe/Athens).
+"""
+
+from django.db import models
+
+
+class Vehicle(models.Model):
+    vin = models.CharField("VIN", max_length=32, unique=True)
+    name = models.CharField("Όνομα", max_length=100, blank=True)
+    model_name = models.CharField("Μοντέλο", max_length=100, blank=True)
+    model_year = models.CharField("Έτος μοντέλου", max_length=10, blank=True)
+    first_use = models.DateField("Πρώτη χρήση", null=True, blank=True)
+
+    # Latest values, copied from the newest snapshot for quick display.
+    odometer_km = models.FloatField("Χιλιόμετρα", null=True, blank=True)
+    fuel_level = models.IntegerField("Καύσιμο %", null=True, blank=True)
+    range_km = models.FloatField("Αυτονομία km", null=True, blank=True)
+    last_synced_at = models.DateTimeField("Τελευταίος συγχρονισμός", null=True, blank=True)
+
+    # As Toyota returned them on the last sync. Nullable without a default on
+    # purpose: D1 cannot rebuild a table other tables point to, and that is
+    # what Django does to add a NOT NULL column with a default.
+    climate_settings = models.JSONField("Ρυθμίσεις κλιματισμού", null=True, blank=True)
+    climate_status = models.JSONField("Κατάσταση κλιματισμού", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Αυτοκίνητο"
+        verbose_name_plural = "Αυτοκίνητα"
+
+    def __str__(self):
+        return self.name or self.model_name or self.vin
+
+
+class TelemetrySnapshot(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="telemetry")
+    recorded_at = models.DateTimeField("Χρόνος μέτρησης")
+    odometer_km = models.FloatField("Χιλιόμετρα", null=True)
+    fuel_level = models.IntegerField("Καύσιμο %", null=True)
+    range_km = models.FloatField("Αυτονομία km", null=True)
+
+    class Meta:
+        verbose_name = "Μέτρηση τηλεμετρίας"
+        verbose_name_plural = "Τηλεμετρία"
+        ordering = ["-recorded_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["vehicle", "recorded_at"], name="uniq_telemetry_time"),
+        ]
+
+
+class StatusSnapshot(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="statuses")
+    recorded_at = models.DateTimeField("Χρόνος")
+    overall_status = models.CharField("Κατάσταση", max_length=40, blank=True)
+    warning_count = models.IntegerField("Προειδοποιήσεις", default=0)
+    all_locked = models.BooleanField("Όλα κλειδωμένα", null=True)
+    anything_open = models.BooleanField("Κάτι ανοιχτό", null=True)
+    warnings = models.JSONField("Λυχνίες", default=list, blank=True)
+    doors = models.JSONField("Πόρτες", default=dict, blank=True)
+    windows = models.JSONField("Παράθυρα", default=dict, blank=True)
+
+    class Meta:
+        verbose_name = "Κατάσταση"
+        verbose_name_plural = "Καταστάσεις"
+        ordering = ["-recorded_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["vehicle", "recorded_at"], name="uniq_status_time"),
+        ]
+
+
+class ParkingLocation(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="locations")
+    recorded_at = models.DateTimeField("Χρόνος")
+    latitude = models.FloatField("Πλάτος")
+    longitude = models.FloatField("Μήκος")
+
+    class Meta:
+        verbose_name = "Θέση στάθμευσης"
+        verbose_name_plural = "Θέσεις στάθμευσης"
+        ordering = ["-recorded_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["vehicle", "recorded_at"], name="uniq_location_time"),
+        ]
+
+
+class Trip(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="trips")
+    toyota_id = models.CharField("Toyota id", max_length=64, unique=True)
+    start_at = models.DateTimeField("Αναχώρηση")
+    end_at = models.DateTimeField("Άφιξη")
+    year = models.PositiveSmallIntegerField("Έτος")
+    month = models.PositiveSmallIntegerField("Μήνας")
+
+    distance_km = models.FloatField("Απόσταση km")
+    duration_s = models.PositiveIntegerField("Διάρκεια (s)")
+    average_speed_kmh = models.FloatField("Μέση ταχύτητα", null=True)
+    fuel_l = models.FloatField("Καύσιμο (l)", null=True)
+    ev_distance_km = models.FloatField("Ηλεκτρικά km", null=True)
+    ev_duration_s = models.PositiveIntegerField("Ηλεκτρικός χρόνος (s)", null=True)
+
+    score = models.PositiveSmallIntegerField("Βαθμολογία", null=True)
+    score_acceleration = models.PositiveSmallIntegerField("Επιτάχυνση", null=True)
+    score_braking = models.PositiveSmallIntegerField("Φρενάρισμα", null=True)
+    score_constant_speed = models.PositiveSmallIntegerField("Σταθερή ταχύτητα", null=True)
+
+    start_lat = models.FloatField(null=True)
+    start_lon = models.FloatField(null=True)
+    end_lat = models.FloatField(null=True)
+    end_lon = models.FloatField(null=True)
+
+    raw = models.JSONField("Δεδομένα Toyota", default=dict)
+
+    class Meta:
+        verbose_name = "Διαδρομή"
+        verbose_name_plural = "Διαδρομές"
+        ordering = ["-start_at"]
+        indexes = [models.Index(fields=["vehicle", "year", "month"], name="trip_month_idx")]
+
+    @property
+    def consumption_l_100km(self):
+        if self.fuel_l is None or not self.distance_km:
+            return None
+        return self.fuel_l / self.distance_km * 100
+
+    @property
+    def ev_share(self):
+        if self.ev_distance_km is None or not self.distance_km:
+            return None
+        return self.ev_distance_km / self.distance_km
+
+
+class ServiceRecord(models.Model):
+    class Kind(models.TextChoices):
+        SERVICE = "service", "Service"
+        OIL_CHANGE = "oil_change", "Αλλαγή λαδιών"
+        CHECK = "check", "Έλεγχος"
+        TIRES = "tires", "Ελαστικά"
+        DELIVERY = "delivery", "Παράδοση"
+        OTHER = "other", "Άλλο"
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Καταχώρηση"
+        TOYOTA = "toyota", "Toyota"
+
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="services")
+    date = models.DateField("Ημερομηνία")
+    odometer_km = models.PositiveIntegerField("Χιλιόμετρα", null=True, blank=True)
+    kind = models.CharField("Είδος", max_length=20, choices=Kind.choices, default=Kind.SERVICE)
+    title = models.CharField("Τίτλος", max_length=200, blank=True)
+    includes_oil_change = models.BooleanField("Περιλαμβάνει αλλαγή λαδιών", default=False)
+    cost = models.DecimalField("Κόστος €", max_digits=8, decimal_places=2, null=True, blank=True)
+    provider = models.CharField("Συνεργείο", max_length=200, blank=True)
+    notes = models.TextField("Σημειώσεις", blank=True)
+
+    source = models.CharField("Πηγή", max_length=10, choices=Source.choices, default=Source.MANUAL)
+    toyota_id = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    toyota_category = models.CharField("Κατηγορία Toyota", max_length=20, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Service / εργασία"
+        verbose_name_plural = "Service και εργασίες"
+        ordering = ["-date", "-odometer_km"]
+
+    def __str__(self):
+        return f"{self.date} · {self.get_kind_display()}"
+
+    @property
+    def counts_as_oil_change(self):
+        return self.kind == self.Kind.OIL_CHANGE or self.includes_oil_change
+
+
+class ToyotaNotification(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="notifications")
+    toyota_id = models.CharField(max_length=64, unique=True)
+    date = models.DateTimeField("Ημερομηνία")
+    category = models.CharField("Κατηγορία", max_length=60, blank=True)
+    type = models.CharField("Τύπος", max_length=30, blank=True)
+    message = models.TextField("Μήνυμα")
+    is_read = models.BooleanField("Διαβασμένη", default=False)
+
+    class Meta:
+        verbose_name = "Ειδοποίηση Toyota"
+        verbose_name_plural = "Ειδοποιήσεις Toyota"
+        ordering = ["-date"]
+
+
+class SyncRun(models.Model):
+    class Trigger(models.TextChoices):
+        CRON = "cron", "Αυτόματος"
+        MANUAL = "manual", "Χειροκίνητος"
+        IMPORT = "import", "Εισαγωγή"
+
+    started_at = models.DateTimeField("Έναρξη", auto_now_add=True)
+    finished_at = models.DateTimeField("Λήξη", null=True, blank=True)
+    trigger = models.CharField("Αφορμή", max_length=10, choices=Trigger.choices)
+    ok = models.BooleanField("Επιτυχία", null=True)
+    error = models.TextField("Σφάλμα", blank=True)
+    stats = models.JSONField("Αποτελέσματα", default=dict, blank=True)
+
+    class Meta:
+        verbose_name = "Συγχρονισμός"
+        verbose_name_plural = "Συγχρονισμοί"
+        ordering = ["-started_at"]
+
+
+class MaintenanceRule(models.Model):
+    """Something due every N km and/or every N months, counted from the
+    latest record of `counts_from`. Whichever limit comes first wins."""
+
+    class CountsFrom(models.TextChoices):
+        OIL_CHANGE = "oil_change", "Την τελευταία αλλαγή λαδιών"
+        SERVICE = "service", "Το τελευταίο service"
+
+    name = models.CharField("Όνομα", max_length=100)
+    active = models.BooleanField("Ενεργός", default=True)
+    counts_from = models.CharField(
+        "Μετράει από", max_length=20, choices=CountsFrom.choices, default=CountsFrom.SERVICE
+    )
+    interval_km = models.PositiveIntegerField("Κάθε (km)", null=True, blank=True)
+    interval_months = models.PositiveSmallIntegerField("Κάθε (μήνες)", null=True, blank=True)
+    warn_km = models.PositiveIntegerField("Ειδοποίηση πριν (km)", default=1000)
+    warn_days = models.PositiveSmallIntegerField("Ειδοποίηση πριν (ημέρες)", default=30)
+    notes = models.TextField("Σημειώσεις", blank=True)
+
+    class Meta:
+        verbose_name = "Κανόνας συντήρησης"
+        verbose_name_plural = "Κανόνες συντήρησης"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class NotificationRecipient(models.Model):
+    email = models.EmailField("Email", unique=True)
+    name = models.CharField("Όνομα", max_length=100, blank=True)
+    active = models.BooleanField("Ενεργός", default=True)
+
+    class Meta:
+        verbose_name = "Παραλήπτης ειδοποιήσεων"
+        verbose_name_plural = "Παραλήπτες ειδοποιήσεων"
+        ordering = ["email"]
+
+    def __str__(self):
+        return f"{self.name} <{self.email}>" if self.name else self.email
+
+
+class ReminderNotice(models.Model):
+    """One email about one rule at one level, so it is sent once: again only
+    after a new service (new baseline) or when it becomes overdue."""
+
+    class Level(models.TextChoices):
+        SOON = "soon", "Πλησιάζει"
+        OVERDUE = "overdue", "Έχει περάσει"
+
+    rule = models.ForeignKey(MaintenanceRule, on_delete=models.CASCADE, related_name="notices")
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="notices")
+    baseline = models.CharField("Βάση", max_length=40)
+    level = models.CharField("Επίπεδο", max_length=10, choices=Level.choices)
+    sent_at = models.DateTimeField("Στάλθηκε", auto_now_add=True)
+    recipients = models.JSONField("Παραλήπτες", default=list)
+    ok = models.BooleanField("Επιτυχία", default=True)
+    error = models.TextField("Σφάλμα", blank=True)
+
+    class Meta:
+        verbose_name = "Ειδοποίηση που στάλθηκε"
+        verbose_name_plural = "Ειδοποιήσεις που στάλθηκαν"
+        ordering = ["-sent_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["rule", "vehicle", "baseline", "level"], name="uniq_notice"
+            ),
+        ]

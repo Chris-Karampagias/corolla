@@ -1,0 +1,15 @@
+[project]
+name = "corolla"
+version = "0.1.0"
+description = "Χιλιόμετρα, service και ειδοποιήσεις για το Toyota Corolla Hybrid"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.1,<6.2",
+    "django-cotton>=2.10,<3",
+    "dj-database-url>=3,<4",
+    "gunicorn>=23",
+    "psycopg[binary]>=3.2,<4",
+    "pytoyoda==7.0.4",
+    "tzdata",
+    "whitenoise>=6.9,<7",
+]

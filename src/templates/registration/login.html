@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Σύνδεση · Corolla{% endblock %}
+
+{% block body %}
+<div class="flex min-h-screen items-center justify-center p-4">
+  <div class="card w-full max-w-sm">
+    <header>
+      <h2>Σύνδεση</h2>
+      <p>Χιλιόμετρα, service και ειδοποιήσεις για το Corolla.</p>
+    </header>
+    <section>
+      <form method="post" class="grid gap-4">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% if form.errors %}
+        <div class="alert" data-variant="destructive" role="alert">
+          <h2>Λάθος όνομα χρήστη ή κωδικός.</h2>
+        </div>
+        {% endif %}
+        <div class="grid gap-2">
+          <label class="label" for="id_username">Όνομα χρήστη</label>
+          <input class="input" type="text" name="username" id="id_username" autocomplete="username" autofocus required
+                 value="{{ form.username.value|default:'' }}">
+        </div>
+        <div class="grid gap-2">
+          <label class="label" for="id_password">Κωδικός</label>
+          <input class="input" type="password" name="password" id="id_password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn w-full">Σύνδεση</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

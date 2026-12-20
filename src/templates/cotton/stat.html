@@ -1,0 +1,10 @@
+<c-vars label value unit hint />
+<div class="card" data-size="sm">
+  <header>
+    <p class="text-sm text-muted-foreground">{{ label }}</p>
+  </header>
+  <section>
+    <p class="text-3xl font-semibold tabular-nums">{{ value }}{% if unit %}<span class="ml-1 text-base font-normal text-muted-foreground">{{ unit }}</span>{% endif %}</p>
+    {% if hint %}<p class="mt-1 text-xs text-muted-foreground">{{ hint }}</p>{% endif %}
+  </section>
+</div>

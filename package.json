@@ -1,0 +1,18 @@
+{
+  "name": "corolla",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "css": "tailwindcss -i assets/css/app.css -o src/static/css/app.css --minify",
+    "css:watch": "tailwindcss -i assets/css/app.css -o src/static/css/app.css --watch",
+    "build": "npm run vendor && npm run css"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "alpinejs": "3.17.6",
+    "basecoat-css": "1.4.8",
+    "htmx.org": "2.0.11",
+    "tailwindcss": "4.3.5"
+  }
+}

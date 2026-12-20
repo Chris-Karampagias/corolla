@@ -1,0 +1,74 @@
+{% extends "app.html" %}
+
+{% block title %}Service · Corolla{% endblock %}
+{% block heading %}Service και εργασίες{% endblock %}
+
+{% block content %}
+{% if not vehicle %}
+<div class="card"><header><h2>Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.</h2></header></div>
+{% else %}
+<div class="grid gap-6 lg:grid-cols-5">
+  <form method="post" class="card lg:col-span-2 self-start" action="{% if editing %}{% url 'service-edit' editing.pk %}{% else %}{% url 'services' %}{% endif %}">
+    {% csrf_token %}
+    <header>
+      <h2>{% if editing %}Επεξεργασία{% else %}Νέα καταχώρηση{% endif %}</h2>
+      <p>Μια αλλαγή λαδιών ή ένα service εδώ ξεκινάει ξανά τη μέτρηση της υπενθύμισης.</p>
+    </header>
+    <section class="grid gap-4">
+      {% for error in form.non_field_errors %}<div class="alert" data-variant="destructive"><h2>{{ error }}</h2></div>{% endfor %}
+      <div class="grid gap-4 sm:grid-cols-2">
+        <c-field :field="form.date" />
+        <c-field :field="form.odometer_km" />
+      </div>
+      <c-field :field="form.kind" />
+      <c-field :field="form.includes_oil_change" />
+      <c-field :field="form.title" />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <c-field :field="form.provider" />
+        <c-field :field="form.cost" />
+      </div>
+      <c-field :field="form.notes" />
+    </section>
+    <footer class="flex gap-2">
+      <button type="submit" class="btn">Αποθήκευση</button>
+      {% if editing %}<a href="{% url 'services' %}" class="btn" data-variant="outline">Άκυρο</a>{% endif %}
+    </footer>
+  </form>
+
+  <div class="card lg:col-span-3 self-start">
+    <header><h2>Ιστορικό</h2></header>
+    <section class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr><th>Ημερομηνία</th><th>Είδος</th><th class="text-right">Χιλιόμετρα</th><th>Πηγή</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for record in records %}
+          <tr>
+            <td>{{ record.date|date:"j/n/Y" }}</td>
+            <td>
+              {{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %} · λάδια{% endif %}
+              {% if record.title or record.provider %}<div class="text-xs text-muted-foreground">{{ record.title }}{% if record.title and record.provider %} · {% endif %}{{ record.provider }}</div>{% endif %}
+            </td>
+            <td class="text-right tabular-nums">{{ record.odometer_km|floatformat:"0g"|default:"—" }}</td>
+            <td>{{ record.get_source_display }}{% if record.toyota_category %} <span class="text-xs text-muted-foreground">{{ record.toyota_category }}</span>{% endif %}</td>
+            <td class="text-right whitespace-nowrap">
+              <a href="{% url 'service-edit' record.pk %}" class="btn" data-variant="ghost" data-size="sm">Αλλαγή</a>
+              {% if record.source == "manual" %}
+              <form method="post" action="{% url 'service-delete' record.pk %}" class="inline" onsubmit="return confirm('Διαγραφή αυτής της καταχώρησης;')">
+                {% csrf_token %}
+                <button type="submit" class="btn" data-variant="ghost" data-size="sm">Διαγραφή</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-muted-foreground">Καμία καταχώρηση.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+<div id="recipients" class="card self-start">
+  <header>
+    <h2>Παραλήπτες</h2>
+    <p>Σε αυτά τα email πηγαίνουν οι υπενθυμίσεις.</p>
+  </header>
+  <section class="grid gap-4">
+    <ul class="grid gap-2">
+      {% for recipient in recipients %}
+      <li class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="truncate {% if not recipient.active %}text-muted-foreground line-through{% endif %}">{{ recipient.email }}</p>
+          {% if recipient.name %}<p class="text-xs text-muted-foreground">{{ recipient.name }}</p>{% endif %}
+        </div>
+        <div class="flex shrink-0 gap-1">
+          <button type="button" class="btn" data-variant="ghost" data-size="sm"
+                  hx-post="{% url 'recipient-toggle' recipient.pk %}" hx-target="#recipients" hx-swap="outerHTML">
+            {% if recipient.active %}Παύση{% else %}Ενεργοποίηση{% endif %}
+          </button>
+          <button type="button" class="btn" data-variant="ghost" data-size="sm"
+                  hx-post="{% url 'recipient-delete' recipient.pk %}" hx-target="#recipients" hx-swap="outerHTML"
+                  hx-confirm="Αφαίρεση του {{ recipient.email }};">
+            Αφαίρεση
+          </button>
+        </div>
+      </li>
+      {% empty %}
+      <li class="text-sm text-muted-foreground">Κανένας παραλήπτης ακόμα: δεν θα σταλεί κανένα email.</li>
+      {% endfor %}
+    </ul>
+
+    <form class="grid gap-2 sm:grid-cols-[1fr_1fr_auto]" hx-post="{% url 'recipient-add' %}" hx-target="#recipients" hx-swap="outerHTML">
+      {{ recipient_form.email }}
+      {{ recipient_form.name }}
+      <button type="submit" class="btn">Προσθήκη</button>
+      {% for field in recipient_form %}{% for error in field.errors %}<p class="text-sm text-destructive sm:col-span-3">{{ error }}</p>{% endfor %}{% endfor %}
+    </form>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="button" class="btn" data-variant="outline" data-size="sm"
+              hx-post="{% url 'test-email' %}" hx-target="#recipients" hx-swap="outerHTML" hx-disabled-elt="this">
+        Δοκιμαστικό email
+      </button>
+      {% if message %}<span class="text-sm text-muted-foreground" role="status">{{ message }}</span>{% endif %}
+    </div>
+  </section>
+</div>

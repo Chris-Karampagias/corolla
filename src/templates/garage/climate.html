@@ -1,0 +1,71 @@
+{% extends "app.html" %}
+
+{% block title %}Κλιματισμός · Corolla{% endblock %}
+{% block heading %}Κλιματισμός από απόσταση{% endblock %}
+
+{% block content %}
+{% if not vehicle %}
+<div class="card"><header><h2>Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.</h2></header></div>
+{% else %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <form id="climate-form" class="card self-start" onsubmit="return false">
+    <header>
+      <h2>Έναρξη</h2>
+      <p>Το αυτοκίνητο πρέπει να είναι κλειδωμένο, με κλειστές πόρτες και χωρίς κλειδί μέσα.</p>
+    </header>
+    <section class="grid gap-4 sm:grid-cols-2">
+      <c-field :field="form.temperature" />
+      <c-field :field="form.duration" />
+    </section>
+    <footer class="flex flex-wrap gap-2">
+      <button type="button" class="btn" onclick="openClimateStart()">Έναρξη κλιματισμού…</button>
+      <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-stop').showModal()">Διακοπή…</button>
+    </footer>
+  </form>
+
+  {% include "garage/_climate_status.html" %}
+</div>
+
+<dialog id="confirm-start" class="dialog" aria-labelledby="confirm-start-title">
+  <div>
+    <header>
+      <h2 id="confirm-start-title">Να ξεκινήσει ο κλιματισμός;</h2>
+      <p>Θα σταλεί εντολή στο αυτοκίνητο να ανάψει τον κλιματισμό στους <strong id="confirm-start-temp"></strong> για <strong id="confirm-start-duration"></strong>.</p>
+    </header>
+    <footer>
+      <button type="button" class="btn" data-variant="outline" onclick="this.closest('dialog').close()">Άκυρο</button>
+      <button type="button" class="btn"
+              hx-post="{% url 'climate-command' 'start' %}" hx-include="#climate-form" hx-vals='{"confirm": "yes"}'
+              hx-target="#climate-status" hx-swap="outerHTML" hx-disabled-elt="this"
+              hx-on::before-request="this.closest('dialog').close()">Ναι, ξεκίνα</button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="confirm-stop" class="dialog" aria-labelledby="confirm-stop-title">
+  <div>
+    <header>
+      <h2 id="confirm-stop-title">Να σταματήσει ο κλιματισμός;</h2>
+      <p>Θα σταλεί εντολή διακοπής στο αυτοκίνητο.</p>
+    </header>
+    <footer>
+      <button type="button" class="btn" data-variant="outline" onclick="this.closest('dialog').close()">Άκυρο</button>
+      <button type="button" class="btn"
+              hx-post="{% url 'climate-command' 'stop' %}" hx-vals='{"confirm": "yes"}'
+              hx-target="#climate-status" hx-swap="outerHTML" hx-disabled-elt="this"
+              hx-on::before-request="this.closest('dialog').close()">Ναι, σταμάτα</button>
+    </footer>
+  </div>
+</dialog>
+
+<script>
+  function openClimateStart() {
+    const form = document.getElementById("climate-form");
+    const pick = (name) => form.elements[name].selectedOptions[0].textContent;
+    document.getElementById("confirm-start-temp").textContent = pick("temperature");
+    document.getElementById("confirm-start-duration").textContent = pick("duration");
+    document.getElementById("confirm-start").showModal();
+  }
+</script>
+{% endif %}
+{% endblock %}

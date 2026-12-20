@@ -1,0 +1,123 @@
+{% extends "app.html" %}
+
+{% block title %}Επισκόπηση · Corolla{% endblock %}
+{% block heading %}Επισκόπηση{% endblock %}
+
+{% block content %}
+{% include "garage/_sync_panel.html" %}
+
+{% if not vehicle %}
+<div class="card">
+  <header>
+    <h2>Δεν υπάρχουν ακόμα δεδομένα</h2>
+    <p>Πάτα «Συγχρονισμός τώρα» για να φέρεις το αυτοκίνητο από την Toyota. Μετά ενημερώνεται μόνο του κάθε 6 ώρες.</p>
+  </header>
+</div>
+{% else %}
+
+<div class="grid gap-4 sm:grid-cols-3">
+  <c-stat label="Χιλιόμετρα" value="{{ vehicle.odometer_km|floatformat:'0g'|default:'—' }}" unit="km" />
+  <c-stat label="Καύσιμο" value="{{ vehicle.fuel_level|default_if_none:'—' }}" unit="%" />
+  <c-stat label="Αυτονομία" value="{{ vehicle.range_km|floatformat:'0g'|default:'—' }}" unit="km" />
+</div>
+
+<div class="grid gap-4 sm:grid-cols-2">
+  {% for due in dues %}
+    {% include "garage/_due_card.html" %}
+  {% endfor %}
+</div>
+
+<div class="grid gap-4 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <header>
+      <h2><a class="hover:underline" href="{% url 'stats-month' month.date.year month.date.month %}">{{ month.date|date:"F Y" }}</a></h2>
+      <p>{{ month.trips }} διαδρομές μέχρι σήμερα</p>
+    </header>
+    <section>
+      <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div><dt class="text-sm text-muted-foreground">Απόσταση</dt><dd class="text-xl font-semibold tabular-nums">{{ month.km|floatformat:"0g"|default:"0" }} km</dd></div>
+        <div><dt class="text-sm text-muted-foreground">Κατανάλωση</dt><dd class="text-xl font-semibold tabular-nums">{{ month.consumption|floatformat:1|default:"—" }} l/100</dd></div>
+        <div><dt class="text-sm text-muted-foreground">Ηλεκτρικά</dt><dd class="text-xl font-semibold tabular-nums">{{ month.ev_share|floatformat:0|default:"—" }}%</dd></div>
+        <div><dt class="text-sm text-muted-foreground">Βαθμολογία</dt><dd class="text-xl font-semibold tabular-nums">{{ month.score|floatformat:0|default:"—" }}</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="card">
+    <header>
+      <h2>Κατάσταση</h2>
+      {% if status %}<p>{{ status.recorded_at|date:"j M, H:i" }}</p>{% endif %}
+    </header>
+    <section class="space-y-2 text-sm">
+      {% if status %}
+        <p>{% if status.all_locked %}<span class="badge">Κλειδωμένο</span>{% elif status.all_locked is False %}<span class="badge" data-variant="destructive">Ξεκλείδωτο</span>{% endif %}
+           {% if status.anything_open %}<span class="badge" data-variant="destructive">Κάτι είναι ανοιχτό</span>{% else %}<span class="badge" data-variant="secondary">Όλα κλειστά</span>{% endif %}</p>
+        <p class="text-muted-foreground">{% if status.warnings %}{{ status.warnings|length }} προειδοποιητικές λυχνίες{% else %}Καμία προειδοποιητική λυχνία{% endif %}</p>
+      {% else %}
+        <p class="text-muted-foreground">Δεν υπάρχει ακόμα.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<div class="card">
+  <header>
+    <h2>Πρόσφατες διαδρομές</h2>
+  </header>
+  <section class="overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Αναχώρηση</th>
+          <th class="text-right">Απόσταση</th>
+          <th class="text-right">Διάρκεια</th>
+          <th class="text-right">Κατανάλωση</th>
+          <th class="text-right">Ηλεκτρικά</th>
+          <th class="text-right">Βαθμός</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for trip in trips %}
+        <tr>
+          <td>{{ trip.start_at|date:"D j M, H:i" }}</td>
+          <td class="text-right tabular-nums">{{ trip.distance_km|floatformat:1 }} km</td>
+          <td class="text-right tabular-nums">{% widthratio trip.duration_s 60 1 %}′</td>
+          <td class="text-right tabular-nums">{{ trip.consumption_l_100km|floatformat:1|default:"—" }}</td>
+          <td class="text-right tabular-nums">{% if trip.ev_share is not None %}{% widthratio trip.ev_share 1 100 %}%{% else %}—{% endif %}</td>
+          <td class="text-right tabular-nums">{{ trip.score|default_if_none:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-muted-foreground">Καμία διαδρομή ακόμα.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<div class="card">
+  <header>
+    <h2>Service και εργασίες</h2>
+    <p><a class="hover:underline" href="{% url 'services' %}">Όλα και νέα καταχώρηση →</a></p>
+  </header>
+  <section class="overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr><th>Ημερομηνία</th><th>Είδος</th><th class="text-right">Χιλιόμετρα</th><th>Πηγή</th></tr>
+      </thead>
+      <tbody>
+        {% for service in services %}
+        <tr>
+          <td>{{ service.date|date:"j/n/Y" }}</td>
+          <td>{{ service.get_kind_display }}{% if service.includes_oil_change and service.kind != "oil_change" %} · λάδια{% endif %}</td>
+          <td class="text-right tabular-nums">{{ service.odometer_km|floatformat:"0g"|default:"—" }}</td>
+          <td>{{ service.get_source_display }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted-foreground">Κανένα service ακόμα.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

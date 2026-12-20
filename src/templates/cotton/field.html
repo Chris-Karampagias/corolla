@@ -1,0 +1,11 @@
+<c-vars field />
+<div class="grid gap-2">
+  {% if field.widget_type == "checkbox" %}
+    <label class="label gap-2">{{ field }} {{ field.label }}</label>
+  {% else %}
+    <label class="label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<p class="text-sm text-muted-foreground">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="text-sm text-destructive">{{ error }}</p>{% endfor %}
+</div>

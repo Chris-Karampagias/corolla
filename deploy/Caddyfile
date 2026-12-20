@@ -1,0 +1,6 @@
+# The `caddy` container in compose.prod.yaml. Caddy gets the HTTPS
+# certificate by itself (the DNS record must not go through the Cloudflare proxy).
+corolla.makematter.io {
+	encode gzip
+	reverse_proxy web:8000
+}

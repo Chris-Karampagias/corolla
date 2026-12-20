@@ -1,0 +1,37 @@
+{% extends "app.html" %}
+
+{% block title %}Κανόνας · Corolla{% endblock %}
+{% block heading %}{% if rule %}{{ rule.name }}{% else %}Νέος κανόνας{% endif %}{% endblock %}
+
+{% block content %}
+<form method="post" class="card max-w-2xl">
+  {% csrf_token %}
+  <header>
+    <h2>{% if rule %}Αλλαγή κανόνα{% else %}Νέος κανόνας{% endif %}</h2>
+    <p>Λήγει όποιο από τα δύο όρια (χιλιόμετρα ή μήνες) έρθει πρώτο.</p>
+  </header>
+  <section class="grid gap-4">
+    {% for error in form.non_field_errors %}<div class="alert" data-variant="destructive"><h2>{{ error }}</h2></div>{% endfor %}
+    <c-field :field="form.name" />
+    <c-field :field="form.counts_from" />
+    <div class="grid gap-4 sm:grid-cols-2">
+      <c-field :field="form.interval_km" />
+      <c-field :field="form.interval_months" />
+      <c-field :field="form.warn_km" />
+      <c-field :field="form.warn_days" />
+    </div>
+    <c-field :field="form.notes" />
+    <c-field :field="form.active" />
+  </section>
+  <footer class="flex flex-wrap gap-2">
+    <button type="submit" class="btn">Αποθήκευση</button>
+    <a href="{% url 'reminders' %}" class="btn" data-variant="outline">Άκυρο</a>
+  </footer>
+</form>
+{% if rule %}
+<form method="post" action="{% url 'rule-delete' rule.pk %}" onsubmit="return confirm('Διαγραφή του κανόνα «{{ rule.name|escapejs }}»;')">
+  {% csrf_token %}
+  <button type="submit" class="btn" data-variant="destructive" data-size="sm">Διαγραφή κανόνα</button>
+</form>
+{% endif %}
+{% endblock %}

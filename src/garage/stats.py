@@ -1,0 +1,150 @@
+"""Trip statistics per month and per year.
+
+Grouping uses the stored year/month (D1 cannot extract them from dates).
+Scores are weighted by distance, which matches Toyota's own monthly figure.
+"""
+
+from collections import defaultdict
+
+from django.db.models import Count, F, Q, Sum
+from django.utils.formats import number_format
+
+from .store import LOCAL_TZ
+
+MONTHS = [
+    "Ιανουάριος", "Φεβρουάριος", "Μάρτιος", "Απρίλιος", "Μάιος", "Ιούνιος",
+    "Ιούλιος", "Αύγουστος", "Σεπτέμβριος", "Οκτώβριος", "Νοέμβριος", "Δεκέμβριος",
+]
+MONTHS_SHORT = ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μάι", "Ιούν", "Ιούλ", "Αύγ", "Σεπ", "Οκτ", "Νοέ", "Δεκ"]
+
+AGGREGATES = {
+    "trips": Count("id"),
+    "km": Sum("distance_km"),
+    "seconds": Sum("duration_s"),
+    "fuel": Sum("fuel_l"),
+    "ev_km": Sum("ev_distance_km"),
+    "scored_km": Sum("distance_km", filter=Q(score__isnull=False)),
+    "score_km": Sum(F("score") * F("distance_km")),
+    "acc_km": Sum("distance_km", filter=Q(score_acceleration__isnull=False)),
+    "acc_score_km": Sum(F("score_acceleration") * F("distance_km")),
+    "brake_km": Sum("distance_km", filter=Q(score_braking__isnull=False)),
+    "brake_score_km": Sum(F("score_braking") * F("distance_km")),
+}
+
+
+def _ratio(a, b, scale=1):
+    return a / b * scale if a is not None and b else None
+
+
+def derive(row: dict) -> dict:
+    """Adds the readable figures to one aggregate row."""
+    km = row.get("km") or 0
+    hours = (row.get("seconds") or 0) / 3600
+    return row | {
+        "km": km,
+        "hours": hours,
+        "speed": _ratio(km, hours),
+        "consumption": _ratio(row.get("fuel"), km, 100),
+        "ev_share": _ratio(row.get("ev_km"), km, 100),
+        "score": _ratio(row.get("score_km"), row.get("scored_km")),
+        "acceleration": _ratio(row.get("acc_score_km"), row.get("acc_km")),
+        "braking": _ratio(row.get("brake_score_km"), row.get("brake_km")),
+    }
+
+
+def totals(trips) -> dict:
+    return derive(trips.aggregate(**AGGREGATES))
+
+
+def by_month(trips, year: int) -> list[dict]:
+    rows = {
+        r["month"]: derive(r)
+        for r in trips.filter(year=year).values("month").annotate(**AGGREGATES).order_by("month")
+    }
+    return [
+        rows.get(m) or derive({"month": m, "trips": 0}) | {"month": m}
+        for m in range(1, 13)
+    ]
+
+
+def by_day(trips) -> list[dict]:
+    """Per local day; done in Python (a month is a few hundred trips at most)."""
+    days = defaultdict(list)
+    for trip in trips.order_by("start_at"):
+        days[trip.start_at.astimezone(LOCAL_TZ).date()].append(trip)
+    rows = []
+    for day, items in sorted(days.items()):
+        row = {
+            "trips": len(items),
+            "km": sum(t.distance_km for t in items),
+            "seconds": sum(t.duration_s for t in items),
+            "fuel": sum(t.fuel_l or 0 for t in items),
+            "ev_km": sum(t.ev_distance_km or 0 for t in items),
+            "scored_km": sum(t.distance_km for t in items if t.score is not None),
+            "score_km": sum(t.score * t.distance_km for t in items if t.score is not None),
+        }
+        rows.append(derive(row) | {"day": day})
+    return rows
+
+
+# Figures shown with a comparison: key, label, unit, decimals, lower is better.
+COMPARED = [
+    ("km", "Απόσταση", "km", 0, False),
+    ("trips", "Διαδρομές", "", 0, False),
+    ("hours", "Οδήγηση", "ώρες", 1, False),
+    ("consumption", "Κατανάλωση", "l/100", 1, True),
+    ("ev_share", "Ηλεκτρικά", "%", 0, False),
+    ("score", "Βαθμολογία", "", 0, False),
+]
+
+
+def _fmt(value, decimals):
+    if value is None:
+        return "—"
+    # number_format cuts decimals instead of rounding: round first.
+    return number_format(round(value, decimals), decimals, force_grouping=True)
+
+
+def compare(current: dict, previous: dict) -> list[dict]:
+    """One card per figure: value, previous value, and the change."""
+    cards = []
+    for key, label, unit, decimals, lower_better in COMPARED:
+        now, before = current.get(key), previous.get(key)
+        change = tone = None
+        if now is not None and before:
+            if unit in ("%", "") and key != "trips":  # points, not percent of percent
+                diff = now - before
+                change = f"{'+' if diff >= 0 else '−'}{_fmt(abs(diff), max(decimals, 0))}"
+            else:
+                diff = (now - before) / before * 100
+                change = f"{'+' if diff >= 0 else '−'}{_fmt(abs(diff), 0)}%"
+            if abs(diff) >= 0.5:
+                tone = "good" if (diff < 0) == lower_better else "bad"
+        cards.append(
+            {
+                "label": label,
+                "value": _fmt(now, decimals),
+                "unit": unit,
+                "previous": _fmt(before, decimals),
+                "change": change,
+                "tone": tone,
+            }
+        )
+    return cards
+
+
+def chart(rows: list[dict], key="km") -> list[dict]:
+    """Column heights (percent of the tallest) for the monthly chart."""
+    top = max((r.get(key) or 0 for r in rows), default=0) or 1
+    return [
+        {
+            "label": MONTHS_SHORT[r["month"] - 1],
+            "name": MONTHS[r["month"] - 1],
+            "value": r.get(key) or 0,
+            "text": _fmt(r.get(key) or 0, 0),
+            "height": (r.get(key) or 0) / top * 100,
+            "month": r["month"],
+            "has_data": bool(r.get("trips")),
+        }
+        for r in rows
+    ]

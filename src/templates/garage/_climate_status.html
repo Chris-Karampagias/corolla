@@ -1,0 +1,24 @@
+<div id="climate-status" class="card self-start">
+  <header class="flex items-start justify-between gap-2">
+    <div>
+      <h2>Κατάσταση</h2>
+      <p>Όπως την έδωσε η Toyota{% if vehicle.last_synced_at %} (ενημερώνεται και σε κάθε συγχρονισμό){% endif %}.</p>
+    </div>
+    <button type="button" class="btn" data-variant="ghost" data-size="sm"
+            hx-post="{% url 'climate-refresh' %}" hx-target="#climate-status" hx-swap="outerHTML"
+            hx-disabled-elt="this" hx-indicator="#climate-spinner">Ανανέωση</button>
+  </header>
+  <section class="grid gap-3">
+    <p class="text-2xl font-semibold">
+      {{ state }}
+      {% if running %}<span class="badge">σε λειτουργία</span>{% endif %}
+    </p>
+    {% if target %}<p class="text-sm text-muted-foreground">Στόχος: {{ target|floatformat:1 }} °C</p>{% endif %}
+    <p id="climate-spinner" class="htmx-indicator text-sm text-muted-foreground">Μιλάω με την Toyota…</p>
+    {% if message %}
+      <div class="alert" {% if tone == "bad" %}data-variant="destructive"{% endif %} role="status">
+        <h2>{{ message }}</h2>
+      </div>
+    {% endif %}
+  </section>
+</div>

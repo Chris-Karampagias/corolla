@@ -1,0 +1,63 @@
+# Local development: Postgres, Mailpit, the CSS build and Django's runserver.
+#   docker compose up --build        http://localhost:8000, emails at http://localhost:8025
+#   docker compose run --rm assets   rebuild the CSS after template changes
+#   docker compose exec web python manage.py createsuperuser
+# TOYOTA_USERNAME / TOYOTA_PASSWORD come from .env (see .env.example).
+name: corolla-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: corolla
+      POSTGRES_USER: corolla
+      POSTGRES_PASSWORD: corolla
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U corolla -d corolla"]
+      interval: 2s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  assets:
+    image: node:22-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    command: sh -c "npm ci --no-audit --no-fund && npm run build"
+
+  web:
+    build:
+      context: .
+      target: dev
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DEBUG: "1"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgres://corolla:corolla@db:5432/corolla
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
+      EMAIL_USE_TLS: "0"
+    volumes:
+      - ./src:/app/src
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      assets:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  node_modules:

@@ -1,0 +1,64 @@
+{% extends "app.html" %}
+
+{% block title %}Υπενθυμίσεις · Corolla{% endblock %}
+{% block heading %}Υπενθυμίσεις{% endblock %}
+
+{% block content %}
+<div class="card">
+  <header class="flex flex-wrap items-start justify-between gap-2">
+    <div>
+      <h2>Κανόνες συντήρησης</h2>
+      <p>Ελέγχονται μετά από κάθε συγχρονισμό, κάθε 6 ώρες. Κάθε κανόνας στέλνει ένα email όταν πλησιάζει και άλλο ένα αν περάσει.</p>
+    </div>
+    <a href="{% url 'rule-new' %}" class="btn" data-variant="outline" data-size="sm">Νέος κανόνας</a>
+  </header>
+  <section class="overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr><th>Κανόνας</th><th>Κάθε</th><th>Ειδοποίηση πριν</th><th>Κατάσταση</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for item in dues %}
+        {% with rule=item.due.rule due=item.due %}
+        <tr>
+          <td>
+            {{ rule.name }}{% if not rule.active %} <span class="badge" data-variant="outline">Ανενεργός</span>{% endif %}
+            <div class="text-xs text-muted-foreground">Μετράει από {{ rule.get_counts_from_display|lower }}</div>
+          </td>
+          <td class="tabular-nums">{% if rule.interval_km %}{{ rule.interval_km|floatformat:"0g" }} km{% endif %}{% if rule.interval_km and rule.interval_months %} ή {% endif %}{% if rule.interval_months %}{{ rule.interval_months }} μήνες{% endif %}</td>
+          <td class="tabular-nums">{{ rule.warn_km|floatformat:"0g" }} km{% if rule.interval_months %} / {{ rule.warn_days }} ημέρες{% endif %}</td>
+          <td>
+            {% if due.state == "overdue" %}<span class="badge" data-variant="destructive">Έχει περάσει</span>{% elif due.state == "soon" %}<span class="badge">Πλησιάζει</span>{% else %}<span class="badge" data-variant="secondary">Εντάξει</span>{% endif %}
+            <div class="text-xs text-muted-foreground">{{ item.text }}</div>
+          </td>
+          <td class="text-right"><a href="{% url 'rule-edit' rule.pk %}" class="btn" data-variant="ghost" data-size="sm">Αλλαγή</a></td>
+        </tr>
+        {% endwith %}
+        {% empty %}
+        <tr><td colspan="5" class="text-muted-foreground">{% if vehicle %}Κανένας κανόνας.{% else %}Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  {% include "garage/_recipients.html" %}
+
+  <div class="card self-start">
+    <header><h2>Τελευταία email</h2></header>
+    <section>
+      <ul class="grid gap-3 text-sm">
+        {% for notice in notices %}
+        <li>
+          <span class="font-medium">{{ notice.rule.name }}</span> · {{ notice.get_level_display }}
+          <div class="text-xs text-muted-foreground">{{ notice.sent_at|date:"j M Y, H:i" }} · {{ notice.recipients|length }} παραλήπτες{% if not notice.ok %} · <span class="text-destructive">σφάλμα: {{ notice.error }}</span>{% endif %}</div>
+        </li>
+        {% empty %}
+        <li class="text-muted-foreground">Δεν έχει σταλεί ακόμα κανένα.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

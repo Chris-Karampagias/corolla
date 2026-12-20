@@ -1,0 +1,19 @@
+{# Expects `cards` (stats.compare), `has_previous` and `previous_label`. #}
+<div class="grid gap-4 grid-cols-2 lg:grid-cols-6">
+  {% for card in cards %}
+  <div class="card" data-size="sm">
+    <section>
+      <p class="text-sm text-muted-foreground">{{ card.label }}</p>
+      <p class="mt-1 text-2xl font-semibold tabular-nums">{{ card.value }}{% if card.unit %}<span class="ml-1 text-sm font-normal text-muted-foreground">{{ card.unit }}</span>{% endif %}</p>
+      {% if has_previous %}
+      <p class="mt-1 text-xs text-muted-foreground tabular-nums">
+        {% if card.change %}
+          <span class="{% if card.tone == 'good' %}text-emerald-700{% elif card.tone == 'bad' %}text-red-700{% endif %} font-medium">{{ card.change }}</span>
+        {% endif %}
+        {{ previous_label }}: {{ card.previous }}
+      </p>
+      {% endif %}
+    </section>
+  </div>
+  {% endfor %}
+</div>

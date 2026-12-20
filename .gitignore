@@ -1,0 +1,10 @@
+.venv/
+node_modules/
+.local/
+src/static/css/
+src/static/vendor/
+__pycache__/
+.env
+staticfiles/
+.env.production
+.ops-token

@@ -1,0 +1,66 @@
+from django.contrib import admin
+
+from . import models
+
+
+@admin.register(models.Vehicle)
+class VehicleAdmin(admin.ModelAdmin):
+    list_display = ["__str__", "odometer_km", "fuel_level", "range_km", "last_synced_at"]
+    readonly_fields = ["climate_settings", "climate_status"]
+
+
+@admin.register(models.ServiceRecord)
+class ServiceRecordAdmin(admin.ModelAdmin):
+    list_display = ["date", "kind", "odometer_km", "includes_oil_change", "cost", "source", "toyota_category"]
+    list_filter = ["kind", "source", "includes_oil_change"]
+
+
+@admin.register(models.Trip)
+class TripAdmin(admin.ModelAdmin):
+    list_display = ["start_at", "distance_km", "fuel_l", "ev_distance_km", "score"]
+    list_filter = ["year", "month"]
+    exclude = ["raw"]
+
+
+@admin.register(models.TelemetrySnapshot)
+class TelemetryAdmin(admin.ModelAdmin):
+    list_display = ["recorded_at", "odometer_km", "fuel_level", "range_km"]
+
+
+@admin.register(models.StatusSnapshot)
+class StatusAdmin(admin.ModelAdmin):
+    list_display = ["recorded_at", "overall_status", "warning_count", "all_locked", "anything_open"]
+
+
+@admin.register(models.ParkingLocation)
+class ParkingLocationAdmin(admin.ModelAdmin):
+    list_display = ["recorded_at", "latitude", "longitude"]
+
+
+@admin.register(models.ToyotaNotification)
+class ToyotaNotificationAdmin(admin.ModelAdmin):
+    list_display = ["date", "category", "message", "is_read"]
+    list_filter = ["category"]
+
+
+@admin.register(models.SyncRun)
+class SyncRunAdmin(admin.ModelAdmin):
+    list_display = ["started_at", "trigger", "ok", "finished_at"]
+    list_filter = ["trigger", "ok"]
+
+
+@admin.register(models.MaintenanceRule)
+class MaintenanceRuleAdmin(admin.ModelAdmin):
+    list_display = ["name", "active", "counts_from", "interval_km", "interval_months", "warn_km", "warn_days"]
+
+
+@admin.register(models.NotificationRecipient)
+class NotificationRecipientAdmin(admin.ModelAdmin):
+    list_display = ["email", "name", "active"]
+    list_editable = ["active"]
+
+
+@admin.register(models.ReminderNotice)
+class ReminderNoticeAdmin(admin.ModelAdmin):
+    list_display = ["sent_at", "rule", "level", "ok"]
+    list_filter = ["level", "ok"]
