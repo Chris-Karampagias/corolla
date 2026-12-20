@@ -7,7 +7,7 @@
   <c-stat label="Έξοδα συντήρησης" value="{{ spent|floatformat:'2g'|default:'0' }}" unit="€" hint="χωρίς την αγορά" />
   <c-stat label="Ανά χιλιόμετρο" value="{% if per_km %}{{ per_km|floatformat:3 }}{% else %}—{% endif %}" unit="€" hint="{% if driven %}σε {{ driven|floatformat:'0g' }} km από την αγορά{% endif %}" />
   <c-stat label="Καταχωρήσεις" value="{{ records_count }}" hint="{{ documents_count }} έγγραφα" />
-  <c-stat label="Τους επόμενους 12 μήνες" value="{{ year_cost|floatformat:'2g' }}" unit="€" hint="service και ενδιάμεσα λάδια" />
+  <c-stat label="Προβλεπόμενο κόστος service τους επόμενους 12 μήνες" value="{{ year_cost|floatformat:'2g' }}" unit="€" hint="μαζί με τις ενδιάμεσες αλλαγές λαδιών" />
 </dl>
 
 <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">

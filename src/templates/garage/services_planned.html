@@ -5,8 +5,8 @@
 {% block tab %}
 {% if planned %}
 <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-  <c-stat label="Τους επόμενους 12 μήνες" value="{{ year_cost|floatformat:'2g' }}" unit="€" hint="service και λάδια" />
-  <c-stat label="Τα επόμενα 5 χρόνια" value="{{ five_years_cost|floatformat:'2g' }}" unit="€" hint="{{ five_years_services }} service και {{ five_years_oil }} {% if five_years_oil == 1 %}αλλαγή{% else %}αλλαγές{% endif %} λαδιών" />
+  <c-stat label="Προβλεπόμενο κόστος service τους επόμενους 12 μήνες" value="{{ year_cost|floatformat:'2g' }}" unit="€" hint="μαζί με τις ενδιάμεσες αλλαγές λαδιών" />
+  <c-stat label="Προβλεπόμενο κόστος service τα επόμενα 5 χρόνια" value="{{ five_years_cost|floatformat:'2g' }}" unit="€" hint="{{ five_years_services }} service και {{ five_years_oil }} {% if five_years_oil == 1 %}αλλαγή{% else %}αλλαγές{% endif %} λαδιών" />
   <c-stat label="Service ακόμα" value="{{ planned|length }}" hint="ως τα {{ last_km|floatformat:'0g' }} km" />
 </dl>
 
