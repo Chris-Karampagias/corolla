@@ -1,0 +1,133 @@
+{% extends "app.html" %}
+
+{% block title %}{{ record.get_kind_display }}, {{ record.date|date:"j/n/Y" }} · Corolla{% endblock %}
+{% block short_title %}Καταχώρηση{% endblock %}
+{% block back %}<a href="{% url 'services' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Συντήρηση"><c-icon name="left" /></a>{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="page-title">{{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %}, με αλλαγή λαδιών{% endif %}</h1>
+    <p class="mt-1 text-muted-foreground">{{ record.date|date:"l j E Y" }}{% if record.title %}, {{ record.title }}{% endif %}</p>
+  </div>
+  <a href="{% url 'service-edit' record.pk %}" class="btn" data-variant="outline" data-size="sm"><c-icon name="pencil" size="16" />Επεξεργασία</a>
+</div>
+
+<section class="panel mt-5 p-4 sm:p-5" aria-label="Στοιχεία">
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+    <c-stat label="Χιλιόμετρα" value="{{ record.odometer_km|floatformat:'0g'|default:'—' }}" unit="{% if record.odometer_km %}km{% endif %}" />
+    <c-stat label="Κόστος" value="{% if record.cost is not None %}{{ record.cost|floatformat:'2g' }}{% else %}—{% endif %}" unit="{% if record.cost is not None %}€{% endif %}" />
+    <div class="col-span-2">
+      <dt class="text-sm text-muted-foreground">Συνεργείο ή κατάστημα</dt>
+      <dd class="mt-1">{{ record.provider|default:"—" }}</dd>
+      <dd class="mt-0.5 text-xs text-muted-foreground">{% if record.source == "toyota" %}Η καταχώρηση ήρθε από την Toyota.{% else %}Δική σου καταχώρηση.{% endif %}</dd>
+    </div>
+  </dl>
+  {% if record.notes %}
+  <div class="mt-5 border-t border-border pt-4">
+    <h2 class="text-sm text-muted-foreground">Σημειώσεις</h2>
+    <p class="mt-1 whitespace-pre-line">{{ record.notes }}</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="mt-8" aria-labelledby="documents">
+  <h2 id="documents" class="section-title">Έγγραφα</h2>
+  {% for document in record.documents.all %}
+  <article class="panel mt-3" aria-labelledby="document-{{ document.pk }}">
+    <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 pt-4 sm:px-5">
+      <div>
+        <h3 id="document-{{ document.pk }}" class="font-semibold">{{ document.get_kind_display }}{% if document.number %} <span class="font-normal text-muted-foreground">{{ document.number }}</span>{% endif %}</h3>
+        <p class="text-sm text-muted-foreground">{{ document.date|date:"j/n/Y" }}{% if document.issuer %}, {{ document.issuer }}{% endif %}{% if document.odometer_km %}, {{ document.odometer_km|floatformat:"0g" }} km{% endif %}</p>
+      </div>
+      {% if document.amount is not None %}<p class="figure text-lg">{{ document.amount|floatformat:"2g" }} €</p>{% endif %}
+    </header>
+
+    {% if document.files.all %}
+    <ul class="flex gap-3 overflow-x-auto px-4 pt-4 pb-1 sm:px-5" aria-label="Σελίδες">
+      {% for page in document.files.all %}
+      <li class="shrink-0">
+        <a href="{% url 'document-file' page.pk %}" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-border transition-colors hover:border-foreground/40">
+          {% if page.is_image %}
+          <img src="{% url 'document-file' page.pk %}" alt="{{ document.get_kind_display }}, σελίδα {{ page.position }}" loading="lazy" class="h-40 w-auto max-w-60 bg-muted object-cover object-top">
+          {% else %}
+          <span class="flex h-40 w-30 flex-col items-center justify-center gap-2 bg-muted text-sm text-muted-foreground"><c-icon name="file" size="28" />Σελίδα {{ page.position }}</span>
+          {% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if document.lines.all %}
+    {% with prices=document.has_prices %}
+    {# Phones: a list. #}
+    <ul class="mt-4 border-t border-border sm:hidden">
+      {% for line in document.lines.all %}
+      <li class="grid grid-cols-[1fr_auto] gap-x-3 border-b border-border px-4 py-2.5 last:border-b-0">
+        <span>{{ line.description }}</span>
+        <span class="num text-right">{% if line.net is not None %}{{ line.net|floatformat:"2g" }} €{% endif %}</span>
+        <span class="col-span-2 text-xs text-muted-foreground">{{ line.get_kind_display }}{% if line.code %}, {{ line.code }}{% endif %}{% if line.quantity is not None %}, {{ line.quantity_display }}{% if line.unit_price is not None %} × {{ line.unit_price|floatformat:"2g" }} €{% endif %}{% endif %}{% if line.discount %}, έκπτωση {{ line.discount|floatformat:"2g" }} €{% endif %}</span>
+      </li>
+      {% endfor %}
+      {% if prices %}
+      <li class="grid grid-cols-[1fr_auto] gap-x-3 px-4 py-2.5 text-sm text-muted-foreground"><span>Αξία χωρίς ΦΠΑ</span><span class="num text-right">{{ document.net_total|floatformat:"2g" }} €</span></li>
+      {% endif %}
+    </ul>
+
+    <div class="mt-4 hidden overflow-x-auto border-t border-border sm:block">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Περιγραφή</th>
+            <th class="text-right">Ποσότητα</th>
+            {% if prices %}
+            <th class="text-right">Τιμή</th>
+            <th class="text-right">Έκπτωση</th>
+            <th class="text-right">Αξία</th>
+            <th class="text-right">ΦΠΑ</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in document.lines.all %}
+          <tr>
+            <td>{{ line.description }}<div class="text-xs text-muted-foreground">{{ line.get_kind_display }}{% if line.code %}, {{ line.code }}{% endif %}</div></td>
+            <td class="num text-right">{{ line.quantity_display|default:"—" }}</td>
+            {% if prices %}
+            <td class="num text-right">{% if line.unit_price is not None %}{{ line.unit_price|floatformat:"2g" }} €{% else %}—{% endif %}</td>
+            <td class="num text-right">{% if line.discount %}{{ line.discount|floatformat:"2g" }} €{% else %}—{% endif %}</td>
+            <td class="num text-right">{% if line.net is not None %}{{ line.net|floatformat:"2g" }} €{% else %}—{% endif %}</td>
+            <td class="num text-right">{% if line.vat_rate is not None %}{{ line.vat_rate|floatformat:"-2" }}%{% else %}—{% endif %}</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% if prices %}
+        <tfoot>
+          <tr>
+            <td colspan="4" class="text-right text-muted-foreground">Αξία χωρίς ΦΠΑ</td>
+            <td class="num text-right font-medium">{{ document.net_total|floatformat:"2g" }} €</td>
+            <td></td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+    {% endwith %}
+    {% endif %}
+
+    {% if document.notes %}<p class="px-4 pt-3 text-sm whitespace-pre-line sm:px-5">{{ document.notes }}</p>{% endif %}
+
+    <footer class="flex justify-end px-3 py-2">
+      <form method="post" action="{% url 'document-delete' document.pk %}" onsubmit="return confirm('Να διαγραφεί αυτό το έγγραφο μαζί με τα αρχεία του;')">
+        {% csrf_token %}
+        <button type="submit" class="btn text-destructive" data-variant="ghost" data-size="sm">Διαγραφή εγγράφου</button>
+      </form>
+    </footer>
+  </article>
+  {% empty %}
+  <p class="panel mt-3 p-6 text-center text-sm text-muted-foreground">Δεν υπάρχουν έγγραφα για αυτή την καταχώρηση.</p>
+  {% endfor %}
+</section>
+{% endblock %}

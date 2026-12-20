@@ -5,7 +5,13 @@ that, so bulk_create batches itself), and no date lookups such as __month or
 Trunc. That is why Trip keeps its own year and month (Europe/Athens).
 """
 
+import uuid
+from decimal import Decimal
+from pathlib import PurePath
+
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 
 class Vehicle(models.Model):
@@ -202,7 +208,10 @@ class ServiceRecord(models.Model):
         SERVICE = "service", "Service"
         OIL_CHANGE = "oil_change", "Αλλαγή λαδιών"
         CHECK = "check", "Έλεγχος"
+        REPAIR = "repair", "Επισκευή / εγγύηση"
         TIRES = "tires", "Ελαστικά"
+        PARTS = "parts", "Ανταλλακτικά / αξεσουάρ"
+        PURCHASE = "purchase", "Αγορά αυτοκινήτου"
         DELIVERY = "delivery", "Παράδοση"
         OTHER = "other", "Άλλο"
 
@@ -238,6 +247,104 @@ class ServiceRecord(models.Model):
     @property
     def counts_as_oil_change(self):
         return self.kind == self.Kind.OIL_CHANGE or self.includes_oil_change
+
+
+class Document(models.Model):
+    """A paper behind a record: an invoice, a receipt, a work order."""
+
+    class Kind(models.TextChoices):
+        INVOICE = "invoice", "Τιμολόγιο"
+        RECEIPT = "receipt", "Απόδειξη"
+        PAYMENT = "payment", "Απόδειξη είσπραξης"
+        WORK_ORDER = "work_order", "Εντολή εργασίας"
+        DELIVERY_NOTE = "delivery_note", "Δελτίο αποστολής"
+        OTHER = "other", "Άλλο"
+
+    record = models.ForeignKey(ServiceRecord, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField("Είδος", max_length=20, choices=Kind.choices)
+    date = models.DateField("Ημερομηνία")
+    number = models.CharField("Αριθμός", max_length=60, blank=True)
+    issuer = models.CharField("Εκδότης", max_length=200, blank=True)
+    amount = models.DecimalField("Σύνολο €", max_digits=10, decimal_places=2, null=True, blank=True)
+    odometer_km = models.PositiveIntegerField("Χιλιόμετρα", null=True, blank=True)
+    notes = models.TextField("Σημειώσεις", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Έγγραφο"
+        verbose_name_plural = "Έγγραφα"
+        ordering = ["date", "pk"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.number}".strip()
+
+    @property
+    def has_prices(self):
+        return any(line.net is not None for line in self.lines.all())
+
+    @property
+    def net_total(self):
+        return sum((line.net for line in self.lines.all() if line.net is not None), start=Decimal(0))
+
+
+def _document_path(instance, filename):
+    """A random name: the bucket keys say nothing about what is inside."""
+    return f"documents/{uuid.uuid4().hex}{PurePath(filename).suffix.lower()}"
+
+
+class DocumentFile(models.Model):
+    """One page (a photo or a PDF) of a document, kept in R2."""
+
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="files")
+    file = models.FileField("Αρχείο", upload_to=_document_path, max_length=200)
+    position = models.PositiveSmallIntegerField("Σελίδα", default=1)
+    content_type = models.CharField(max_length=100, blank=True)
+    size = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Αρχείο εγγράφου"
+        verbose_name_plural = "Αρχεία εγγράφων"
+        ordering = ["position", "pk"]
+
+    @property
+    def is_image(self):
+        return self.content_type.startswith("image/")
+
+
+class DocumentLine(models.Model):
+    """A line of an invoice or receipt. Amounts as printed; net is after the
+    discount and before VAT."""
+
+    class Kind(models.TextChoices):
+        LABOUR = "labour", "Εργασία"
+        PART = "part", "Ανταλλακτικό"
+        OTHER = "other", "Άλλο"
+
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="lines")
+    position = models.PositiveSmallIntegerField(default=1)
+    kind = models.CharField("Είδος", max_length=10, choices=Kind.choices, default=Kind.PART)
+    code = models.CharField("Κωδικός", max_length=40, blank=True)
+    description = models.CharField("Περιγραφή", max_length=200)
+    quantity = models.DecimalField("Ποσότητα", max_digits=10, decimal_places=3, null=True, blank=True)
+    unit_price = models.DecimalField("Τιμή μονάδας €", max_digits=10, decimal_places=2, null=True, blank=True)
+    discount = models.DecimalField("Έκπτωση €", max_digits=10, decimal_places=2, null=True, blank=True)
+    net = models.DecimalField("Αξία €", max_digits=10, decimal_places=2, null=True, blank=True)
+    vat_rate = models.DecimalField("ΦΠΑ %", max_digits=5, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Γραμμή εγγράφου"
+        verbose_name_plural = "Γραμμές εγγράφων"
+        ordering = ["position", "pk"]
+
+    def __str__(self):
+        return self.description
+
+    @property
+    def quantity_display(self):
+        """1.000 as 1, 0.500 as 0,5."""
+        if self.quantity is None:
+            return ""
+        return f"{self.quantity.normalize():f}".replace(".", ",")
 
 
 class ToyotaNotification(models.Model):
@@ -342,3 +449,10 @@ class ReminderNotice(models.Model):
                 fields=["rule", "vehicle", "baseline", "level"], name="uniq_notice"
             ),
         ]
+
+
+@receiver(post_delete, sender=DocumentFile)
+def _delete_stored_file(sender, instance, **kwargs):
+    """The file goes with its row (also when a record or document is deleted)."""
+    if instance.file:
+        instance.file.storage.delete(instance.file.name)

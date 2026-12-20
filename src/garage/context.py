@@ -5,6 +5,7 @@ SECTIONS = {
     "stats": "stats",
     "services": "care",
     "service": "care",
+    "document": "care",
     "reminders": "reminders",
     "rule": "reminders",
     "recipient": "settings",

@@ -48,6 +48,7 @@ services:
       EMAIL_USE_TLS: "0"
     volumes:
       - ./src:/app/src
+      - media:/app/media
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -61,3 +62,4 @@ services:
 volumes:
   pgdata:
   node_modules:
+  media:

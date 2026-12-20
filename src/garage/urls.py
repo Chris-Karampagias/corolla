@@ -26,8 +26,11 @@ urlpatterns = [
     # Service records
     path("services/", views_services.services, name="services"),
     path("services/new/", views_services.service_edit, name="service-new"),
-    path("services/<int:pk>/", views_services.service_edit, name="service-edit"),
+    path("services/<int:pk>/", views_services.service_detail, name="service-detail"),
+    path("services/<int:pk>/edit/", views_services.service_edit, name="service-edit"),
     path("services/<int:pk>/delete/", views_services.service_delete, name="service-delete"),
+    path("documents/<int:pk>/file/", views_services.document_file, name="document-file"),
+    path("documents/<int:pk>/delete/", views_services.document_delete, name="document-delete"),
     # Reminders, rules, recipients
     path("reminders/", views_reminders.reminders, name="reminders"),
     path("reminders/rules/new/", views_reminders.rule_edit, name="rule-new"),

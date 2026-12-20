@@ -9,7 +9,7 @@
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-3">
   <div>
-    <h1 class="page-title">{{ local_start|date:"l j F Y" }}</h1>
+    <h1 class="page-title">{{ local_start|date:"l j E Y" }}</h1>
     <p class="mt-1 text-muted-foreground num">{{ trip.start_at|date:"H:i" }} έως {{ trip.end_at|date:"H:i" }}, {{ trip.duration_s|duration }}</p>
   </div>
   <nav class="flex gap-2" aria-label="Άλλες διαδρομές">

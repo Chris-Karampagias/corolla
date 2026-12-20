@@ -78,3 +78,23 @@ class RemoteCommandAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+class DocumentFileInline(admin.TabularInline):
+    model = models.DocumentFile
+    extra = 0
+    fields = ["position", "file", "content_type", "size"]
+    readonly_fields = ["content_type", "size"]
+
+
+class DocumentLineInline(admin.TabularInline):
+    model = models.DocumentLine
+    extra = 0
+    fields = ["position", "kind", "code", "description", "quantity", "unit_price", "discount", "net", "vat_rate"]
+
+
+@admin.register(models.Document)
+class DocumentAdmin(admin.ModelAdmin):
+    list_display = ["date", "kind", "number", "issuer", "amount", "record"]
+    list_filter = ["kind"]
+    inlines = [DocumentFileInline, DocumentLineInline]

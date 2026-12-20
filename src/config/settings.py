@@ -141,6 +141,18 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
+# Uploaded files (scans of invoices and receipts): a private Cloudflare R2
+# bucket when it is configured, else a folder (local development).
+R2_ENDPOINT = setting("R2_ENDPOINT", "")
+R2_BUCKET = setting("R2_BUCKET", "")
+R2_ACCESS_KEY_ID = setting("R2_ACCESS_KEY_ID", "")
+R2_SECRET_ACCESS_KEY = setting("R2_SECRET_ACCESS_KEY", "")
+if R2_BUCKET:
+    STORAGES["default"] = {"BACKEND": "garage.r2.R2Storage"}
+MEDIA_ROOT = PROJECT_DIR / "media"
+MEDIA_URL = "/media/"  # never served directly: files go through a login-checked view
+DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
+
 # Behind Caddy (HTTPS); plain http only locally.
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG

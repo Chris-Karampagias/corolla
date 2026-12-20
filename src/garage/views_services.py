@@ -3,13 +3,15 @@
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Sum
+from django.db.models import Count, Prefetch, Q, Sum
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import BasecoatMixin, ServiceRecordForm
-from .models import ServiceRecord, Vehicle
+from .models import Document, DocumentFile, ServiceRecord, Vehicle
+from .r2 import R2Storage
 from .store import LOCAL_TZ
 
 
@@ -76,10 +78,13 @@ def services(request):
     context = {
         "vehicle": vehicle,
         "form": form,
-        "records": records,
+        # An aggregate drops Meta.ordering, so the order is given again.
+        "records": records.annotate(document_count=Count("documents")).order_by("-date", "-odometer_km"),
         "filters_on": filters_on,
         "total": ServiceRecord.objects.count(),
-        "cost": records.aggregate(total=Sum("cost"))["total"],
+        # The purchase of the car is not a running cost.
+        "cost": records.exclude(kind=ServiceRecord.Kind.PURCHASE).aggregate(total=Sum("cost"))["total"],
+        "has_purchase": records.filter(kind=ServiceRecord.Kind.PURCHASE, cost__isnull=False).exists(),
     }
     partial = request.headers.get("HX-Target") == "service-results"
     return render(request, "garage/_service_results.html" if partial else "garage/services.html", context)
@@ -99,7 +104,7 @@ def service_edit(request, pk=None):
                 saved.vehicle = vehicle
             saved.save()
             messages.success(request, "Η καταχώρηση αποθηκεύτηκε." if record else "Η νέα καταχώρηση αποθηκεύτηκε.")
-            return redirect("services")
+            return redirect("service-detail", saved.pk)
     else:
         initial = {"date": timezone.now().astimezone(LOCAL_TZ).date()}
         if vehicle.odometer_km and not record:
@@ -115,3 +120,37 @@ def service_delete(request, pk):
     record.delete()
     messages.success(request, "Η καταχώρηση διαγράφηκε.")
     return redirect("services")
+
+
+@login_required
+def service_detail(request, pk):
+    record = get_object_or_404(
+        ServiceRecord.objects.prefetch_related(
+            Prefetch("documents", queryset=Document.objects.prefetch_related("files", "lines"))
+        ),
+        pk=pk,
+    )
+    return render(request, "garage/service_detail.html", {"record": record})
+
+
+@login_required
+def document_file(request, pk):
+    """A page of a document, only for a logged-in user: from R2 through a
+    link that expires in a few minutes, locally straight from the folder."""
+    page = get_object_or_404(DocumentFile, pk=pk)
+    storage = page.file.storage
+    if isinstance(storage, R2Storage):
+        return redirect(storage.url(page.file.name))
+    response = FileResponse(page.file.open("rb"), content_type=page.content_type or None)
+    response["Cache-Control"] = "private, max-age=300"
+    return response
+
+
+@login_required
+@require_POST
+def document_delete(request, pk):
+    document = get_object_or_404(Document, pk=pk)
+    record_pk = document.record_id
+    document.delete()
+    messages.success(request, "Το έγγραφο διαγράφηκε.")
+    return redirect("service-detail", record_pk)
