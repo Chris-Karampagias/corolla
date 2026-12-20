@@ -22,6 +22,7 @@ SORTS = {
     "km": "distance_km",
     "time": "duration_s",
     "cons": "consumption",
+    "fuel": "fuel_l",
     "ev": "ev_pct",
     "score": "score",
 }
@@ -103,17 +104,22 @@ def _query(request, **changes):
 def trip_list(request):
     form, trips, sort = _filtered(request.GET)
     page = Paginator(trips, PAGE_SIZE).get_page(request.GET.get("page"))
+    page.object_list = stats.with_fuel_cost(page.object_list)
     columns = []
     for key, label in (
         ("date", "Αναχώρηση"), ("km", "Απόσταση"), ("time", "Διάρκεια"),
-        ("cons", "l/100 km"), ("ev", "Ηλεκτρικά"), ("score", "Βαθμός"),
+        ("cons", "l/100 km"), ("fuel", "Βενζίνη"), ("cost", "Κόστος"), ("ev", "Ηλεκτρικά"),
+        ("score", "Βαθμός"),
     ):
+        if key == "cost":  # follows the litres; sorting by litres is enough
+            columns.append({"key": key, "label": label, "sortable": False})
+            continue
         current = sort.lstrip("-") == key
         descending = sort.startswith("-")
         # First click sorts the most interesting way: newest, longest, best.
         next_sort = (key if descending else f"-{key}") if current else (key if key == "cons" else f"-{key}")
         columns.append({
-            "key": key, "label": label, "current": current, "descending": descending,
+            "key": key, "label": label, "sortable": True, "current": current, "descending": descending,
             "query": _query(request, sort=next_sort),
         })
     filters_on = form.is_valid() and any(
@@ -130,7 +136,8 @@ def trip_list(request):
         "sort": sort,
         "sort_choices": [
             ("-date", "Νεότερες"), ("date", "Παλαιότερες"), ("-km", "Μεγαλύτερη απόσταση"),
-            ("-time", "Μεγαλύτερη διάρκεια"), ("cons", "Χαμηλή κατανάλωση"), ("-ev", "Πιο ηλεκτρικές"),
+            ("-time", "Μεγαλύτερη διάρκεια"), ("cons", "Χαμηλή κατανάλωση"),
+            ("-fuel", "Περισσότερη βενζίνη"), ("-ev", "Πιο ηλεκτρικές"),
             ("-score", "Καλύτερη βαθμολογία"), ("score", "Χειρότερη βαθμολογία"),
         ],
     }
@@ -143,6 +150,7 @@ def trip_list(request):
 @login_required
 def trip_detail(request, pk):
     trip = get_object_or_404(annotated(), pk=pk)
+    stats.with_fuel_cost([trip])
     newer = Trip.objects.filter(start_at__gt=trip.start_at).order_by("start_at").first()
     older = Trip.objects.filter(start_at__lt=trip.start_at).order_by("-start_at").first()
     return render(

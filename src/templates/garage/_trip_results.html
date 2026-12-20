@@ -11,10 +11,12 @@
     <a href="{% url 'trips' %}" class="underline underline-offset-2 hover:text-foreground">Όλες οι διαδρομές</a>
   </p>
   {% endif %}
-  <dl class="grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-5 sm:gap-x-6">
+  <dl class="grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-7">
     <c-stat label="Διαδρομές" value="{{ summary.trips }}" />
     <c-stat label="Απόσταση" value="{{ summary.km|floatformat:'0g' }}" unit="km" />
     <c-stat label="Κατανάλωση" value="{{ summary.consumption|floatformat:1|default:'—' }}" unit="l/100" />
+    <c-stat label="Βενζίνη" value="{{ summary.fuel|floatformat:1|default:'0' }}" unit="l" />
+    <c-stat label="Κόστος" value="{{ summary.fuel_cost|floatformat:'2g'|default:'—' }}" unit="€" />
     <c-stat label="Ηλεκτρικά" value="{{ summary.ev_share|floatformat:0|default:'—' }}" unit="%" />
     <c-stat label="Βαθμολογία" value="{{ summary.score|floatformat:0|default:'—' }}" />
   </dl>
@@ -42,11 +44,13 @@
       <thead>
         <tr>
           {% for col in columns %}
-          <th class="{% if not forloop.first %}text-right{% endif %} {% if col.key == 'time' or col.key == 'cons' %}hidden sm:table-cell{% endif %}" {% if col.current %}aria-sort="{{ col.descending|yesno:'descending,ascending' }}"{% endif %}>
+          <th class="{% if not forloop.first %}text-right{% endif %}" {% if col.current %}aria-sort="{{ col.descending|yesno:'descending,ascending' }}"{% endif %}>
+            {% if col.sortable %}
             <a href="?{{ col.query }}" hx-get="?{{ col.query }}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true"
                class="inline-flex items-center gap-1 {% if col.current %}text-foreground{% else %}hover:text-foreground{% endif %}">
               {{ col.label }}{% if col.current %}<span aria-hidden="true">{{ col.descending|yesno:"↓,↑" }}</span>{% endif %}
             </a>
+            {% else %}{{ col.label }}{% endif %}
           </th>
           {% endfor %}
         </tr>
@@ -59,13 +63,15 @@
             <span class="num">{{ trip.distance_km|floatformat:1 }} km</span>
             <div class="ml-auto mt-1 w-24"><c-ribbon :ev="trip.ev_distance_km" :km="trip.distance_km" size="sm" /></div>
           </td>
-          <td class="num hidden text-right sm:table-cell">{{ trip.duration_s|duration }}</td>
-          <td class="num hidden text-right sm:table-cell">{{ trip.consumption|floatformat:1|default:"—" }}</td>
+          <td class="num text-right">{{ trip.duration_s|duration }}</td>
+          <td class="num text-right">{{ trip.consumption|floatformat:1|default:"—" }}</td>
+          <td class="num whitespace-nowrap text-right">{% if trip.fuel_l %}{{ trip.fuel_l|floatformat:2 }} l{% else %}0 l{% endif %}</td>
+          <td class="num whitespace-nowrap text-right">{% if trip.fuel_cost is not None %}{{ trip.fuel_cost|floatformat:2 }} €{% elif trip.fuel_l %}—{% else %}0,00 €{% endif %}</td>
           <td class="num text-right">{{ trip.ev_pct|floatformat:0|default:"—" }}%</td>
           <td class="num text-right font-semibold">{{ trip.score|default_if_none:"—" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="py-8 text-center text-muted-foreground">Καμία διαδρομή με αυτά τα φίλτρα. <a class="underline" href="{% url 'trips' %}">Καθαρισμός φίλτρων</a></td></tr>
+        <tr><td colspan="8" class="py-8 text-center text-muted-foreground">Καμία διαδρομή με αυτά τα φίλτρα. <a class="underline" href="{% url 'trips' %}">Καθαρισμός φίλτρων</a></td></tr>
         {% endfor %}
       </tbody>
     </table>

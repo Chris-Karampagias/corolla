@@ -204,3 +204,16 @@ def hybrid_bars(rows: list[dict], label, name) -> dict:
             "row": r,
         })
     return {"bars": bars, "top": top, "top_cons": top_cons}
+
+
+def with_fuel_cost(trips) -> list:
+    """The trips as a list, each with `fuel_price` (€/l of its day) and
+    `fuel_cost` (€), both None when the trip burnt no petrol or has no price."""
+    trips = list(trips)
+    days = [trip.start_at.astimezone(LOCAL_TZ).date() for trip in trips]
+    table = fuel_prices.prices(min(days), max(days)) if days else {}
+    for trip, day in zip(trips, days):
+        price = fuel_prices.price_on(day, table) if trip.fuel_l else None
+        trip.fuel_price = price
+        trip.fuel_cost = trip.fuel_l * float(price) if price is not None else None
+    return trips

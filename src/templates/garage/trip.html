@@ -37,7 +37,7 @@
       <c-stat label="Απόσταση" value="{{ trip.distance_km|floatformat:1 }}" unit="km" />
       <c-stat label="Μέση ταχύτητα" value="{{ trip.average_speed_kmh|floatformat:0|default:'—' }}" unit="km/h" />
       <c-stat label="Κατανάλωση" value="{{ trip.consumption|floatformat:1|default:'—' }}" unit="l/100 km" />
-      <c-stat label="Καύσιμο" value="{{ trip.fuel_l|floatformat:2|default:'—' }}" unit="l" />
+      <c-stat label="Βενζίνη" value="{{ trip.fuel_l|floatformat:2|default:'0' }}" unit="l" hint="{% if trip.fuel_cost is not None %}{{ trip.fuel_cost|floatformat:2 }} € με {{ trip.fuel_price|floatformat:3 }} €/l{% endif %}" />
       <c-stat label="Ηλεκτρικά" value="{{ trip.ev_distance_km|floatformat:1|default:'—' }}" unit="km" hint="{{ trip.ev_pct|floatformat:0|default:'—' }}% της απόστασης" />
       <c-stat label="Χρόνος στο ρεύμα" value="{{ trip.ev_duration_s|duration }}" />
     </dl>

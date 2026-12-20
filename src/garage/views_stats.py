@@ -174,7 +174,7 @@ def stats_month(request, year, month):
                     if r.get("trips") else ""
                 ),
             ),
-            "trips": annotated(trips).order_by("-start_at"),
+            "trips": stats.with_fuel_cost(annotated(trips).order_by("-start_at")),
             "last_day": date(year, month, calendar.monthrange(year, month)[1]),
             "previous_month": (prev_year, prev_month),
             "next_month": _not_future((year, month + 1) if month < 12 else (year + 1, 1)),
