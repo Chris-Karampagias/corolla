@@ -24,9 +24,12 @@ def _initial(vehicle):
     settings = (vehicle.climate_settings or {}) if vehicle else {}
     temperature = (settings.get("temperature") or {}).get("value") or 22.0
     duration = settings.get("duration") or 10
+    heating = settings.get("heating_options") or {}
     return {
         "temperature": f"{min(max(float(temperature), 18.0), 29.0):.1f}",
         "duration": duration if duration in (10, 20, 30) else 10,
+        "front_defroster": heating.get("front_defroster") == "on",
+        "rear_defogger": heating.get("rear_defogger") == "on",
     }
 
 
@@ -60,12 +63,12 @@ def _status_context(vehicle, message=None, tone=None, command=None, poll=None):
 
 def controls_context(vehicle):
     """What `_controls.html` needs: the doors, the climate and its form."""
-    from .views_locks import lock_context
+    from .views_commands import commands_context
 
     return {
         "form": ClimateForm(initial=_initial(vehicle)),
         **_status_context(vehicle),
-        **lock_context(vehicle),
+        **commands_context(vehicle),
     }
 
 
@@ -78,7 +81,7 @@ def control(request):
         "garage/control.html",
         {
             **controls_context(vehicle),
-            "commands": RemoteCommand.objects.select_related("user")[:6],
+            "commands": RemoteCommand.objects.select_related("user")[:10],
         },
     )
 
@@ -119,6 +122,10 @@ def climate_command(request, command):
                 command,
                 form.cleaned_data["temperature"] if command == "start" else None,
                 form.cleaned_data["duration"] if command == "start" else None,
+                heating={
+                    "front_defroster": form.cleaned_data["front_defroster"],
+                    "rear_defogger": form.cleaned_data["rear_defogger"],
+                } if command == "start" else None,
             )
         )
     except Exception as error:  # noqa: BLE001 - shown to the user

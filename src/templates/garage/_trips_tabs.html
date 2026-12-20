@@ -1,4 +1,5 @@
 <nav class="segments" aria-label="Διαδρομές">
   <a href="{% url 'trips' %}" {% if request.resolver_match.url_name == 'trips' %}aria-current="page"{% endif %}>Όλες</a>
   <a href="{% url 'trip-places' %}" {% if request.resolver_match.url_name == 'trip-places' %}aria-current="page"{% endif %}>Πού πηγαίνω</a>
+  <a href="{% url 'trip-recent' %}" {% if request.resolver_match.url_name == 'trip-recent' %}aria-current="page"{% endif %}>Recent Destinations</a>
 </nav>

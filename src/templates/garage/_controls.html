@@ -1,6 +1,9 @@
-{# Doors and climate, with their confirmations. Used on the home page and on Έλεγχος. #}
+{# Every remote command, with its confirmation. Used on the home page and on Έλεγχος. #}
 <div class="grid items-start gap-4 lg:grid-cols-2">
-  {% include "garage/_lock_status.html" %}
+  <div class="grid gap-4">
+    {% include "garage/_doors_status.html" with p=doors %}
+    {% include "garage/_signals_status.html" with p=signals %}
+  </div>
 
   <div class="panel p-5">
     {% include "garage/_climate_status.html" %}
@@ -8,6 +11,10 @@
       <div class="grid grid-cols-2 gap-3">
         <c-field :field="form.temperature" />
         <c-field :field="form.duration" />
+      </div>
+      <div class="mt-3 grid gap-2">
+        <c-field :field="form.front_defroster" />
+        <c-field :field="form.rear_defogger" />
       </div>
       <p class="mt-3 text-xs text-muted-foreground">Ξεκινά μόνο αν το αυτοκίνητο είναι κλειδωμένο, με κλειστές πόρτες και χωρίς κλειδί μέσα.</p>
       <div class="mt-4 flex flex-wrap gap-2">

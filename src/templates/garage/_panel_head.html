@@ -1,0 +1,21 @@
+{# A panel's title, when the car last reported, and its refresh button. Expects `p`, `title`. #}
+<div class="flex items-start justify-between gap-3">
+  <div>
+    <h2 class="section-title">{{ title }}</h2>
+    <p class="text-sm text-muted-foreground">
+      {% if p.snapshot %}Όπως τα ανέφερε το αυτοκίνητο {{ p.snapshot.recorded_at|date:"j M, H:i" }}.{% else %}Το αυτοκίνητο δεν έχει στείλει ακόμα κατάσταση.{% endif %}
+    </p>
+  </div>
+  {% if vehicle and not p.polling %}
+  <button type="button" class="btn htmx-hide-on-request" data-variant="ghost" data-size="sm"
+          hx-post="{% url 'panel-refresh' p.name %}" hx-target="#{{ p.name }}-status" hx-swap="outerHTML"
+          hx-disabled-elt="this" hx-indicator="#{{ p.name }}-status">
+    <c-icon name="refresh" size="16" />Ανανέωση
+  </button>
+  {% endif %}
+</div>
+
+<div class="show-on-request mt-4 items-center gap-3 rounded-lg bg-muted p-3 text-sm" role="status">
+  <span class="spinner text-ev"></span>
+  <span>Μιλάω με το αυτοκίνητο. Συνήθως παίρνει 5 έως 20 δευτερόλεπτα.</span>
+</div>

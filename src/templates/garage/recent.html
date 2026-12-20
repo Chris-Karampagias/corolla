@@ -1,0 +1,86 @@
+{% extends "app.html" %}
+{% load static %}
+
+{% block title %}Recent Destinations · Corolla{% endblock %}
+{% block short_title %}Recent Destinations{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">Recent Destinations</h1>
+    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Πού τελείωσαν οι τελευταίες {{ items|length }} διαδρομές. Διάλεξε έναν προορισμό για να πας ξανά εκεί με το Google Maps.</p>
+  </div>
+  {% include "garage/_trips_tabs.html" %}
+</div>
+
+{% if items %}
+<div class="mt-5 grid items-start gap-4 xl:grid-cols-[1fr_26rem]">
+  <section class="overflow-hidden rounded-[1.25rem] border border-border bg-card xl:sticky xl:top-20" aria-label="Χάρτης προορισμών">
+    <div class="map h-72 sm:h-[26rem] xl:h-[34rem]" id="recent-map"></div>
+  </section>
+
+  <ol class="panel" aria-label="Προορισμοί, από τον πιο πρόσφατο">
+    {% for item in items %}
+    <li id="dest-{{ forloop.counter }}" class="dest grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-3 border-t border-border px-4 py-3 first:border-t-0">
+      <button type="button" class="place-pin !size-7 text-xs" onclick="focusDestination({{ forloop.counter }})" aria-label="Δείξε τον προορισμό {{ forloop.counter }} στον χάρτη">{{ forloop.counter }}</button>
+      <button type="button" class="min-w-0 text-left" onclick="focusDestination({{ forloop.counter }})">
+        <span class="block truncate font-medium">{{ item.place.name|default:"Σημείο χωρίς όνομα" }}</span>
+        <span class="block truncate text-xs text-muted-foreground">{% if item.place.area %}{{ item.place.area }}, {% endif %}{{ item.trip.end_at|date:"D j/n, H:i" }}, {{ item.trip.distance_km|floatformat:1 }} km</span>
+      </button>
+      <a class="btn" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ item.lat|floatformat:'6u' }},{{ item.lon|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση στον προορισμό {{ forloop.counter }}">
+        <c-icon name="navigation" size="14" />Πλοήγηση
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+<p class="mt-2 text-xs text-muted-foreground">Τα ονόματα έρχονται από το OpenStreetMap μετά τον επόμενο συγχρονισμό. Η πλοήγηση ανοίγει στο Google Maps.</p>
+{{ markers|json_script:"recent-markers" }}
+{% else %}
+<div class="panel mt-6 p-5"><p class="text-muted-foreground">Δεν υπάρχουν ακόμα διαδρομές με σημείο άφιξης.</p></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if items %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+<script>
+  addEventListener("DOMContentLoaded", () => {
+    const el = document.getElementById("recent-map");
+    const map = CorollaMap.create(el, { leaflet: { tap: false } });
+    const items = JSON.parse(document.getElementById("recent-markers").textContent);
+    const markers = items.map((p) => {
+      const icon = L.divIcon({ className: "", html: `<span class="place-pin">${p.rank}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+      const marker = L.marker([p.lat, p.lon], { icon, zIndexOffset: items.length - p.rank }).addTo(map);
+      const name = document.createElement("strong");
+      name.textContent = p.name || `Προορισμός ${p.rank}`;
+      const when = document.createElement("div");
+      when.textContent = p.when;
+      const go = document.createElement("a");
+      go.href = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
+      go.target = "_blank"; go.rel = "noopener"; go.textContent = "Πλοήγηση";
+      const box = document.createElement("div");
+      box.append(name, when, go);
+      marker.bindPopup(box);
+      marker.on("click", () => select(p.rank, false));
+      return marker;
+    });
+    map.fitBounds(L.latLngBounds(items.map((p) => [p.lat, p.lon])), { padding: [32, 32], maxZoom: 15 });
+
+    function select(rank, scrollList) {
+      document.querySelectorAll(".dest").forEach((li) => li.classList.toggle("bg-muted", li.id === `dest-${rank}`));
+      if (scrollList) return;
+      document.getElementById(`dest-${rank}`).scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    window.focusDestination = (rank) => {
+      const marker = markers[rank - 1];
+      map.setView(marker.getLatLng(), 16);
+      marker.openPopup();
+      select(rank, true);
+      if (innerWidth < 1280) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+  });
+</script>
+{% endif %}
+{% endblock %}

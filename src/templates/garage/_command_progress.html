@@ -1,0 +1,32 @@
+{# A command's progress in a panel, or the last message. Expects `p`. #}
+{% if p.command %}
+<ol class="steps mt-5" aria-label="Πρόοδος εντολής: {{ p.label }}">
+  <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>{{ p.label }}: η εντολή στάλθηκε</li>
+  <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Η Toyota τη δέχτηκε</li>
+  {% if not p.follows %}
+  <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Το αυτοκίνητο δεν στέλνει επιβεβαίωση για αυτή την εντολή· θα το δεις ή θα το ακούσεις.</li>
+  {% elif p.reached %}
+  <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Το αυτοκίνητο απάντησε: {{ p.answer }}</li>
+  {% elif p.gave_up %}
+  <li data-state="failed"><span class="dot"><c-icon name="x" size="12" /></span>Το αυτοκίνητο δεν απάντησε ακόμα</li>
+  {% else %}
+  <li data-state="now"><span class="dot"></span>Περιμένω το αυτοκίνητο… <span class="num text-muted-foreground" data-elapsed="{{ p.name }}"></span></li>
+  {% endif %}
+</ol>
+{% if p.gave_up %}
+<p class="mt-3 text-sm text-muted-foreground">Η εντολή έφτασε στην Toyota, αλλά το αυτοκίνητο δεν έχει στείλει ακόμα νέα κατάσταση. Πάτα «Ανανέωση» σε λίγο.</p>
+{% endif %}
+{% if p.polling %}
+<div hx-get="{% url 'command-poll' p.command %}?n={{ p.poll }}&c={{ p.record }}" hx-trigger="load delay:{{ p.poll_s }}s"
+     hx-target="#{{ p.name }}-status" hx-swap="outerHTML"></div>
+{% endif %}
+<script>
+  {% if p.poll == 1 %}window.commandStarted = window.commandStarted || {}; window.commandStarted["{{ p.name }}"] = Date.now();{% endif %}
+  {% if not p.polling %}if (window.commandStarted) window.commandStarted["{{ p.name }}"] = null;{% endif %}
+</script>
+{% elif p.message %}
+<div class="alert mt-5" {% if p.tone == "bad" %}data-variant="destructive"{% endif %} role="status">
+  <c-icon name="{% if p.tone == 'bad' %}alert{% else %}check{% endif %}" />
+  <h2>{{ p.message }}</h2>
+</div>
+{% endif %}

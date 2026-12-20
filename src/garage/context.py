@@ -11,7 +11,8 @@ SECTIONS = {
     "test": "settings",
     "climate": "control",
     "control": "control",
-    "lock": "control",
+    "command": "control",
+    "panel": "control",
     "settings": "settings",
 }
 

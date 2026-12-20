@@ -77,6 +77,8 @@ class ClimateForm(BasecoatMixin, forms.Form):
         label="Θερμοκρασία", choices=TEMPERATURES, coerce=float, initial="22.0"
     )
     duration = forms.TypedChoiceField(label="Διάρκεια", choices=DURATIONS, coerce=int, initial=10)
+    front_defroster = forms.BooleanField(label="Ξεθάμπωμα παρμπρίζ", required=False)
+    rear_defogger = forms.BooleanField(label="Ξεθάμπωμα πίσω τζαμιού", required=False)
 
 
 class AccountForm(BasecoatMixin, forms.ModelForm):

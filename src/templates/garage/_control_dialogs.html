@@ -1,41 +1,27 @@
 {# The confirmations for every remote command, and the seconds counter. #}
-<dialog id="confirm-lock" class="dialog" aria-labelledby="confirm-lock-title">
+{% for d in command_dialogs %}
+<dialog id="confirm-{{ d.key }}" class="dialog" aria-labelledby="confirm-{{ d.key }}-title">
   <div>
     <header>
-      <h2 id="confirm-lock-title">Να κλειδώσει το αυτοκίνητο;</h2>
-      <p>Θα κλειδώσουν όλες οι πόρτες. Βεβαιώσου ότι δεν είναι κανείς μέσα και ότι το κλειδί δεν έχει μείνει στο αυτοκίνητο.</p>
+      <h2 id="confirm-{{ d.key }}-title">{{ d.title }}</h2>
+      <p>{{ d.text }}</p>
     </header>
     <footer>
       <button type="button" class="btn" data-variant="outline" onclick="this.closest('dialog').close()">Άκυρο</button>
-      <button type="button" class="btn"
-              hx-post="{% url 'lock-command' 'lock' %}" hx-vals='{"confirm": "yes"}'
-              hx-target="#lock-status" hx-swap="outerHTML" hx-disabled-elt="this" hx-indicator="#lock-status"
-              hx-on::before-request="this.closest('dialog').close(); document.getElementById('lock-status').scrollIntoView({behavior: 'smooth', block: 'center'})">Ναι, κλείδωσέ το</button>
+      <button type="button" class="btn" {% if d.destructive %}data-variant="destructive"{% endif %}
+              hx-post="{% url 'command-send' d.key %}" hx-vals='{"confirm": "yes"}'
+              hx-target="#{{ d.panel }}-status" hx-swap="outerHTML" hx-disabled-elt="this" hx-indicator="#{{ d.panel }}-status"
+              hx-on::before-request="this.closest('dialog').close(); document.getElementById('{{ d.panel }}-status').scrollIntoView({behavior: 'smooth', block: 'center'})">{{ d.confirm }}</button>
     </footer>
   </div>
 </dialog>
-
-<dialog id="confirm-unlock" class="dialog" aria-labelledby="confirm-unlock-title">
-  <div>
-    <header>
-      <h2 id="confirm-unlock-title">Να ξεκλειδώσει το αυτοκίνητο;</h2>
-      <p>Οι πόρτες θα ξεκλειδώσουν και όποιος είναι δίπλα θα μπορεί να το ανοίξει. Κάν' το μόνο αν εσύ ή κάποιος που εμπιστεύεσαι είναι κοντά.</p>
-    </header>
-    <footer>
-      <button type="button" class="btn" data-variant="outline" onclick="this.closest('dialog').close()">Άκυρο</button>
-      <button type="button" class="btn" data-variant="destructive"
-              hx-post="{% url 'lock-command' 'unlock' %}" hx-vals='{"confirm": "yes"}'
-              hx-target="#lock-status" hx-swap="outerHTML" hx-disabled-elt="this" hx-indicator="#lock-status"
-              hx-on::before-request="this.closest('dialog').close(); document.getElementById('lock-status').scrollIntoView({behavior: 'smooth', block: 'center'})">Ναι, ξεκλείδωσέ το</button>
-    </footer>
-  </div>
-</dialog>
+{% endfor %}
 
 <dialog id="confirm-start" class="dialog" aria-labelledby="confirm-start-title">
   <div>
     <header>
       <h2 id="confirm-start-title">Να ξεκινήσει ο κλιματισμός;</h2>
-      <p>Το αυτοκίνητο θα ανάψει τον κλιματισμό στους <strong id="confirm-start-temp"></strong> για <strong id="confirm-start-duration"></strong>.</p>
+      <p>Το αυτοκίνητο θα ανάψει τον κλιματισμό στους <strong id="confirm-start-temp"></strong> για <strong id="confirm-start-duration"></strong><span id="confirm-start-extras"></span>.</p>
     </header>
     <footer>
       <button type="button" class="btn" data-variant="outline" onclick="this.closest('dialog').close()">Άκυρο</button>
@@ -69,6 +55,10 @@
     const pick = (name) => form.elements[name].selectedOptions[0].textContent;
     document.getElementById("confirm-start-temp").textContent = pick("temperature");
     document.getElementById("confirm-start-duration").textContent = pick("duration");
+    const extras = [];
+    if (form.elements.front_defroster?.checked) extras.push("ξεθάμπωμα παρμπρίζ");
+    if (form.elements.rear_defogger?.checked) extras.push("ξεθάμπωμα πίσω τζαμιού");
+    document.getElementById("confirm-start-extras").textContent = extras.length ? `, με ${extras.join(" και ")}` : "";
     document.getElementById("confirm-start").showModal();
   }
   // Seconds since each command, while the page waits for the car.

@@ -63,7 +63,10 @@
       <a class="btn" data-variant="outline" href="https://www.google.com/maps/search/?api=1&query={{ location.latitude|floatformat:'6u' }},{{ location.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
         <c-icon name="map" size="16" />Στο Google Maps
       </a>
+      <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Recent Destinations</a>
     </div>
+    {% else %}
+    <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Recent Destinations</a>
     {% endif %}
   </div>
 </section>

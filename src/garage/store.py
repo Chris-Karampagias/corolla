@@ -76,7 +76,7 @@ def store_telemetry(vehicle, payload) -> bool:
     return created
 
 
-def store_status(vehicle, payload, health) -> bool:
+def store_status(vehicle, payload, health, lights=None) -> bool:
     recorded_at = _dt((payload or {}).get("last_update_timestamp"))
     if not recorded_at:
         return False
@@ -100,6 +100,7 @@ def store_status(vehicle, payload, health) -> bool:
             "warnings": (health or {}).get("warning") or [],
             "doors": doors,
             "windows": windows,
+            "lights": lights if lights is not None else payload.get("lights") or {},
         },
     )
     return created
@@ -241,7 +242,10 @@ def store_car(car: dict) -> dict:
         "vehicle": vehicle.pk,
         "telemetry": store_telemetry(vehicle, _payload(endpoints, "telemetry")),
         "status": store_status(
-            vehicle, _payload(endpoints, "status"), _payload(endpoints, "health_status")
+            vehicle,
+            _payload(endpoints, "status"),
+            _payload(endpoints, "health_status"),
+            lights=car.get("lights"),
         ),
         "location": store_location(vehicle, _payload(endpoints, "location")),
         "services": store_services(vehicle, _payload(endpoints, "service_history")),

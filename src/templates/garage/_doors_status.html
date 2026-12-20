@@ -1,0 +1,37 @@
+{# Doors and trunk: their state, the lock commands and their progress. Expects `p`. #}
+<div id="doors-status" class="panel p-5">
+  {% include "garage/_panel_head.html" with title="Πόρτες" %}
+
+  <div class="htmx-hide-on-request">
+    <p class="mt-4 flex items-center gap-2.5 text-3xl figure">
+      {% if p.locked %}<c-icon name="lock" size="26" class="text-good" />Κλειδωμένο
+      {% elif p.locked is False %}<c-icon name="unlock" size="26" class="text-bad" />Ξεκλείδωτο
+      {% else %}Άγνωστο{% endif %}
+    </p>
+    {% if p.open_parts %}
+    <p class="mt-2 state" data-tone="warn"><c-icon name="alert" size="14" />Ανοιχτά: {{ p.open_parts|join:", " }}</p>
+    {% elif p.snapshot %}
+    <p class="mt-2 text-sm text-muted-foreground">Πόρτες και παράθυρα κλειστά.</p>
+    {% endif %}
+
+    {% include "garage/_command_progress.html" %}
+
+    {% if vehicle and not p.polling %}
+    <div class="mt-5 flex flex-wrap gap-2">
+      <button type="button" class="btn" onclick="document.getElementById('confirm-lock').showModal()"><c-icon name="lock" size="16" />Κλείδωμα</button>
+      <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-unlock').showModal()"><c-icon name="unlock" size="16" />Ξεκλείδωμα</button>
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+      <p class="text-sm">
+        <span class="font-medium">Πορτμπαγκάζ</span>
+        <span class="text-muted-foreground">{% if p.trunk == "locked" %}κλειδωμένο{% elif p.trunk == "unlocked" %}ξεκλείδωτο{% else %}άγνωστο{% endif %}</span>
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn" data-variant="outline" data-size="sm" onclick="document.getElementById('confirm-trunk-lock').showModal()"><c-icon name="lock" size="14" />Κλείδωμα</button>
+        <button type="button" class="btn" data-variant="outline" data-size="sm" onclick="document.getElementById('confirm-trunk-unlock').showModal()"><c-icon name="unlock" size="14" />Ξεκλείδωμα</button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>

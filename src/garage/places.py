@@ -1,6 +1,7 @@
 """Where the car goes: frequent destinations and a heat map of the routes.
 
 Destinations are the trips' end points, grouped when closer than RADIUS_M.
+Recent destinations are the last RECENT trips' end points, one per trip.
 Their names come from OpenStreetMap's Nominatim, once per place (cached in
 Place), at most one request a second as its usage policy asks.
 """
@@ -16,6 +17,7 @@ from django.utils import timezone
 from .models import Place, Trip, TripRoute
 
 RADIUS_M = 250
+RECENT = 30
 CELL_DEG = 0.003  # the cache key's grid, about 300 m
 HEAT_CELL_DEG = 0.0015  # about 150 m
 NOMINATIM = (
@@ -118,6 +120,52 @@ def name_frequent(limit=12) -> int:
             defaults={
                 "latitude": cluster["lat"],
                 "longitude": cluster["lon"],
+                "name": name[:200],
+                "area": area[:200],
+                "looked_up_at": timezone.now(),
+            },
+        )
+        named += 1
+        time.sleep(1.1)
+    return named
+
+
+def recent(limit=RECENT) -> list[dict]:
+    """The last trips' destinations, newest first, with the place's name when
+    it has been looked up."""
+    trips = list(
+        Trip.objects.filter(end_lat__isnull=False, end_lon__isnull=False).order_by("-end_at")[:limit]
+    )
+    keys = {_key(t.end_lat, t.end_lon) for t in trips}
+    names = {place.key: place for place in Place.objects.filter(key__in=keys)}
+    return [
+        {
+            "trip": trip,
+            "lat": trip.end_lat,
+            "lon": trip.end_lon,
+            "key": _key(trip.end_lat, trip.end_lon),
+            "place": names.get(_key(trip.end_lat, trip.end_lon)),
+        }
+        for trip in trips
+    ]
+
+
+def name_recent(limit=RECENT) -> int:
+    """Looks up the names of recent destinations that have none yet."""
+    named, done = 0, set()
+    for item in recent(limit):
+        if (item["place"] and item["place"].looked_up_at) or item["key"] in done:
+            continue
+        done.add(item["key"])
+        try:
+            name, area = lookup(item["lat"], item["lon"])
+        except Exception:  # noqa: BLE001 - a name is a nicety
+            continue
+        Place.objects.update_or_create(
+            key=item["key"],
+            defaults={
+                "latitude": item["lat"],
+                "longitude": item["lon"],
                 "name": name[:200],
                 "area": area[:200],
                 "looked_up_at": timezone.now(),

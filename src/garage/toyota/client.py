@@ -68,9 +68,17 @@ async def fetch_all(username: str, password: str, trips_since: date | None) -> l
                     name: _dump(data) for name, data in vehicle._endpoint_data.items()
                 },
                 "trips": await _fetch_trips(vehicle, trips_since),
+                "lights": await _lights(vehicle),
             }
         )
     return cars
+
+
+async def _lights(vehicle) -> dict:
+    try:
+        return (await _status(vehicle)).get("lights") or {}
+    except Exception:  # noqa: BLE001 - the rest of the sync is still good
+        return {}
 
 
 async def _vehicle(client, vin):
@@ -87,11 +95,16 @@ async def climate(
     command: str,
     temperature: float | None = None,
     duration: int | None = None,
+    heating: dict | None = None,
 ) -> dict:
-    """Starts or stops remote climate. Returns Toyota's return code
+    """Starts or stops remote climate. `heating` turns the front defroster and
+    rear defogger on or off (the car has both). Returns Toyota's return code
     ("000000" = accepted) and the climate status read right after."""
     from pytoyoda import MyT
-    from pytoyoda.models.endpoints.climate import V2RemoteClimateControlRequestModel
+    from pytoyoda.models.endpoints.climate import (
+        HeatingOptionsModel,
+        V2RemoteClimateControlRequestModel,
+    )
     from pytoyoda.models.endpoints.common import UnitValueModel
 
     if command not in ("start", "stop"):
@@ -104,6 +117,10 @@ async def climate(
             command="start",
             duration=duration,
             temperature=UnitValueModel(unit="C", value=temperature),
+            heating_options=HeatingOptionsModel(
+                front_defroster="on" if (heating or {}).get("front_defroster") else "off",
+                rear_defogger="on" if (heating or {}).get("rear_defogger") else "off",
+            ),
             save_settings=False,
         )
     else:
@@ -162,17 +179,28 @@ async def fetch_routes(
     return routes
 
 
-# Remote door commands. The page asks for confirmation; the server refuses a
-# POST without it. Toyota's "000000" means the command reached the car.
-DOOR_COMMANDS = {"lock": "door-lock", "unlock": "door-unlock"}
+# Remote commands this car accepts (its capabilities in Toyota's vehicle
+# info: door and trunk locks, hazard lights, buzzer, vehicle finder). The page
+# asks for confirmation; the server refuses a POST without it. Toyota's
+# "000000" means the command reached the car.
+REMOTE_COMMANDS = {
+    "lock": "door-lock",
+    "unlock": "door-unlock",
+    "trunk-lock": "trunk-lock",
+    "trunk-unlock": "trunk-unlock",
+    "hazard-on": "hazard-on",
+    "hazard-off": "hazard-off",
+    "buzzer": "buzzer-warning",
+    "find": "find-vehicle",
+}
 
 
-async def door_command(username: str, password: str, vin: str, command: str) -> dict:
-    """Locks or unlocks the doors. Returns Toyota's return code and raw answer."""
+async def remote_command(username: str, password: str, vin: str, command: str) -> dict:
+    """Sends one remote command. Returns Toyota's return code and raw answer."""
     from pytoyoda import MyT
     from pytoyoda.const import VEHICLE_COMMAND_ENDPOINT
 
-    if command not in DOOR_COMMANDS:
+    if command not in REMOTE_COMMANDS:
         raise ValueError(command)
     client = MyT(username=username, password=password, use_metric=True)
     await client.login()
@@ -180,15 +208,33 @@ async def door_command(username: str, password: str, vin: str, command: str) -> 
     # No automatic retry: a command is sent once.
     answer = await vehicle._api.controller.request_json(
         "POST", VEHICLE_COMMAND_ENDPOINT, vin=vin,
-        body={"command": DOOR_COMMANDS[command]}, retry_transient=False,
+        body={"command": REMOTE_COMMANDS[command]}, retry_transient=False,
     )
     payload = answer.get("payload") or {}
     return {"return_code": payload.get("returnCode"), "answer": answer}
 
 
+async def _status(vehicle) -> dict:
+    """Doors, windows and lights. pytoyoda's model drops the lights, so this
+    reads Toyota's JSON and keeps them."""
+    from pytoyoda.const import VEHICLE_GLOBAL_REMOTE_STATUS_ENDPOINT
+    from pytoyoda.models.endpoints.status import RemoteStatusModel
+
+    raw = await vehicle._api.controller.request_json(
+        "GET", VEHICLE_GLOBAL_REMOTE_STATUS_ENDPOINT, vin=vehicle.vin
+    )
+    payload = (raw or {}).get("payload") or {}
+    status = _dump(RemoteStatusModel.model_validate(payload)) or {}
+    status["lights"] = {
+        name: (light or {}).get("status") for name, light in (payload.get("lights") or {}).items()
+    }
+    return status
+
+
 async def door_status(username: str, password: str, vin: str, wake: bool = False) -> dict:
-    """The doors' lock and open state. `wake` first asks the car to report
-    afresh (Toyota's app does this too); it changes nothing on the car."""
+    """Doors, windows and lights as the car last reported them. `wake` first
+    asks the car to report afresh (Toyota's app does this too); it changes
+    nothing on the car."""
     from pytoyoda import MyT
 
     client = MyT(username=username, password=password, use_metric=True)
@@ -200,5 +246,4 @@ async def door_status(username: str, password: str, vin: str, wake: bool = False
             await asyncio.sleep(4)
         except Exception:  # noqa: BLE001 - the plain read below still works
             pass
-    status = await vehicle._api.get_remote_status(vin)
-    return _dump(status.payload) or {}
+    return await _status(vehicle)

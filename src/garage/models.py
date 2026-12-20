@@ -61,6 +61,7 @@ class StatusSnapshot(models.Model):
     warnings = models.JSONField("Λυχνίες", default=list, blank=True)
     doors = models.JSONField("Πόρτες", default=dict, blank=True)
     windows = models.JSONField("Παράθυρα", default=dict, blank=True)
+    lights = models.JSONField("Φώτα", default=dict, blank=True)
 
     class Meta:
         verbose_name = "Κατάσταση"
@@ -139,6 +140,12 @@ class RemoteCommand(models.Model):
     class Kind(models.TextChoices):
         LOCK = "lock", "Κλείδωμα"
         UNLOCK = "unlock", "Ξεκλείδωμα"
+        TRUNK_LOCK = "trunk-lock", "Κλείδωμα πορτμπαγκάζ"
+        TRUNK_UNLOCK = "trunk-unlock", "Ξεκλείδωμα πορτμπαγκάζ"
+        HAZARD_ON = "hazard-on", "Άναμμα αλάρμ"
+        HAZARD_OFF = "hazard-off", "Σβήσιμο αλάρμ"
+        BUZZER = "buzzer", "Βομβητής"
+        FIND = "find", "Εύρεση αυτοκινήτου"
         CLIMATE_START = "climate-start", "Έναρξη κλιματισμού"
         CLIMATE_STOP = "climate-stop", "Διακοπή κλιματισμού"
 

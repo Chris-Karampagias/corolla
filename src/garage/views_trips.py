@@ -195,3 +195,26 @@ def trip_places(request):
             "total": Trip.objects.count(),
         },
     )
+
+
+@login_required
+def trip_recent(request):
+    """The last trips' destinations, to navigate back to any of them."""
+    items = places.recent()
+    return render(
+        request,
+        "garage/recent.html",
+        {
+            "items": items,
+            "markers": [
+                {
+                    "lat": item["lat"],
+                    "lon": item["lon"],
+                    "rank": i + 1,
+                    "name": (item["place"].name if item["place"] else "") or "",
+                    "when": item["trip"].end_at.astimezone(LOCAL_TZ).strftime("%-d/%-m %H:%M"),
+                }
+                for i, item in enumerate(items)
+            ],
+        },
+    )

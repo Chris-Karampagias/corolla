@@ -4,7 +4,7 @@ from django.views.generic import RedirectView
 from . import (
     views,
     views_climate,
-    views_locks,
+    views_commands,
     views_reminders,
     views_services,
     views_settings,
@@ -18,6 +18,7 @@ urlpatterns = [
     # Trips and places
     path("trips/", views_trips.trip_list, name="trips"),
     path("trips/places/", views_trips.trip_places, name="trip-places"),
+    path("trips/recent/", views_trips.trip_recent, name="trip-recent"),
     path("trips/<int:pk>/", views_trips.trip_detail, name="trip"),
     path("trips/<int:pk>/route/", views_trips.trip_route, name="trip-route"),
     # Settings and account
@@ -52,9 +53,9 @@ urlpatterns = [
     path("stats/<int:year>/<int:month>/", views_stats.stats_month, name="stats-month"),
     # Remote control: doors and climate
     path("control/", views_climate.control, name="control"),
-    path("control/doors/refresh/", views_locks.lock_refresh, name="lock-refresh"),
-    path("control/doors/<str:command>/poll/", views_locks.lock_poll, name="lock-poll"),
-    path("control/doors/<str:command>/", views_locks.lock_command, name="lock-command"),
+    path("control/command/<str:command>/", views_commands.command_send, name="command-send"),
+    path("control/command/<str:command>/poll/", views_commands.command_poll, name="command-poll"),
+    path("control/<str:name>/refresh/", views_commands.panel_refresh, name="panel-refresh"),
     path("climate/", RedirectView.as_view(pattern_name="control"), name="climate"),
     path("climate/refresh/", views_climate.climate_refresh, name="climate-refresh"),
     path("climate/<str:command>/poll/", views_climate.climate_poll, name="climate-poll"),

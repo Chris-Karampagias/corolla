@@ -101,7 +101,7 @@ def _extras(run: SyncRun, routes_limit: int):
     except Exception as error:  # noqa: BLE001
         extras["routes"] = f"σφάλμα: {type(error).__name__}: {error}"
     try:
-        extras["places"] = places.name_frequent()
+        extras["places"] = places.name_frequent() + places.name_recent()
     except Exception as error:  # noqa: BLE001
         extras["places"] = f"σφάλμα: {type(error).__name__}: {error}"
     run.stats |= extras

@@ -1,0 +1,28 @@
+{# Finding the car: hazard lights, buzzer, vehicle finder. Expects `p`. #}
+<div id="signals-status" class="panel p-5">
+  {% include "garage/_panel_head.html" with title="Εντοπισμός" %}
+
+  <div class="htmx-hide-on-request">
+    <p class="mt-4 flex items-center gap-2.5 text-xl figure">
+      {% if p.hazard == "on" %}<c-icon name="hazard" size="22" class="text-warn" />Τα αλάρμ αναβοσβήνουν
+      {% elif p.hazard == "off" %}<c-icon name="hazard" size="22" class="text-muted-foreground" />Αλάρμ σβηστά
+      {% else %}<c-icon name="hazard" size="22" class="text-muted-foreground" />Αλάρμ: άγνωστο{% endif %}
+    </p>
+
+    {% include "garage/_command_progress.html" %}
+
+    {% if vehicle and not p.polling %}
+    <div class="mt-5 flex flex-wrap gap-2">
+      {% if p.hazard == "on" %}
+      <button type="button" class="btn" onclick="document.getElementById('confirm-hazard-off').showModal()"><c-icon name="hazard" size="16" />Σβήσιμο αλάρμ</button>
+      <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-hazard-on').showModal()">Άναμμα αλάρμ</button>
+      {% else %}
+      <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-hazard-on').showModal()"><c-icon name="hazard" size="16" />Άναμμα αλάρμ</button>
+      <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-hazard-off').showModal()">Σβήσιμο αλάρμ</button>
+      {% endif %}
+      <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-buzzer').showModal()"><c-icon name="bell" size="16" />Βομβητής</button>
+      <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-find').showModal()"><c-icon name="pin" size="16" />Εύρεση</button>
+    </div>
+    {% endif %}
+  </div>
+</div>
