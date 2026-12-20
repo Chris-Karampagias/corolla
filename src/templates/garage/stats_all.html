@@ -1,0 +1,22 @@
+{% extends "app.html" %}
+
+{% block title %}Στατιστικά, όλα τα έτη · Corolla{% endblock %}
+{% block short_title %}Στατιστικά{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">Όλα τα έτη</h1>
+    <p class="mt-1 text-sm text-muted-foreground">Από την πρώτη διαδρομή μέχρι σήμερα. Διάλεξε έτος ή μήνα, ή πάτα μια στήλη.</p>
+  </div>
+  {% include "garage/_period_picker.html" %}
+</div>
+
+{% if chart.bars %}
+<div class="mt-6">{% include "garage/_compare_cards.html" %}</div>
+<div class="mt-6">{% include "garage/_hybrid_chart.html" %}</div>
+<div class="mt-8">{% include "garage/_years_table.html" %}</div>
+{% else %}
+<div class="panel mt-6 p-5"><p class="text-muted-foreground">Δεν υπάρχουν ακόμα διαδρομές.</p></div>
+{% endif %}
+{% endblock %}

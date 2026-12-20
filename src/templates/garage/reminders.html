@@ -1,19 +1,17 @@
 {% extends "app.html" %}
 {% load garage %}
 
-{% block title %}Συντήρηση · Corolla{% endblock %}
-{% block short_title %}Συντήρηση{% endblock %}
+{% block title %}Υπενθυμίσεις · Corolla{% endblock %}
+{% block short_title %}Υπενθυμίσεις{% endblock %}
 
 {% block content %}
-{% with nav_care="reminders" %}
-<div class="flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <h1 class="page-title">Συντήρηση</h1>
-    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Κάθε κανόνας στέλνει ένα email όταν πλησιάζει και άλλο ένα αν περάσει. Ελέγχονται κάθε 6 ώρες.</p>
-  </div>
-  {% include "garage/_care_tabs.html" %}
-</div>
-{% endwith %}
+<h1 class="page-title">Υπενθυμίσεις</h1>
+<p class="mt-1 max-w-prose text-sm text-muted-foreground">Κάθε κανόνας στέλνει ένα email όταν πλησιάζει και άλλο ένα αν περάσει. Ελέγχονται κάθε 6 ώρες, με βάση τα χιλιόμετρα και τη <a href="{% url 'services' %}" class="underline underline-offset-2 hover:text-foreground">συντήρηση</a> που έχει γίνει.</p>
+<p class="mt-2 text-sm">
+  {% if active_recipients %}Τα email πηγαίνουν σε {{ active_recipients }} {% if active_recipients == 1 %}παραλήπτη{% else %}παραλήπτες{% endif %}.
+  {% else %}<span class="state" data-tone="warn"><c-icon name="alert" size="14" />Δεν υπάρχει παραλήπτης, οπότε δεν στέλνεται κανένα email.</span>{% endif %}
+  <a href="{% url 'settings' %}#recipients" class="underline underline-offset-2">Αλλαγή στις Ρυθμίσεις</a>
+</p>
 
 <section class="mt-6" aria-labelledby="rules">
   <div class="flex items-center justify-between gap-2">
@@ -45,9 +43,7 @@
   </ul>
 </section>
 
-<div class="mt-8 grid gap-8 lg:grid-cols-2">
-  {% include "garage/_recipients.html" %}
-
+<div class="mt-8 max-w-2xl">
   <section aria-labelledby="sent">
     <h2 id="sent" class="section-title">Τελευταία email</h2>
     <ul class="panel mt-3">

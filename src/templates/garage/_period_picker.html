@@ -1,0 +1,17 @@
+{# Year and month at a glance: all years, one year, or one month. #}
+<form method="get" action="{% url 'stats' %}" class="flex flex-wrap items-end gap-2" aria-label="Περίοδος"
+      x-data="{ year: '{{ picker_year }}' }">
+  <label class="grid gap-1 text-xs text-muted-foreground">Έτος
+    <select name="year" class="select" x-model="year" @change="$el.form.month.value = ''; $el.form.submit()">
+      <option value="all" {% if picker_year == "all" %}selected{% endif %}>Όλα τα έτη</option>
+      {% for y in picker_years %}<option value="{{ y }}" {% if y == picker_year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="grid gap-1 text-xs text-muted-foreground">Μήνας
+    <select name="month" class="select" :disabled="year === 'all'" @change="$el.form.submit()">
+      <option value="">Όλος ο χρόνος</option>
+      {% for number, name in picker_months %}<option value="{{ number }}" {% if number == picker_month %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button type="submit" class="btn" data-variant="outline">Προβολή</button></noscript>
+</form>

@@ -1,12 +1,11 @@
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import ServiceRecordForm
-from .models import ServiceRecord, SyncRun, Vehicle
+from .models import SyncRun, Vehicle
 from .reminders import evaluate_all
 from .store import LOCAL_TZ
 from .sync import SyncBusy, sync
@@ -63,40 +62,3 @@ def sync_now(request):
         response["HX-Refresh"] = "true"
         return response
     return render(request, "garage/_sync_panel.html", {"last_run": run})
-
-
-@login_required
-def services(request, pk=None):
-    vehicle = Vehicle.objects.first()
-    record = get_object_or_404(ServiceRecord, pk=pk) if pk else None
-    if request.method == "POST" and vehicle:
-        form = ServiceRecordForm(request.POST, instance=record)
-        if form.is_valid():
-            saved = form.save(commit=False)
-            if not record:
-                saved.vehicle = vehicle
-            saved.save()
-            return redirect("services")
-    else:
-        initial = {"date": timezone.now().astimezone(LOCAL_TZ).date()}
-        if vehicle and vehicle.odometer_km and not record:
-            initial["odometer_km"] = round(vehicle.odometer_km)
-        form = ServiceRecordForm(instance=record, initial=None if record else initial)
-    return render(
-        request,
-        "garage/services.html",
-        {
-            "vehicle": vehicle,
-            "form": form,
-            "editing": record,
-            "records": ServiceRecord.objects.all() if vehicle else [],
-        },
-    )
-
-
-@login_required
-@require_POST
-def service_delete(request, pk):
-    record = get_object_or_404(ServiceRecord, pk=pk, source=ServiceRecord.Source.MANUAL)
-    record.delete()
-    return redirect("services")

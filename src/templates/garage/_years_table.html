@@ -1,0 +1,23 @@
+{# One row per year. Expects `year_rows`. #}
+<section aria-labelledby="per-year">
+  <h2 id="per-year" class="section-title">Ανά έτος</h2>
+  <div class="panel mt-3 overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Έτος</th><th class="text-right">Διαδρομές</th><th class="text-right">Απόσταση</th><th class="text-right">Οδήγηση</th><th class="text-right">Καύσιμο</th><th class="text-right">l/100 km</th><th class="text-right">Ηλεκτρικά</th><th class="text-right">Βαθμός</th></tr></thead>
+      <tbody>
+        {% for y in year_rows %}
+        <tr>
+          <td><a class="font-medium hover:underline" href="{% url 'stats-year' y.year %}">{{ y.year }}</a></td>
+          <td class="num text-right">{{ y.trips }}</td>
+          <td class="num text-right">{{ y.km|floatformat:"0g" }} km</td>
+          <td class="num text-right">{{ y.hours|floatformat:1 }} ώρες</td>
+          <td class="num text-right">{{ y.fuel|floatformat:1|default:"0" }} l</td>
+          <td class="num text-right">{{ y.consumption|floatformat:1|default:"—" }}</td>
+          <td class="num text-right">{{ y.ev_share|floatformat:0|default:"—" }}%</td>
+          <td class="num text-right">{{ y.score|floatformat:0|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

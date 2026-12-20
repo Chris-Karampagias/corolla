@@ -5,9 +5,18 @@
 {% block back %}<a href="{% url 'stats-year' year %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Όλο το {{ year }}"><c-icon name="left" /></a>{% endblock %}
 
 {% block content %}
-<div>
-  <h1 class="page-title">{{ month_name }} {{ year }}</h1>
-  <p class="mt-1 text-sm text-muted-foreground">Σε σύγκριση με τον {{ previous_name|lower }}. Πάτα μια μέρα για τις διαδρομές της.</p>
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="page-title">{{ month_name }} {{ year }}</h1>
+    <p class="mt-1 text-sm text-muted-foreground">Σε σύγκριση με τον {{ previous_name|lower }}. Πάτα μια μέρα για τις διαδρομές της.</p>
+  </div>
+  <div class="flex flex-wrap items-end gap-2">
+    {% include "garage/_period_picker.html" %}
+    <nav class="flex gap-1" aria-label="Άλλος μήνας">
+      <a class="btn" data-variant="outline" data-size="icon" href="{% url 'stats-month' previous_month.0 previous_month.1 %}" aria-label="Προηγούμενος μήνας"><c-icon name="left" size="16" /></a>
+      {% if next_month %}<a class="btn" data-variant="outline" data-size="icon" href="{% url 'stats-month' next_month.0 next_month.1 %}" aria-label="Επόμενος μήνας"><c-icon name="right" size="16" /></a>{% endif %}
+    </nav>
+  </div>
 </div>
 
 <div class="mt-6">{% with previous_label=previous_name %}{% include "garage/_compare_cards.html" %}{% endwith %}</div>

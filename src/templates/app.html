@@ -13,7 +13,8 @@
       <a href="{% url 'home' %}" {% if nav == 'home' %}aria-current="page"{% endif %}><c-icon name="home" />Αρχική</a>
       <a href="{% url 'trips' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" />Διαδρομές</a>
       <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" />Στατιστικά</a>
-      <a href="{% url 'reminders' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" />Συντήρηση</a>
+      <a href="{% url 'services' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" />Συντήρηση</a>
+      <a href="{% url 'reminders' %}" {% if nav == 'reminders' %}aria-current="page"{% endif %}><c-icon name="bell" />Υπενθυμίσεις</a>
       <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" />Έλεγχος</a>
     </nav>
     <nav class="sidenav mt-auto grid gap-1" aria-label="Λογαριασμός">
@@ -32,7 +33,9 @@
         <span class="dark:hidden"><c-icon name="moon" /></span>
         <span class="hidden dark:inline"><c-icon name="sun" /></span>
       </button>
-      <a href="{% url 'settings' %}" class="btn md:hidden" data-variant="ghost" data-size="icon" aria-label="Ρυθμίσεις"><c-icon name="settings" /></a>
+      {# Phones: reminders and settings live up here, the tab bar has room for five. #}
+      <a href="{% url 'reminders' %}" class="btn md:hidden {% if nav == 'reminders' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Υπενθυμίσεις" {% if nav == 'reminders' %}aria-current="page"{% endif %}><c-icon name="bell" /></a>
+      <a href="{% url 'settings' %}" class="btn md:hidden {% if nav == 'settings' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Ρυθμίσεις" {% if nav == 'settings' %}aria-current="page"{% endif %}><c-icon name="settings" /></a>
     </header>
 
     <main class="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
@@ -56,7 +59,7 @@
   <a href="{% url 'home' %}" {% if nav == 'home' %}aria-current="page"{% endif %}><c-icon name="home" size="22" />Αρχική</a>
   <a href="{% url 'trips' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" size="22" />Διαδρομές</a>
   <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" size="22" />Στατιστικά</a>
-  <a href="{% url 'reminders' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" size="22" />Συντήρηση</a>
+  <a href="{% url 'services' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" size="22" />Συντήρηση</a>
   <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" size="22" />Έλεγχος</a>
 </nav>
 {% endblock %}

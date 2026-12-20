@@ -1,0 +1,65 @@
+<section id="service-results" class="mt-5" aria-labelledby="history">
+  {% if form.errors %}
+  <div class="alert mb-4" data-variant="destructive"><c-icon name="alert" /><h2>Κάποιο φίλτρο δεν είναι έγκυρο: {% for field in form %}{% if field.errors %}{{ field.label }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}.</h2></div>
+  {% endif %}
+
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 id="history" class="section-title">Ιστορικό</h2>
+      <p class="text-sm text-muted-foreground">
+        {% if filters_on %}{{ records|length }} από τις {{ total }} καταχωρήσεις{% else %}{{ total }} καταχωρήσεις{% endif %}{% if cost %}, κόστος {{ cost|floatformat:"2g" }} €{% endif %}.
+        {% if filters_on %}<a href="{% url 'services' %}" class="underline underline-offset-2 hover:text-foreground">Όλες</a>{% endif %}
+      </p>
+    </div>
+    <a href="{% url 'service-new' %}" class="btn"><c-icon name="plus" size="16" />Νέα καταχώρηση</a>
+  </div>
+
+  {# Phones: a list. #}
+  <ul class="panel mt-3 sm:hidden">
+    {% for record in records %}
+    <li class="border-t border-border first:border-t-0">
+      <a href="{% url 'service-edit' record.pk %}" class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 px-4 py-3 hover:bg-muted">
+        <span class="font-medium">{{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %}, με λάδια{% endif %}</span>
+        <span class="num text-right">{{ record.cost|floatformat:"2g"|default:"" }}{% if record.cost is not None %} €{% endif %}</span>
+        <span class="text-sm text-muted-foreground">{{ record.date|date:"j/n/Y" }}{% if record.odometer_km %}, {{ record.odometer_km|floatformat:"0g" }} km{% endif %}</span>
+        <span class="text-right text-xs text-muted-foreground">{{ record.get_source_display }}</span>
+        {% if record.title or record.provider %}<span class="col-span-2 truncate text-sm text-muted-foreground">{{ record.title }}{% if record.title and record.provider %}, {% endif %}{{ record.provider }}</span>{% endif %}
+      </a>
+    </li>
+    {% empty %}
+    <li class="p-6 text-center text-sm text-muted-foreground">{% if filters_on %}Καμία καταχώρηση με αυτά τα φίλτρα.{% else %}Καμία καταχώρηση ακόμα.{% endif %}</li>
+    {% endfor %}
+  </ul>
+
+  <div class="panel mt-3 hidden overflow-x-auto sm:block">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Ημερομηνία</th>
+          <th>Είδος</th>
+          <th>Τίτλος και συνεργείο</th>
+          <th class="text-right">Χιλιόμετρα</th>
+          <th class="text-right">Κόστος</th>
+          <th>Πηγή</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in records %}
+        <tr class="cursor-pointer" onclick="if (!event.target.closest('a')) location.href='{% url 'service-edit' record.pk %}'">
+          <td class="whitespace-nowrap"><a href="{% url 'service-edit' record.pk %}" class="font-medium hover:underline">{{ record.date|date:"j/n/Y" }}</a></td>
+          <td>{{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %}<div class="text-xs text-muted-foreground">με αλλαγή λαδιών</div>{% endif %}</td>
+          <td class="max-w-64">
+            <div class="truncate">{{ record.title|default:"—" }}</div>
+            {% if record.provider %}<div class="truncate text-xs text-muted-foreground">{{ record.provider }}</div>{% endif %}
+          </td>
+          <td class="num text-right">{{ record.odometer_km|floatformat:"0g"|default:"—" }}</td>
+          <td class="num text-right">{% if record.cost is not None %}{{ record.cost|floatformat:"2g" }} €{% else %}—{% endif %}</td>
+          <td>{{ record.get_source_display }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="py-8 text-center text-muted-foreground">{% if filters_on %}Καμία καταχώρηση με αυτά τα φίλτρα.{% else %}Καμία καταχώρηση ακόμα.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

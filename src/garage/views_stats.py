@@ -47,11 +47,70 @@ def _month_days(year, month, rows):
     ]
 
 
+def _not_future(year_month):
+    now = timezone.now().astimezone(LOCAL_TZ)
+    return year_month if year_month <= (now.year, now.month) else None
+
+
+def _picker(year=None, month=None):
+    """The period picker's state: "all", one year, or one month of a year."""
+    return {
+        "picker_years": _years(),
+        "picker_months": list(enumerate(stats.MONTHS, start=1)),
+        "picker_year": year or "all",
+        "picker_month": month or "",
+    }
+
+
 @login_required
 def stats_index(request):
+    """The latest year, or where the period picker points."""
+    year, month = request.GET.get("year"), request.GET.get("month")
+    if year == "all":
+        return redirect("stats-all")
+    if year and year.isdigit():
+        if month and month.isdigit() and 1 <= int(month) <= 12:
+            return redirect("stats-month", year=int(year), month=int(month))
+        return redirect("stats-year", year=int(year))
     years = _years()
-    year = years[0] if years else timezone.now().astimezone(LOCAL_TZ).year
-    return redirect("stats-year", year=year)
+    latest = years[0] if years else timezone.now().astimezone(LOCAL_TZ).year
+    return redirect("stats-year", year=latest)
+
+
+@login_required
+def stats_all(request):
+    """Every year together: one column per month from the first trip on."""
+    trips = Trip.objects.all()
+    months = []
+    for year in sorted(_years()):
+        months += [m | {"year": year} for m in stats.by_month(trips, year)]
+    with_data = [i for i, m in enumerate(months) if m.get("trips")]
+    months = months[with_data[0]: with_data[-1] + 1] if with_data else []
+    chart = _linked(
+        stats.hybrid_bars(
+            months,
+            label=lambda r: f"{stats.MONTHS_SHORT[r['month'] - 1]} {str(r['year'])[2:]}",
+            name=lambda r: f"{stats.MONTHS[r['month'] - 1]} {r['year']}",
+        ),
+        lambda r: reverse("stats-month", args=[r["year"], r["month"]]) if r.get("trips") else "",
+    )
+    for index, bar in enumerate(chart["bars"]):
+        # Many months: label the first and every January.
+        bar["show_label"] = len(chart["bars"]) <= 12 or index == 0 or bar["row"]["month"] == 1
+        bar["initial"] = bar["label"].split()[0][0]
+    current = stats.totals(trips)
+    return render(
+        request,
+        "garage/stats_all.html",
+        {
+            "chart": chart,
+            "cards": stats.compare(current, {}),
+            "current": current,
+            "has_previous": False,
+            "year_rows": _year_rows(),
+            **_picker(),
+        },
+    )
 
 
 @login_required
@@ -79,6 +138,7 @@ def stats_year(request, year):
             "cards": stats.compare(current, previous),
             "current": current,
             "has_previous": bool(previous.get("trips")),
+            **_picker(year),
         },
     )
 
@@ -116,5 +176,8 @@ def stats_month(request, year, month):
             ),
             "trips": annotated(trips).order_by("-start_at"),
             "last_day": date(year, month, calendar.monthrange(year, month)[1]),
+            "previous_month": (prev_year, prev_month),
+            "next_month": _not_future((year, month + 1) if month < 12 else (year + 1, 1)),
+            **_picker(year, month),
         },
     )

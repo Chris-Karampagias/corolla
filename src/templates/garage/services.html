@@ -1,83 +1,48 @@
 {% extends "app.html" %}
 
-{% block title %}Ιστορικό συντήρησης · Corolla{% endblock %}
+{% block title %}Συντήρηση · Corolla{% endblock %}
 {% block short_title %}Συντήρηση{% endblock %}
 
 {% block content %}
-{% with nav_care="services" %}
-<div class="flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <h1 class="page-title">Συντήρηση</h1>
-    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Τα service της Toyota έρχονται μόνα τους. Γράψε εδώ ό,τι έγινε αλλού, π.χ. μια αλλαγή λαδιών.</p>
-  </div>
-  {% include "garage/_care_tabs.html" %}
-</div>
-{% endwith %}
+<h1 class="page-title">Συντήρηση</h1>
+<p class="mt-1 max-w-prose text-sm text-muted-foreground">Τα service της Toyota έρχονται μόνα τους. Πρόσθεσε ό,τι έγινε αλλού, π.χ. μια αλλαγή λαδιών: οι <a href="{% url 'reminders' %}" class="underline underline-offset-2 hover:text-foreground">υπενθυμίσεις</a> μετράνε από την τελευταία.</p>
+
 {% if not vehicle %}
 <div class="panel mt-6 p-5"><p>Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.</p></div>
 {% else %}
-<div class="mt-6 grid gap-8 lg:grid-cols-5">
-  <form method="post" class="card lg:col-span-2 self-start lg:order-last" action="{% if editing %}{% url 'service-edit' editing.pk %}{% else %}{% url 'services' %}{% endif %}">
-    {% csrf_token %}
-    <header>
-      <h2>{% if editing %}Επεξεργασία{% else %}Νέα καταχώρηση{% endif %}</h2>
-      <p>Μια αλλαγή λαδιών ή ένα service εδώ ξεκινάει ξανά τη μέτρηση της υπενθύμισης.</p>
-    </header>
-    <section class="grid gap-4">
-      {% for error in form.non_field_errors %}<div class="alert" data-variant="destructive"><h2>{{ error }}</h2></div>{% endfor %}
-      <div class="grid gap-4 sm:grid-cols-2">
-        <c-field :field="form.date" />
-        <c-field :field="form.odometer_km" />
-      </div>
-      <c-field :field="form.kind" />
-      <c-field :field="form.includes_oil_change" />
-      <c-field :field="form.title" />
-      <div class="grid gap-4 sm:grid-cols-2">
-        <c-field :field="form.provider" />
-        <c-field :field="form.cost" />
-      </div>
-      <c-field :field="form.notes" />
-    </section>
-    <footer class="flex gap-2">
-      <button type="submit" class="btn">Αποθήκευση</button>
-      {% if editing %}<a href="{% url 'services' %}" class="btn" data-variant="outline">Άκυρο</a>{% endif %}
-    </footer>
-  </form>
+<form id="service-filters" class="mt-6" method="get" action="{% url 'services' %}"
+      hx-get="{% url 'services' %}" hx-target="#service-results" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:500ms from:input, submit"
+      x-data="{ open: {{ filters_on|yesno:'true,false' }} }">
+  <button type="button" class="btn" data-variant="outline" @click="open = !open" :aria-expanded="open" aria-controls="service-filter-fields">
+    <c-icon name="filter" size="16" />Φίλτρα
+  </button>
+  <div id="service-filter-fields" x-show="open" x-cloak class="panel mt-3 grid gap-x-4 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <fieldset class="grid grid-cols-2 gap-2 sm:col-span-2">
+      <legend class="mb-1.5 text-sm font-medium">Ημερομηνία</legend>
+      <label class="grid gap-1 text-xs text-muted-foreground">Από{{ form.date_from }}</label>
+      <label class="grid gap-1 text-xs text-muted-foreground">Έως{{ form.date_to }}</label>
+    </fieldset>
+    <fieldset class="grid grid-cols-2 gap-2 sm:col-span-2">
+      <legend class="mb-1.5 text-sm font-medium">Χιλιόμετρα</legend>
+      <label class="grid gap-1 text-xs text-muted-foreground">Από{{ form.km_min }}</label>
+      <label class="grid gap-1 text-xs text-muted-foreground">Έως{{ form.km_max }}</label>
+    </fieldset>
+    <label class="grid gap-1 text-sm font-medium">Είδος{{ form.kind }}</label>
+    <label class="grid gap-1 text-sm font-medium">Αλλαγή λαδιών{{ form.oil }}</label>
+    <fieldset class="grid grid-cols-2 gap-2 sm:col-span-2">
+      <legend class="mb-1.5 text-sm font-medium">Κόστος (€)</legend>
+      <label class="grid gap-1 text-xs text-muted-foreground">Από{{ form.cost_min }}</label>
+      <label class="grid gap-1 text-xs text-muted-foreground">Έως{{ form.cost_max }}</label>
+    </fieldset>
+    <label class="grid gap-1 text-sm font-medium">Τίτλος{{ form.title }}</label>
+    <label class="grid gap-1 text-sm font-medium">Συνεργείο{{ form.provider }}</label>
+    <label class="grid gap-1 text-sm font-medium">Σημειώσεις{{ form.notes }}</label>
+    <label class="grid gap-1 text-sm font-medium">Πηγή{{ form.source }}</label>
+    <noscript><button type="submit" class="btn">Εφαρμογή</button></noscript>
+  </div>
+</form>
 
-  <section class="lg:col-span-3" aria-labelledby="history">
-    <h2 id="history" class="section-title">Ιστορικό</h2>
-    <div class="panel mt-3 overflow-x-auto">
-      <table class="table">
-        <thead>
-          <tr><th>Ημερομηνία</th><th>Είδος</th><th class="text-right">Χιλιόμετρα</th><th>Πηγή</th><th></th></tr>
-        </thead>
-        <tbody>
-          {% for record in records %}
-          <tr>
-            <td>{{ record.date|date:"j/n/Y" }}</td>
-            <td>
-              {{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %}, με λάδια{% endif %}
-              {% if record.title or record.provider %}<div class="text-xs text-muted-foreground">{{ record.title }}{% if record.title and record.provider %}, {% endif %}{{ record.provider }}</div>{% endif %}
-            </td>
-            <td class="text-right num">{{ record.odometer_km|floatformat:"0g"|default:"—" }}</td>
-            <td>{{ record.get_source_display }}{% if record.toyota_category %} <span class="text-xs text-muted-foreground">{{ record.toyota_category }}</span>{% endif %}</td>
-            <td class="text-right whitespace-nowrap">
-              <a href="{% url 'service-edit' record.pk %}" class="btn" data-variant="ghost" data-size="sm">Αλλαγή</a>
-              {% if record.source == "manual" %}
-              <form method="post" action="{% url 'service-delete' record.pk %}" class="inline" onsubmit="return confirm('Να διαγραφεί αυτή η καταχώρηση;')">
-                {% csrf_token %}
-                <button type="submit" class="btn" data-variant="ghost" data-size="sm">Διαγραφή</button>
-              </form>
-              {% endif %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="5" class="text-muted-foreground">Καμία καταχώρηση.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-</div>
+{% include "garage/_service_results.html" %}
 {% endif %}
 {% endblock %}
