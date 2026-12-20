@@ -146,10 +146,13 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# Email over SMTP: Brevo's relay on the server, Mailpit locally. Without
-# EMAIL_HOST emails are printed to the console instead.
+# Email: Brevo's HTTP API on the server (DigitalOcean blocks SMTP there),
+# SMTP to Mailpit locally. With neither, emails are printed to the console.
 DEFAULT_FROM_EMAIL = setting("EMAIL_FROM", "Corolla Hybrid <corolla@makematter.io>")
-if setting("EMAIL_HOST"):
+BREVO_API_KEY = setting("BREVO_API_KEY", "")
+if BREVO_API_KEY:
+    EMAIL_BACKEND = "garage.brevo.EmailBackend"
+elif setting("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = setting("EMAIL_HOST")
     EMAIL_PORT = int(setting("EMAIL_PORT", "587"))

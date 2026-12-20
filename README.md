@@ -1,6 +1,6 @@
 # Corolla
 
-Django σε docker compose στο droplet της DigitalOcean, με βάση Postgres στο Neon και email μέσω Brevo. Οι προδιαγραφές είναι στο [SPEC.md](SPEC.md).
+Django σε docker compose στο droplet της DigitalOcean, με βάση Postgres στο Neon και email μέσω του API του Brevo. Οι προδιαγραφές είναι στο [SPEC.md](SPEC.md).
 
 ## Τοπικά (Docker Desktop)
 
@@ -27,7 +27,8 @@ docker compose run --rm assets   # ξαναχτίζει την CSS μετά απ
 - `DJANGO_SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`
 - `DATABASE_URL`: το connection string του Neon
 - `TOYOTA_USERNAME`, `TOYOTA_PASSWORD`
-- Email: `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_FROM`. Για το Brevo: `smtp-relay.brevo.com`, `587`. Χωρίς `EMAIL_HOST` τα email γράφονται στο log.
+- `BREVO_API_KEY`: το API key του Brevo (`xkeysib-…`). Η DigitalOcean κόβει το SMTP, γι' αυτό τα email φεύγουν από το HTTP API του Brevo (`src/garage/brevo.py`). Τοπικά πάνε με SMTP στο Mailpit. Χωρίς κανένα από τα δύο γράφονται στο log.
+- `EMAIL_FROM`: ο αποστολέας, `Corolla Hybrid <corolla@makematter.io>`.
 
 ## Εντολές στο droplet
 

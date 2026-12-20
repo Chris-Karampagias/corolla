@@ -9,7 +9,7 @@ Toyota Corolla Hybrid 1.8, 2025. Ενημερώνεται όσο συζητάμ�
 - **Login:** το κλασικό του Django (`django.contrib.auth`).
 - **Toyota:** `pytoyoda` όπως είναι. Οι debug logs του `pytoyoda` μένουν κλειστοί, γιατί γράφουν τον κωδικό.
 - **Προγραμματισμένες εργασίες:** container `sync` που τρέχει το `manage.py sync` κάθε 6 ώρες. Όχι Celery: δεν χρειάζεται για μία δουλειά και δεν χωράει στη μνήμη.
-- **Email:** Brevo (SMTP), αποστολή από το `corolla@makematter.io`. Το makematter.io έχει ήδη επαλήθευση και DKIM του Brevo.
+- **Email:** Brevo, μέσω του HTTP API του (η DigitalOcean κόβει το SMTP στο droplet). Αποστολέας `corolla@makematter.io`, με DKIM του Brevo στο makematter.io. Τοπικά Mailpit.
 
 ## Τι δίνει το API (ελέγχθηκε στο αυτοκίνητο, 19/12/2026)
 
