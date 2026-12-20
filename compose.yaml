@@ -7,7 +7,7 @@ name: corolla-dev
 
 services:
   db:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17  # Postgres with the vector extension, like Neon
     environment:
       POSTGRES_DB: corolla
       POSTGRES_USER: corolla

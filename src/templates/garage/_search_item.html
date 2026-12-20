@@ -1,0 +1,11 @@
+{# One result of the search pop-up. #}
+<li role="presentation">
+  <a href="{{ item.url }}" id="search-result-{{ item.index }}" class="search-item" role="option" data-result
+     aria-selected="{% if item.index == 0 %}true{% else %}false{% endif %}">
+    <span class="search-icon"><c-icon name="{{ item.icon }}" size="16" /></span>
+    <span class="min-w-0 flex-1">
+      <span class="block truncate">{{ item.title_html }}</span>
+      {% if item.subtitle %}<span class="block truncate text-xs text-muted-foreground">{{ item.subtitle }}</span>{% endif %}
+    </span>
+  </a>
+</li>

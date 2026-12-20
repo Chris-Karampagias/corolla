@@ -8,7 +8,7 @@ import logging
 
 from django.core.management.base import BaseCommand, CommandError
 
-from garage import fuel, service_prices
+from garage import fuel, semantic, service_prices
 from garage.models import SyncRun
 from garage.sync import SyncBusy, sync
 
@@ -34,6 +34,10 @@ class Command(BaseCommand):
         except SyncBusy as busy:
             self.stdout.write(str(busy))
             return
+        try:
+            self.stdout.write(f"search index: {semantic.reindex()}")
+        except Exception:  # the search must never stop the sync
+            log.exception("search index failed")
         if not run.ok:
             raise CommandError(f"sync failed: {run.error}")
         self.stdout.write(f"sync ok: {run.stats}")

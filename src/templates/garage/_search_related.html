@@ -1,0 +1,12 @@
+{# The search pop-up's «Σχετικά» (garage.semantic), loaded after the keyword results. #}
+{% if items %}
+<section class="search-group" aria-labelledby="search-group-related">
+  <h3 id="search-group-related">Σχετικά</h3>
+  <ul role="presentation">
+    {% for item in items %}
+    {% include "garage/_search_item.html" %}
+    {% endfor %}
+  </ul>
+</section>
+<p class="sr-only" role="status">και {{ items|length }} σχετικά</p>
+{% endif %}

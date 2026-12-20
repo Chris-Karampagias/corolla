@@ -558,3 +558,53 @@ def _delete_stored_file(sender, instance, **kwargs):
     """The file goes with its row (also when a record or document is deleted)."""
     if instance.file:
         instance.file.storage.delete(instance.file.name)
+
+
+class VectorField(models.Field):
+    """A pgvector column, written from a list of floats (the extension is
+    enabled by the migration that adds the first one)."""
+
+    description = "Vector"
+
+    def __init__(self, *args, dimensions=None, **kwargs):
+        self.dimensions = dimensions
+        super().__init__(*args, **kwargs)
+
+    def deconstruct(self):
+        name, path, args, kwargs = super().deconstruct()
+        kwargs["dimensions"] = self.dimensions
+        return name, path, args, kwargs
+
+    def db_type(self, connection):
+        return f"vector({self.dimensions})"
+
+    def get_prep_value(self, value):
+        if value is None or isinstance(value, str):
+            return value
+        return "[" + ",".join(f"{float(x):.7g}" for x in value) + "]"
+
+    def get_placeholder(self, value, compiler, connection):
+        return "%s::vector"
+
+    def from_db_value(self, value, expression, connection):
+        if not value:
+            return None
+        return [float(x) for x in value.strip("[]").split(",")]
+
+
+class SearchEmbedding(models.Model):
+    """One thing the search box can find by meaning (garage.semantic): what
+    it shows and links to, the text that was embedded and its vector."""
+
+    key = models.CharField(max_length=120, unique=True)  # e.g. "record:12", "page:home"
+    icon = models.CharField(max_length=30)
+    title = models.CharField(max_length=300)
+    subtitle = models.CharField(max_length=300, blank=True)
+    url = models.CharField(max_length=500)
+    text = models.TextField()
+    digest = models.CharField(max_length=40)  # of the text, to embed again only what changed
+    embedding = VectorField(dimensions=1024)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.key

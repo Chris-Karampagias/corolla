@@ -219,6 +219,7 @@ window.docViewer = () => ({
   function select(index) {
     const items = results();
     if (!items.length) {
+      active = 0;
       input()?.removeAttribute("aria-activedescendant");
       return;
     }
@@ -272,6 +273,8 @@ window.docViewer = () => ({
 
   document.addEventListener("htmx:afterSwap", (event) => {
     if (event.target.id === "search-results") select(0);
+    // «Σχετικά» arrives later: keep the highlighted result, or take the first.
+    if (event.target.id === "search-related") select(active);
   });
   document.addEventListener("mousemove", (event) => {
     const item = event.target.closest?.("#search-results [data-result]");
