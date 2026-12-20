@@ -1,0 +1,43 @@
+{% extends "app.html" %}
+{# The three Trips views. Each sets title, short_title, tab_name, tab_lead and tab. #}
+
+{% block main_width %}max-w-7xl{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Διαδρομές</h1>
+
+{% with tab=request.resolver_match.url_name %}
+<div class="mt-5 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+  {# A column at the side on wide screens, a row of tabs on smaller ones. #}
+  <nav class="pagenav hidden lg:sticky lg:top-20 lg:grid" aria-label="Διαδρομές">
+    <a href="{% url 'trip-recent' %}" {% if tab == 'trip-recent' %}aria-current="page"{% endif %}>
+      <c-icon name="pin" />
+      <span><strong>Πρόσφατοι προορισμοί</strong><small>Χάρτης, ονόματα και πλοήγηση</small></span>
+    </a>
+    <a href="{% url 'trips' %}" {% if tab == 'trips' %}aria-current="page"{% endif %}>
+      <c-icon name="route" />
+      <span><strong>Όλες οι διαδρομές</strong><small>Με φίλτρα και ταξινόμηση</small></span>
+    </a>
+    <a href="{% url 'trip-places' %}" {% if tab == 'trip-places' %}aria-current="page"{% endif %}>
+      <c-icon name="map" />
+      <span><strong>Πού πηγαίνω</strong><small>Πού περνάς και πού πας συχνά</small></span>
+    </a>
+  </nav>
+
+  <div class="min-w-0">
+    <nav class="segments lg:hidden" aria-label="Διαδρομές">
+      <a href="{% url 'trip-recent' %}" {% if tab == 'trip-recent' %}aria-current="page"{% endif %}><span class="sm:hidden">Πρόσφατοι</span><span class="hidden sm:inline">Πρόσφατοι προορισμοί</span></a>
+      <a href="{% url 'trips' %}" {% if tab == 'trips' %}aria-current="page"{% endif %}><span class="sm:hidden">Όλες</span><span class="hidden sm:inline">Όλες οι διαδρομές</span></a>
+      <a href="{% url 'trip-places' %}" {% if tab == 'trip-places' %}aria-current="page"{% endif %}>Πού πηγαίνω</a>
+    </nav>
+    <div class="mt-5 lg:mt-0">
+      {# Wide screens: the open view's name, since its tab is at the side. #}
+      <h2 class="section-title hidden lg:block">{% block tab_name %}{% endblock %}</h2>
+      <p class="max-w-prose text-sm text-muted-foreground lg:mt-1">{% block tab_lead %}{% endblock %}</p>
+    </div>
+
+    {% block tab %}{% endblock %}
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

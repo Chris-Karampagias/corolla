@@ -1,18 +1,14 @@
-{% extends "app.html" %}
+{% extends "garage/trips_base.html" %}
 {% load static %}
 
 {% block title %}Πού πηγαίνω · My Corolla{% endblock %}
 {% block short_title %}Πού πηγαίνω{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 
-{% block content %}
-<div class="flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <h1 class="page-title">Πού πηγαίνω</h1>
-    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Ο χάρτης δείχνει πόσο συχνά πέρασε το αυτοκίνητο από κάθε σημείο. Η λίστα, τους προορισμούς που επαναλαμβάνονται.</p>
-  </div>
-  {% include "garage/_trips_tabs.html" %}
-</div>
+{% block tab_name %}Πού πηγαίνω{% endblock %}
+{% block tab_lead %}Ο χάρτης δείχνει πόσο συχνά πέρασε το αυτοκίνητο από κάθε σημείο. Η λίστα, τους προορισμούς που επαναλαμβάνονται.{% endblock %}
+
+{% block tab %}
 
 <section class="mt-5 overflow-hidden rounded-[1.25rem] border border-border bg-card" aria-label="Χάρτης κίνησης">
   <div class="map h-[22rem] sm:h-[30rem]" id="places-map"></div>

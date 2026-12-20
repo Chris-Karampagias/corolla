@@ -1,16 +1,12 @@
-{% extends "app.html" %}
+{% extends "garage/trips_base.html" %}
 
 {% block title %}Διαδρομές · My Corolla{% endblock %}
 {% block short_title %}Διαδρομές{% endblock %}
 
-{% block content %}
-<div class="flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <h1 class="page-title">Διαδρομές</h1>
-    <p class="mt-1 text-sm text-muted-foreground">{{ total }} διαδρομές από την Toyota. Πάτα μία για να τη δεις στον χάρτη.</p>
-  </div>
-  {% include "garage/_trips_tabs.html" %}
-</div>
+{% block tab_name %}Όλες οι διαδρομές{% endblock %}
+{% block tab_lead %}{{ total }} διαδρομές από την Toyota. Πάτα μία για να τη δεις στον χάρτη.{% endblock %}
+
+{% block tab %}
 
 <form id="trip-filters" class="mt-6" method="get" action="{% url 'trips' %}"
       hx-get="{% url 'trips' %}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true"

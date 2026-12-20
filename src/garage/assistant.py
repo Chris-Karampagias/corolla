@@ -512,9 +512,18 @@ def _inline(text: str) -> str:
     return text
 
 
+# Thousands set apart with a space (33 815) become the Greek 33.815.
+SPACED_THOUSANDS = re.compile(r"(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?![\d,.]\d)")
+
+
+def greek_numbers(text: str) -> str:
+    return SPACED_THOUSANDS.sub(lambda m: re.sub(r"[ \u00a0\u202f]", ".", m.group()), text)
+
+
 def render(text: str) -> str:
     """A small, safe subset of markdown: paragraphs, lists, tables, bold,
     links to the app's pages. Everything else is shown as text."""
+    text = greek_numbers(text)
     out, lines, i = [], text.replace("\r\n", "\n").split("\n"), 0
     while i < len(lines):
         line = lines[i].rstrip()

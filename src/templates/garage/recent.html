@@ -1,25 +1,21 @@
-{% extends "app.html" %}
+{% extends "garage/trips_base.html" %}
 {% load static %}
 
 {% block title %}Πρόσφατοι προορισμοί · My Corolla{% endblock %}
 {% block short_title %}Πρόσφατοι προορισμοί{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 
-{% block content %}
-<div class="flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <h1 class="page-title">Πρόσφατοι προορισμοί</h1>
-    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Δώσε όνομα σε έναν προορισμό, όπως «Σπίτι» ή «Δουλειά», για να τον βρίσκεις με αναζήτηση. Η πλοήγηση ανοίγει στο Google Maps.</p>
-  </div>
-  {% include "garage/_trips_tabs.html" %}
-</div>
+{% block tab_name %}Πρόσφατοι προορισμοί{% endblock %}
+{% block tab_lead %}Δώσε όνομα σε έναν προορισμό, όπως «Σπίτι» ή «Δουλειά», για να τον βρίσκεις με αναζήτηση. Η πλοήγηση ανοίγει στο Google Maps.{% endblock %}
+
+{% block tab %}
 
 {% if items or saved %}
-<div class="mt-5 grid items-start gap-4 xl:grid-cols-[1fr_26rem]"
+<div class="mt-5 grid items-start gap-4 2xl:grid-cols-[1fr_26rem]"
      x-data="{ q: '', shown: 1 }"
      x-effect="shown = [...$el.querySelectorAll('[data-search]')].filter((li) => destMatch(q, li.dataset.search)).length">
-  <section class="overflow-hidden rounded-[1.25rem] border border-border bg-card xl:sticky xl:top-20" aria-label="Χάρτης προορισμών">
-    <div class="map h-72 sm:h-[26rem] xl:h-[34rem]" id="recent-map"></div>
+  <section class="overflow-hidden rounded-[1.25rem] border border-border bg-card 2xl:sticky 2xl:top-20" aria-label="Χάρτης προορισμών">
+    <div class="map h-72 sm:h-[26rem] 2xl:h-[34rem]" id="recent-map"></div>
   </section>
 
   <div class="grid gap-5">
