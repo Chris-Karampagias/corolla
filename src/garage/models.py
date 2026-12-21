@@ -168,7 +168,12 @@ class Trip(models.Model):
 
 
 class RemoteCommand(models.Model):
-    """Every command sent to the car from the app: who, what, and Toyota's answer."""
+    """Every command sent to the car from the app: who, what, and Toyota's answer.
+
+    Toyota's "000000" only says the command reached Toyota. Whether the car
+    did it comes later, as one of Toyota's notifications ("Climate was
+    started…", "…cannot be completed while vehicle is being driven"): that
+    notification is the command's `answer` (garage.command_answers)."""
 
     class Kind(models.TextChoices):
         LOCK = "lock", "Κλείδωμα"
@@ -189,6 +194,15 @@ class RemoteCommand(models.Model):
     accepted = models.BooleanField("Η Toyota τη δέχτηκε", default=False)
     return_code = models.CharField("Κωδικός", max_length=20, blank=True)
     error = models.TextField("Σφάλμα", blank=True)
+    answer = models.ForeignKey(
+        "ToyotaNotification", verbose_name="Απάντηση αυτοκινήτου", on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="+",
+    )
+    answer_ok = models.BooleanField("Το αυτοκίνητο την έκανε", null=True, blank=True)
+    # A thread follows the car after the command (garage.command_answers.follow).
+    following = models.BooleanField("Περιμένει απάντηση", default=False)
+    # The answer was shown (on the controls or as a notice on another page).
+    answer_seen = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "Εντολή"
@@ -197,6 +211,13 @@ class RemoteCommand(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.sent_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def answer_text(self) -> str:
+        """The car's answer in Greek (garage.command_answers)."""
+        from .command_answers import text
+
+        return text(self.answer)
 
 
 class TripRoute(models.Model):
@@ -690,6 +711,7 @@ class ReminderNotice(models.Model):
 
     class Level(models.TextChoices):
         SOON = "soon", "Πλησιάζει"
+        TWO_WEEKS = "two_weeks", "Σε 14 μέρες"  # dates of the car's papers only
         OVERDUE = "overdue", "Έχει περάσει"
 
     # None for a date of the car's papers (garage.deadlines): its key is the baseline.
@@ -769,3 +791,38 @@ class SearchEmbedding(models.Model):
 
     def __str__(self):
         return self.key
+
+
+class AssistantTurn(models.Model):
+    """One question to the Βοηθός and its answer. A background thread writes
+    the answer (garage.views_assistant), so it is not lost when you leave the
+    page. A conversation is one browser session's (its key is in the session)."""
+
+    class State(models.TextChoices):
+        PENDING = "pending", "Γράφεται"
+        DONE = "done", "Απαντήθηκε"
+        FAILED = "failed", "Απέτυχε"
+
+    conversation = models.CharField(max_length=40, db_index=True)
+    user = models.ForeignKey("auth.User", on_delete=models.CASCADE, null=True, blank=True)
+    question = models.TextField("Ερώτηση")
+    answer = models.TextField("Απάντηση", blank=True)
+    state = models.CharField("Κατάσταση", max_length=10, choices=State.choices, default=State.PENDING)
+    # The answer was shown on the Βοηθός page (else a notice says it is ready).
+    seen = models.BooleanField(default=False)
+    asked_at = models.DateTimeField("Ρωτήθηκε", auto_now_add=True)
+    answered_at = models.DateTimeField("Απαντήθηκε", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Ερώτηση στον Βοηθό"
+        verbose_name_plural = "Ερωτήσεις στον Βοηθό"
+        ordering = ["asked_at", "pk"]
+
+    def __str__(self):
+        return self.question[:60]
+
+    @property
+    def answer_html(self):
+        from .assistant import render
+
+        return render(self.answer)

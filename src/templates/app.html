@@ -81,6 +81,8 @@
   </div>
 </dialog>
 
+{% include "garage/_notices.html" %}
+
 {# Bottom tab bar on phones. #}
 <nav class="tabbar md:hidden" aria-label="Κύρια πλοήγηση">
   <a href="{% url 'home' %}" {% if nav == 'home' %}aria-current="page"{% endif %}><c-icon name="home" size="22" />Αρχική</a>

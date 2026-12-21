@@ -216,8 +216,18 @@ window.docViewer = () => ({
   },
 });
 
-// --- The Βοηθός (assistant.html): your question shows at once, the answer
-// comes from /assistant/ask/ through htmx. Enter sends, Shift+Enter is a new line.
+// --- Seconds since something started (a command, a question), for every
+// element with data-since="<unix seconds>" while it waits. -----------------
+setInterval(() => {
+  for (const el of document.querySelectorAll("[data-since]")) {
+    const seconds = Math.max(0, Math.round(Date.now() / 1000 - Number(el.dataset.since)));
+    el.textContent = seconds < 120 ? `${seconds} δ.` : `${Math.floor(seconds / 60)} λ. ${seconds % 60} δ.`;
+  }
+}, 1000);
+
+// --- The Βοηθός (assistant.html): your question shows at once; the server
+// answers in the background, and the pending answer asks for itself every
+// 2 seconds, so leaving the page loses nothing. Enter sends, Shift+Enter is a new line.
 (() => {
   const form = () => document.getElementById("chat-form");
   const field = () => document.getElementById("chat-input");
@@ -246,8 +256,31 @@ window.docViewer = () => ({
     const suggestion = event.target.closest?.("[data-ask]");
     if (suggestion) send(suggestion.dataset.ask);
   });
+  // One question at a time: while an answer is being written, Enter and the
+  // button wait (the server refuses a second one too).
+  const busy = () => Boolean(document.querySelector("#chat-log [data-pending]"));
+  function syncBusy() {
+    const button = form()?.querySelector("button");
+    if (button) button.toggleAttribute("data-busy", busy());
+  }
+
+  function note(textContent) {
+    const bubble = document.createElement("div");
+    bubble.className = "chat-msg";
+    bubble.dataset.role = "assistant";
+    bubble.dataset.failed = "";
+    bubble.innerHTML = '<div class="chat-answer"><p></p></div>';
+    bubble.querySelector("p").textContent = textContent;
+    document.getElementById("chat-log").append(bubble);
+  }
+
   document.addEventListener("htmx:beforeRequest", (event) => {
     if (event.target.id !== "chat-form") return;
+    if (busy()) {
+      event.preventDefault();
+      document.querySelector("#chat-log [data-pending]")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
     const box = field();
     const bubble = document.createElement("div");
     bubble.className = "chat-msg";
@@ -259,26 +292,27 @@ window.docViewer = () => ({
     document.getElementById("chat-suggestions")?.remove();
     box.value = "";
     grow();
-    document.getElementById("chat-pending").scrollIntoView({ block: "end", behavior: "smooth" });
   });
   document.addEventListener("htmx:afterRequest", (event) => {
     if (event.target.id !== "chat-form") return;
     if (!event.detail.successful) {
-      const bubble = document.createElement("div");
-      bubble.className = "chat-msg";
-      bubble.dataset.role = "assistant";
-      bubble.dataset.failed = "";
-      bubble.innerHTML = '<div class="chat-answer"><p></p></div>';
-      bubble.querySelector("p").textContent = "Δεν μπόρεσα να απαντήσω: δεν υπάρχει σύνδεση ή ο server δεν απάντησε. Δοκίμασε ξανά.";
-      document.getElementById("chat-log").append(bubble);
+      note(event.detail.xhr?.status === 409
+        ? "Περίμενε πρώτα την απάντηση στην προηγούμενη ερώτηση."
+        : "Δεν μπόρεσα να στείλω την ερώτηση: δεν υπάρχει σύνδεση ή ο server δεν απάντησε. Δοκίμασε ξανά.");
     }
-    const last = document.getElementById("chat-log").lastElementChild;
-    last?.scrollIntoView({ block: "start", behavior: "smooth" });
+    document.getElementById("chat-log").lastElementChild?.scrollIntoView({ block: "start", behavior: "smooth" });
     field()?.focus();
+  });
+  // An answer that has just arrived: bring it into view.
+  document.addEventListener("htmx:load", (event) => {
+    const el = event.detail.elt;
+    if (el?.matches?.("#chat-log [data-answered]")) el.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (el?.closest?.("#chat-log")) syncBusy();
   });
   document.addEventListener("DOMContentLoaded", () => {
     const log = document.getElementById("chat-log");
     if (log?.lastElementChild) log.lastElementChild.scrollIntoView({ block: "start" });
+    syncBusy();
   });
 })();
 

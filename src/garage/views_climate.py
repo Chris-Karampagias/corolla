@@ -1,5 +1,8 @@
 """Remote climate. Every command is a real action on the car, so the page asks
-for confirmation and the server refuses a POST without `confirm=yes`."""
+for confirmation and the server refuses a POST without `confirm=yes`.
+
+After Toyota accepts a command, a thread follows the car until it answers
+(garage.command_answers); the panel only reads what that thread stored."""
 
 import asyncio
 
@@ -9,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from config.settings import setting
 
+from . import command_answers as answers
 from .forms import ClimateForm
 from .models import RemoteCommand, Vehicle
 
@@ -18,32 +22,35 @@ STATES = {
     "running": "Λειτουργεί",
     "stopping": "Σταματάει",
 }
+DEFAULT_TEMPERATURE = 22.0
 
 
 def _initial(vehicle):
+    """The form's start: 22 °C always (the car keeps its own last setting,
+    26 °C, which is not what we want), the car's duration and defrosters."""
     settings = (vehicle.climate_settings or {}) if vehicle else {}
-    temperature = (settings.get("temperature") or {}).get("value") or 22.0
     duration = settings.get("duration") or 10
     heating = settings.get("heating_options") or {}
     return {
-        "temperature": f"{min(max(float(temperature), 18.0), 29.0):.1f}",
+        "temperature": f"{DEFAULT_TEMPERATURE:.1f}",
         "duration": duration if duration in (10, 20, 30) else 10,
         "front_defroster": heating.get("front_defroster") == "on",
         "rear_defogger": heating.get("rear_defogger") == "on",
     }
 
 
-# After a command the page asks Toyota every POLL_S seconds, up to POLL_MAX
-# times, until the car reports the state the command asked for.
-POLL_S = 6
-POLL_MAX = 20
-WANTED = {"start": ("starting", "running"), "stop": ("stopped",)}
+# While the thread follows the car, the panel looks at the database every POLL_S.
+POLL_S = 3
 
 
-def _status_context(vehicle, message=None, tone=None, command=None, poll=None):
+def _status_context(vehicle, message=None, tone=None, record=None):
     status = (vehicle.climate_status or {}) if vehicle else {}
     target = (status.get("target_temperature") or {}).get("value")
-    reached = command and status.get("status") in WANTED[command]
+    command = record.kind.removeprefix("climate-") if record else None
+    following = answers.following(record)
+    reached = bool(record) and answers.reached(record)
+    if record and record.answer_id and not following and not record.answer_seen:
+        RemoteCommand.objects.filter(pk=record.pk).update(answer_seen=True)
     return {
         "vehicle": vehicle,
         "state": STATES.get(status.get("status"), status.get("status") or "Άγνωστη"),
@@ -53,10 +60,12 @@ def _status_context(vehicle, message=None, tone=None, command=None, poll=None):
         "tone": tone,
         # The command's progress: sent and accepted, then the car's answer.
         "command": command,
+        "record": record,
+        "answer": answers.text(record.answer) if record else "",
+        "answer_ok": record.answer_ok if record else None,
         "reached": reached,
-        "polling": bool(command) and not reached and poll is not None and poll < POLL_MAX,
-        "gave_up": bool(command) and not reached and poll is not None and poll >= POLL_MAX,
-        "poll": (poll or 0) + 1,
+        "polling": following,
+        "gave_up": bool(record) and not following and not reached and not record.answer_id,
         "poll_s": POLL_S,
     }
 
@@ -67,7 +76,7 @@ def controls_context(vehicle):
 
     return {
         "form": ClimateForm(initial=_initial(vehicle)),
-        **_status_context(vehicle),
+        **_status_context(vehicle, record=current_command(vehicle, ("climate-start", "climate-stop")) if vehicle else None),
         **commands_context(vehicle),
     }
 
@@ -76,12 +85,15 @@ def controls_context(vehicle):
 def control(request):
     """Doors and climate on one page, with the command history."""
     vehicle = Vehicle.objects.first()
+    context = controls_context(vehicle)
+    # The history below shows every answer: none is news any more.
+    RemoteCommand.objects.filter(answer__isnull=False, answer_seen=False).update(answer_seen=True)
     return render(
         request,
         "garage/control.html",
         {
-            **controls_context(vehicle),
-            "commands": RemoteCommand.objects.select_related("user")[:10],
+            **context,
+            "commands": RemoteCommand.objects.select_related("user", "answer")[:10],
         },
     )
 
@@ -142,42 +154,43 @@ def climate_command(request, command):
     if result.get("status"):
         vehicle.climate_status = result["status"]
         vehicle.save(update_fields=["climate_status"])
-    accepted = record.accepted
-    what = "Έναρξη" if command == "start" else "Διακοπή"
-    message = (
-        f"{what}: η Toyota δέχτηκε την εντολή."
-        if accepted
-        else f"{what}: η Toyota απέρριψε την εντολή (κωδικός {result.get('return_code')}). "
-        "Συνήθως φταίει ξεκλείδωτο αυτοκίνητο, ανοιχτή πόρτα, κλειδί μέσα ή ήδη σε λειτουργία."
+    if not record.accepted:
+        what = "Έναρξη" if command == "start" else "Διακοπή"
+        return render(request, "garage/_climate_status.html", _status_context(
+            vehicle,
+            f"{what}: η Toyota απέρριψε την εντολή (κωδικός {result.get('return_code')}). "
+            "Συνήθως φταίει ξεκλείδωτο αυτοκίνητο, ανοιχτή πόρτα, κλειδί μέσα ή ήδη σε λειτουργία.",
+            "bad",
+        ))
+    answers.follow(record)
+    return render(request, "garage/_climate_status.html", _status_context(vehicle, record=record))
+
+
+def current_command(vehicle, kinds):
+    """The latest command of these kinds that the page should still show:
+    followed right now, or answered in the last 10 minutes and not yet seen."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    record = (
+        RemoteCommand.objects.filter(vehicle=vehicle, kind__in=kinds, accepted=True,
+                                     sent_at__gte=timezone.now() - timedelta(minutes=10))
+        .select_related("vehicle", "answer").order_by("-sent_at").first()
     )
-    return render(
-        request,
-        "garage/_climate_status.html",
-        _status_context(
-            vehicle, message, "good" if accepted else "bad",
-            command=command if accepted else None, poll=0 if accepted else None,
-        ),
-    )
+    if record and (answers.following(record) or not record.answer_seen):
+        return record
+    return None
 
 
 @login_required
 def climate_poll(request, command):
-    """One more look at the car's state while a command is on its way."""
-    from .toyota.client import climate_status
-
+    """The command's progress, as the thread following the car stored it."""
     vehicle = Vehicle.objects.first()
-    if not vehicle or command not in WANTED:
-        return render(request, "garage/_climate_status.html", _status_context(vehicle))
-    poll = int(request.GET.get("n", "1") or 1)
-    try:
-        vehicle.climate_status = _run(climate_status(*_credentials(), vehicle.vin))
-        vehicle.save(update_fields=["climate_status"])
-    except Exception:  # noqa: BLE001 - keep waiting; one failed look is not an answer
-        pass
-    return render(
-        request, "garage/_climate_status.html",
-        _status_context(vehicle, command=command, poll=poll),
-    )
+    record = RemoteCommand.objects.filter(
+        pk=request.GET.get("c") or None, kind=f"climate-{command}",
+    ).select_related("vehicle", "answer").first()
+    return render(request, "garage/_climate_status.html", _status_context(vehicle, record=record))
 
 
 @login_required

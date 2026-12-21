@@ -1,0 +1,16 @@
+{# Notices on every page (garage.views_notices): asks again while something is on its way. #}
+<div id="notices" class="notices" aria-live="polite"
+     {% if app_notices.busy %}hx-get="{% url 'notices' %}?page={{ app_notices.page|urlencode }}" hx-trigger="load delay:4s" hx-swap="outerHTML"{% endif %}>
+  {% for n in app_notices.items %}
+  <div class="notice" data-tone="{{ n.tone }}">
+    {% if n.tone == "busy" %}<span class="spinner text-ev" aria-hidden="true"></span>
+    {% elif n.tone == "bad" %}<c-icon name="alert" size="16" class="text-bad" />
+    {% else %}<c-icon name="check" size="16" class="text-good" />{% endif %}
+    <a href="{{ n.url }}">{{ n.text }}</a>
+    {% if n.dismiss %}
+    <button type="button" class="notice-close" aria-label="Κλείσιμο"
+            hx-post="{% url 'notices-dismiss' %}" hx-vals='{"what": "{{ n.dismiss }}"}' hx-target="closest .notice" hx-swap="delete"><c-icon name="x" size="14" /></button>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>

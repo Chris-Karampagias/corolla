@@ -84,6 +84,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "garage.context.nav",
+                "garage.context.notices",
             ],
         },
     },
@@ -153,7 +154,7 @@ R2_SECRET_ACCESS_KEY = setting("R2_SECRET_ACCESS_KEY", "")
 CLOUDFLARE_ACCOUNT_ID = setting("CLOUDFLARE_ACCOUNT_ID", "")
 CLOUDFLARE_AI_TOKEN = setting("CLOUDFLARE_AI_TOKEN", "")
 # The Βοηθός's model on Workers AI.
-ASSISTANT_MODEL = setting("ASSISTANT_MODEL", "@cf/openai/gpt-oss-120b")
+ASSISTANT_MODEL = setting("ASSISTANT_MODEL", "@cf/deepseek-ai/deepseek-v4.1-flash-1214")
 
 # The prefecture whose average petrol price the fuel costs use, as the
 # Ministry's daily bulletin names it (ΝΟΜΟΣ …).

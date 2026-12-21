@@ -10,6 +10,7 @@ from . import (
     views_settings,
     views_stats,
     views_assistant,
+    views_notices,
     views_documents,
     views_search,
     views_trips,
@@ -23,6 +24,9 @@ urlpatterns = [
     path("assistant/", views_assistant.page, name="assistant"),
     path("assistant/ask/", views_assistant.ask, name="assistant-ask"),
     path("assistant/clear/", views_assistant.clear, name="assistant-clear"),
+    path("assistant/turn/<int:pk>/", views_assistant.turn, name="assistant-turn"),
+    path("notices/", views_notices.notices, name="notices"),
+    path("notices/dismiss/", views_notices.dismiss, name="notices-dismiss"),
     # Trips and places
     path("trips/", views_trips.trip_list, name="trips"),
     path("trips/places/", views_trips.trip_places, name="trip-places"),

@@ -18,12 +18,9 @@ from . import store
 from .models import RemoteCommand, Vehicle
 from .views_climate import _credentials, _run
 
-# After a command the panel looks at the car every POLL_S seconds, up to
-# POLL_MAX times. The look number WAKE_AT also asks the car to report afresh,
-# in case it has not sent its new state by itself.
-POLL_S = 5
-POLL_MAX = 12
-WAKE_AT = 2
+# While a thread follows the car after a command (garage.command_answers),
+# the panel looks at the database every POLL_S seconds.
+POLL_S = 3
 # The car's clock and ours: a report this much older than the command still
 # counts as its answer.
 CLOCK_SLACK = timedelta(seconds=60)
@@ -132,14 +129,18 @@ def _open_parts(snapshot):
     return parts
 
 
-def panel_context(vehicle, name, message=None, tone=None, command=None, poll=None, record=None):
+def panel_context(vehicle, name, message=None, tone=None, record=None):
+    """A panel's state, and the progress of its latest command (`record`):
+    sent, accepted, then the car's answer as the following thread stored it."""
+    from . import command_answers as answers
+
     snapshot = vehicle.statuses.first() if vehicle else None
-    spec = COMMANDS.get(command)
+    spec = COMMANDS.get(record.kind) if record else None
     follows = bool(spec and spec.reached)
-    fresh = snapshot is not None and (
-        record is None or snapshot.recorded_at >= record.sent_at - CLOCK_SLACK
-    )
-    reached = follows and fresh and spec.reached(snapshot)
+    following = answers.following(record)
+    reached = bool(follows and answers.reached(record))
+    if record and record.answer_id and not following and not record.answer_seen:
+        RemoteCommand.objects.filter(pk=record.pk).update(answer_seen=True)
     return {
         "name": name,
         "snapshot": snapshot,
@@ -149,24 +150,31 @@ def panel_context(vehicle, name, message=None, tone=None, command=None, poll=Non
         "open_parts": _open_parts(snapshot),
         "message": message,
         "tone": tone,
-        "command": command,
+        "command": record.kind if record else None,
+        "sent_at": record.sent_at if record else None,
         "label": spec.label if spec else "",
         "answer": spec.answer if spec else "",
+        "car_answer": answers.text(record.answer) if record else "",
+        "car_answer_ok": record.answer_ok if record else None,
         "record": record.pk if record else "",
         "follows": follows,
         "reached": reached,
-        "polling": follows and not reached and poll is not None and poll < POLL_MAX,
-        "gave_up": follows and not reached and poll is not None and poll >= POLL_MAX,
-        "poll": (poll or 0) + 1,
+        "polling": following,
+        "gave_up": bool(record) and follows and not following and not reached and not record.answer_id,
         "poll_s": POLL_S,
     }
 
 
 def commands_context(vehicle):
     """Both panels and the confirmation of every command."""
+    from .views_climate import current_command
+
+    panels = {}
+    for name in PANELS:
+        kinds = [key for key, spec in COMMANDS.items() if spec.panel == name]
+        panels[name] = panel_context(vehicle, name, record=current_command(vehicle, kinds) if vehicle else None)
     return {
-        "doors": panel_context(vehicle, "doors"),
-        "signals": panel_context(vehicle, "signals"),
+        **panels,
         "command_dialogs": [
             {"key": key, **{k: v for k, v in spec.__dict__.items() if k != "reached"}}
             for key, spec in COMMANDS.items()
@@ -212,24 +220,23 @@ def command_send(request, command):
             f"{spec.label}: η Toyota απέρριψε την εντολή (κωδικός {record.return_code or 'κανένας'}). {spec.rejected_hint}",
             "bad",
         ))
-    return _render(request, vehicle, name, panel_context(vehicle, name, command=command, poll=0, record=record))
+    from . import command_answers
+
+    command_answers.follow(record)
+    return _render(request, vehicle, name, panel_context(vehicle, name, record=record))
 
 
 @login_required
 def command_poll(request, command):
-    """One more look at the car while a command is on its way."""
+    """The command's progress, as the thread following the car stored it."""
     vehicle = Vehicle.objects.first()
     spec = COMMANDS.get(command)
     if not vehicle or not spec:
         return _render(request, vehicle, "doors", panel_context(vehicle, "doors"))
-    poll = int(request.GET.get("n", "1") or 1)
-    record = RemoteCommand.objects.filter(pk=request.GET.get("c") or None, kind=command).first()
-    try:
-        _read(vehicle, wake=poll == WAKE_AT)
-    except Exception:  # noqa: BLE001 - keep waiting; one failed look is not an answer
-        pass
-    return _render(request, vehicle, spec.panel, panel_context(
-        vehicle, spec.panel, command=command, poll=poll, record=record))
+    record = RemoteCommand.objects.filter(
+        pk=request.GET.get("c") or None, kind=command,
+    ).select_related("vehicle", "answer").first()
+    return _render(request, vehicle, spec.panel, panel_context(vehicle, spec.panel, record=record))
 
 
 @login_required

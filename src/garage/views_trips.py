@@ -104,6 +104,26 @@ def _filtered(data):
     return form, trips.order_by(order, "-start_at"), sort
 
 
+# Filters only Toyota's own trips can match (a place, a distance, a score…).
+TRIP_FILTERS = ("to", "km_min", "km_max", "min_min", "min_max", "score_min", "score_max", "cons_max", "ev_min")
+
+
+def _summary(form, trips):
+    """The totals above the list, counted like the statistics: from
+    Trip.counted, so with the estimated days (the km the odometer shows
+    without a trip from Toyota), within the chosen dates. With a filter only
+    Toyota's trips can match, the totals are of the trips shown."""
+    data = form.cleaned_data if form.is_valid() else {}
+    if any(data.get(key) not in (None, "") for key in TRIP_FILTERS):
+        return stats.totals(trips)
+    counted = Trip.counted.all()
+    if data.get("date_from"):
+        counted = counted.filter(start_at__date__gte=data["date_from"])
+    if data.get("date_to"):
+        counted = counted.filter(start_at__date__lte=data["date_to"])
+    return stats.totals(counted)
+
+
 def _query(request, **changes):
     params = request.GET.copy()
     for key, value in changes.items():
@@ -146,7 +166,7 @@ def trip_list(request):
         "form": form,
         "page": page,
         "columns": columns,
-        "summary": stats.totals(trips),
+        "summary": _summary(form, trips),
         "filters_on": filters_on,
         # The panel opens for its own fields; the place has its own line.
         "fields_on": filters_on and any(

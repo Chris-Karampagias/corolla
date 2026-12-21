@@ -48,7 +48,7 @@
 {% if deadlines %}
 <section class="mt-8" aria-labelledby="deadlines">
   <h2 id="deadlines" class="section-title">Προθεσμίες εγγράφων</h2>
-  <p class="mt-1 max-w-prose text-sm text-muted-foreground">Ασφάλιση και ΚΤΕΟ, από τα <a href="{% url 'documents' %}" class="underline underline-offset-2 hover:text-foreground">έγγραφα</a>. Email ένα μήνα πριν και αν περάσουν.</p>
+  <p class="mt-1 max-w-prose text-sm text-muted-foreground">Ασφάλιση και ΚΤΕΟ, από τα <a href="{% url 'documents' %}" class="underline underline-offset-2 hover:text-foreground">έγγραφα</a>. Email ένα μήνα πριν, ξανά 14 μέρες πριν και αν περάσουν.</p>
   {% include "garage/_deadline_list.html" %}
 </section>
 {% endif %}

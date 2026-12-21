@@ -1,4 +1,4 @@
-{# The confirmations for every remote command, and the seconds counter. #}
+{# The confirmations for every remote command. #}
 {% for d in command_dialogs %}
 <dialog id="confirm-{{ d.key }}" class="dialog" aria-labelledby="confirm-{{ d.key }}-title">
   <div>
@@ -61,12 +61,4 @@
     document.getElementById("confirm-start-extras").textContent = extras.length ? `, με ${extras.join(" και ")}` : "";
     document.getElementById("confirm-start").showModal();
   }
-  // Seconds since each command, while the page waits for the car.
-  setInterval(() => {
-    for (const [key, started] of Object.entries(window.commandStarted || {})) {
-      if (!started) continue;
-      const s = Math.round((Date.now() - started) / 1000);
-      document.querySelectorAll(`[data-elapsed="${key}"]`).forEach((el) => (el.textContent = `${s} δ.`));
-    }
-  }, 1000);
 </script>

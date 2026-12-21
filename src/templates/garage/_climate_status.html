@@ -29,27 +29,25 @@
 
     {% if command %}
     <ol class="steps mt-5" aria-label="Πρόοδος εντολής">
-      <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Η εντολή στάλθηκε</li>
+      <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>{% if command == "start" %}Έναρξη{% else %}Διακοπή{% endif %}: η εντολή στάλθηκε</li>
       <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Η Toyota τη δέχτηκε</li>
-      {% if reached %}
-      <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Το αυτοκίνητο απάντησε: {{ state|lower }}</li>
+      {% if answer %}
+      <li data-state="{% if answer_ok is False %}failed{% else %}done{% endif %}"><span class="dot"><c-icon name="{% if answer_ok is False %}x{% else %}check{% endif %}" size="12" /></span>Το αυτοκίνητο απάντησε: {{ answer }}</li>
+      {% elif reached %}
+      <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>Το αυτοκίνητο δείχνει: {{ state|lower }}</li>
       {% elif gave_up %}
-      <li data-state="failed"><span class="dot"><c-icon name="x" size="12" /></span>Το αυτοκίνητο δεν απάντησε ακόμα</li>
+      <li data-state="failed"><span class="dot"><c-icon name="x" size="12" /></span>Το αυτοκίνητο δεν απάντησε</li>
       {% else %}
-      <li data-state="now"><span class="dot"></span>Περιμένω το αυτοκίνητο… <span class="num text-muted-foreground" data-elapsed="climate"></span></li>
+      <li data-state="now"><span class="dot"></span>Περιμένω την απάντηση του αυτοκινήτου… <span class="num text-muted-foreground" data-since="{{ record.sent_at|date:'U' }}"></span></li>
       {% endif %}
     </ol>
-    {% if gave_up %}
-    <p class="mt-3 text-sm text-muted-foreground">Η εντολή έφτασε στην Toyota, αλλά το αυτοκίνητο δεν έχει αλλάξει κατάσταση. Πάτα «Ανανέωση» σε λίγο· αν δεν ξεκίνησε, ίσως είναι ξεκλείδωτο ή κάποια πόρτα είναι ανοιχτή.</p>
-    {% endif %}
     {% if polling %}
-    <div hx-get="{% url 'climate-poll' command %}?n={{ poll }}" hx-trigger="load delay:{{ poll_s }}s"
+    <p class="mt-3 text-xs text-muted-foreground">Μπορεί να αργήσει έως 2 λεπτά. Αν φύγεις από τη σελίδα, η απάντηση θα σε περιμένει.</p>
+    <div hx-get="{% url 'climate-poll' command %}?c={{ record.pk }}" hx-trigger="load delay:{{ poll_s }}s"
          hx-target="#climate-status" hx-swap="outerHTML"></div>
+    {% elif gave_up %}
+    <p class="mt-3 text-sm text-muted-foreground">Η εντολή έφτασε στην Toyota, αλλά το αυτοκίνητο δεν έστειλε απάντηση. Πάτα «Ανανέωση» σε λίγο· αν δεν ξεκίνησε, ίσως είναι ξεκλείδωτο ή κάποια πόρτα είναι ανοιχτή.</p>
     {% endif %}
-    <script>
-      {% if poll == 1 %}window.commandStarted = window.commandStarted || {}; window.commandStarted.climate = Date.now();{% endif %}
-      {% if not polling %}if (window.commandStarted) window.commandStarted.climate = null;{% endif %}
-    </script>
     {% elif message %}
     <div class="alert mt-5" {% if tone == "bad" %}data-variant="destructive"{% endif %} role="status">
       <c-icon name="{% if tone == 'bad' %}alert{% else %}check{% endif %}" />

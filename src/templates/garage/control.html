@@ -20,9 +20,12 @@
       <div class="min-w-0">
         <p class="font-medium">{{ item.get_kind_display }}</p>
         <p class="text-sm text-muted-foreground">{{ item.sent_at|date:"j M, H:i" }}{% if item.user %}, από {{ item.user.get_username }}{% endif %}</p>
+        {% if item.answer_text %}<p class="mt-0.5 text-sm">Το αυτοκίνητο απάντησε: {{ item.answer_text }}</p>{% endif %}
       </div>
-      {% if item.accepted %}<span class="state" data-tone="good"><c-icon name="check" size="14" />Εστάλη</span>
-      {% else %}<span class="state" data-tone="bad" title="{{ item.error|default:item.return_code }}"><c-icon name="x" size="14" />Απέτυχε</span>{% endif %}
+      {% if not item.accepted %}<span class="state" data-tone="bad" title="{{ item.error|default:item.return_code }}"><c-icon name="x" size="14" />Απορρίφθηκε</span>
+      {% elif item.answer_ok is False %}<span class="state" data-tone="bad" title="{{ item.answer_text }}"><c-icon name="x" size="14" />Δεν έγινε</span>
+      {% elif item.answer_ok %}<span class="state" data-tone="good" title="{{ item.answer_text }}"><c-icon name="check" size="14" />Έγινε</span>
+      {% else %}<span class="state"><c-icon name="check" size="14" />Εστάλη</span>{% endif %}
     </li>
     {% empty %}
     <li class="p-4 text-sm text-muted-foreground">Δεν έχει σταλεί ακόμα καμία εντολή από εδώ.</li>

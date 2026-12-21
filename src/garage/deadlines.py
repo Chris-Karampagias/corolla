@@ -1,8 +1,9 @@
 """Dates the car's papers run out: the insurance and the technical check (ΚΤΕΟ).
 
 They are listed on the reminders and insurance pages, given to the Βοηθός,
-and emailed a month before and once they have passed: one email per date and
-level, kept as a ReminderNotice without a rule (its baseline is the key).
+and emailed a month before, 14 days before and once they have passed: one
+email per date and level, kept as a ReminderNotice without a rule (its
+baseline is the key).
 """
 
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from django.urls import reverse
 from .models import InsurancePolicy, NotificationRecipient, ReminderNotice, ServiceRecord, Vehicle
 
 SOON_DAYS = 30
+LAST_CALL_DAYS = 14  # a second email, two weeks before
 KTEO_FIRST_YEARS = 4  # the first check, from the first registration
 KTEO_EVERY_YEARS = 2
 
@@ -35,6 +37,17 @@ class Deadline:
         if self.days < 0:
             return "overdue"
         return "soon" if self.days <= SOON_DAYS else "ok"
+
+    @property
+    def email_level(self) -> str | None:
+        """Which email is due: a month before, 14 days before, or overdue."""
+        if self.days < 0:
+            return ReminderNotice.Level.OVERDUE
+        if self.days <= LAST_CALL_DAYS:
+            return ReminderNotice.Level.TWO_WEEKS
+        if self.days <= SOON_DAYS:
+            return ReminderNotice.Level.SOON
+        return None
 
     @property
     def when(self) -> str:
@@ -117,17 +130,20 @@ def deadlines(vehicle: Vehicle | None, today: date | None = None) -> list[Deadli
 
 
 def notify(vehicle: Vehicle) -> list[ReminderNotice]:
-    """Email each deadline that is a month away or past, once per level."""
+    """Email each deadline a month before, 14 days before and once it has
+    passed, once per level. A date first seen at 10 days gets only the
+    14-day email."""
     from .mail import MailError, send
 
     recipients = list(NotificationRecipient.objects.filter(active=True).values_list("email", flat=True))
     notices = []
     for deadline in deadlines(vehicle):
-        if deadline.state == "ok" or not recipients:
+        level = deadline.email_level
+        if not level or not recipients:
             continue
-        if ReminderNotice.objects.filter(rule=None, vehicle=vehicle, baseline=deadline.key, level=deadline.state).exists():
+        if ReminderNotice.objects.filter(rule=None, vehicle=vehicle, baseline=deadline.key, level=level).exists():
             continue
-        verb = "Έχει περάσει" if deadline.state == "overdue" else "Πλησιάζει"
+        verb = "Έχει περάσει" if level == ReminderNotice.Level.OVERDUE else "Πλησιάζει"
         subject = f"{verb}: {deadline.title} · {vehicle}"
         text = "\n".join([
             f"{deadline.title}: {deadline.date:%d/%m/%Y}, {deadline.when}.",
@@ -141,7 +157,7 @@ def notify(vehicle: Vehicle) -> list[ReminderNotice]:
             except MailError as error:
                 errors.append(f"{address}: {error}")
         notices.append(ReminderNotice.objects.create(
-            rule=None, vehicle=vehicle, baseline=deadline.key, label=deadline.title, level=deadline.state,
+            rule=None, vehicle=vehicle, baseline=deadline.key, label=deadline.title, level=level,
             recipients=recipients, ok=not errors, error="\n".join(errors),
         ))
     return notices

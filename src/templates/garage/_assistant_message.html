@@ -1,9 +1,0 @@
-{# One message of the Βοηθός (garage.assistant). #}
-{% if message.role == "user" %}
-<div class="chat-msg" data-role="user"><p>{{ message.content|linebreaksbr }}</p></div>
-{% else %}
-<div class="chat-msg" data-role="assistant"{% if failed %} data-failed{% endif %}>
-  <span class="chat-avatar" aria-hidden="true"><c-icon name="chat" size="15" /></span>
-  <div class="chat-answer">{{ message.html }}</div>
-</div>
-{% endif %}

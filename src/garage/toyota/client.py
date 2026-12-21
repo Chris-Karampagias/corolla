@@ -231,6 +231,50 @@ async def _status(vehicle) -> dict:
     return status
 
 
+class Follower:
+    """One Toyota session that looks at the car again and again after a
+    command: its climate or doors, and Toyota's notifications, where the car's
+    answer to the command arrives. Sync: each look runs on the session's own
+    event loop and returns, so the caller can use the database between looks
+    (Django refuses it while a loop is running)."""
+
+    def __init__(self, username: str, password: str, vin: str):
+        self.loop = asyncio.new_event_loop()
+        self.vin = vin
+        self.vehicle = self.loop.run_until_complete(self._login(username, password))
+
+    async def _login(self, username, password):
+        from pytoyoda import MyT
+
+        client = MyT(username=username, password=password, use_metric=True)
+        await client.login()
+        return await _vehicle(client, self.vin)
+
+    async def _look(self, climate: bool, doors: bool, wake: bool) -> dict:
+        api = self.vehicle._api
+        out = {}
+        if climate:
+            out["climate"] = _dump((await api.get_climate_status(self.vin)).payload) or {}
+        if doors:
+            if wake:
+                try:
+                    await api.refresh_vehicle_status(self.vin)
+                    await asyncio.sleep(4)
+                except Exception:  # noqa: BLE001 - the plain read still works
+                    pass
+            out["status"] = await _status(self.vehicle)
+        # As the sync stores them (store.store_notifications).
+        out["notifications"] = (_dump(await api.get_notifications(self.vin)) or {}).get("payload") or []
+        return out
+
+    def look(self, climate: bool = False, doors: bool = False, wake: bool = False) -> dict:
+        """{"climate": …, "status": …, "notifications": […]}, as asked."""
+        return self.loop.run_until_complete(self._look(climate, doors, wake))
+
+    def close(self):
+        self.loop.close()
+
+
 async def door_status(username: str, password: str, vin: str, wake: bool = False) -> dict:
     """Doors, windows and lights as the car last reported them. `wake` first
     asks the car to report afresh (Toyota's app does this too); it changes

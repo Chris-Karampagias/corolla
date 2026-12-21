@@ -95,10 +95,18 @@ def sync(trigger=SyncRun.Trigger.MANUAL) -> SyncRun:
 
 
 def _extras(run: SyncRun, routes_limit: int):
-    """Trip routes and place names; neither ever fails the sync."""
-    from . import places, routes
+    """Trip routes, place names, and the car's answers to commands nobody
+    followed to the end; none ever fails the sync."""
+    from . import command_answers, places, routes
 
     extras = {}
+    try:
+        extras["command_answers"] = sum(
+            command_answers.match(vehicle)
+            for vehicle in Vehicle.objects.filter(pk__in=[c["vehicle"] for c in run.stats.get("cars", [])])
+        )
+    except Exception as error:  # noqa: BLE001
+        extras["command_answers"] = f"σφάλμα: {type(error).__name__}: {error}"
     try:
         extras["routes"] = routes.fetch_missing(routes_limit, _credentials())
     except Exception as error:  # noqa: BLE001

@@ -1,10 +1,5 @@
-{# Every remote command, with its confirmation. Used on the home page and on Έλεγχος. #}
+{# Every remote command, with its confirmation. Used on the home page and on Έλεγχος. The climate comes first. #}
 <div class="grid items-start gap-4 lg:grid-cols-2">
-  <div class="grid gap-4">
-    {% include "garage/_doors_status.html" with p=doors %}
-    {% include "garage/_signals_status.html" with p=signals %}
-  </div>
-
   <div class="panel p-5">
     {% include "garage/_climate_status.html" %}
     <form id="climate-form" class="mt-5 border-t border-border pt-5" onsubmit="return false" aria-label="Κλιματισμός">
@@ -22,6 +17,11 @@
         <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-stop').showModal()">Διακοπή</button>
       </div>
     </form>
+  </div>
+
+  <div class="grid gap-4">
+    {% include "garage/_doors_status.html" with p=doors %}
+    {% include "garage/_signals_status.html" with p=signals %}
   </div>
 </div>
 

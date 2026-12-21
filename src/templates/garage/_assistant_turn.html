@@ -1,0 +1,17 @@
+{# One question to the Βοηθός and its answer. `answer_only`: just the answer (the page already shows the question). #}
+{% if not answer_only %}<div class="chat-msg" data-role="user"><p>{{ turn.question|linebreaksbr }}</p></div>{% endif %}
+{% if turn.state == "pending" %}
+<div class="chat-msg" data-role="assistant" data-pending
+     hx-get="{% url 'assistant-turn' turn.pk %}" hx-trigger="load delay:{{ poll_s }}s" hx-swap="outerHTML">
+  <span class="chat-avatar" aria-hidden="true"><c-icon name="chat" size="15" /></span>
+  <div class="chat-answer">
+    <p class="chat-thinking">Ψάχνω στα δεδομένα… <span class="num" data-since="{{ turn.asked_at|date:'U' }}"></span></p>
+    <p class="text-xs text-muted-foreground">Μπορείς να αλλάξεις σελίδα· η απάντηση θα σε περιμένει εδώ.</p>
+  </div>
+</div>
+{% else %}
+<div class="chat-msg" data-role="assistant"{% if turn.state == "failed" %} data-failed{% endif %}{% if answer_only %} data-answered{% endif %}>
+  <span class="chat-avatar" aria-hidden="true"><c-icon name="chat" size="15" /></span>
+  <div class="chat-answer">{{ turn.answer_html }}</div>
+</div>
+{% endif %}
