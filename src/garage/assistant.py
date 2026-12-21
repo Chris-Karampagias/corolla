@@ -3,10 +3,10 @@ model on Cloudflare Workers AI from the app's own data.
 
 The model gets a short sheet of facts (the car now, what is due, the app's
 pages) and tools that only read: the figures of a period, trips, frequent
-destinations, maintenance, petrol prices, the documents (all their text, the
-manual too: the owner wants every detail searchable), the insurance and the
-registration. It cannot change anything or send the car a command. Trips go
-with place names, never coordinates.
+destinations, maintenance, petrol prices, the documents (all their text: the
+owner wants every detail searchable), the manual looked up through its index,
+the insurance and the registration. It cannot change anything or send the car
+a command. Trips go with place names, never coordinates.
 """
 
 import inspect
@@ -39,7 +39,7 @@ log = logging.getLogger(__name__)
 MODEL = "@cf/openai/gpt-oss-120b"
 MAX_ROUNDS = 5
 HISTORY = 12  # earlier messages sent with each question
-MAX_RESULT = 9000  # characters of one tool's answer
+MAX_RESULT = 12000  # characters of one tool's answer: the manual's pages are long
 
 WEEKDAYS = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο", "Κυριακή"]
 SUGGESTIONS = [
@@ -373,6 +373,20 @@ def tool_documents(query: str = "", category: str = "") -> dict:
             "note": "Τα by_meaning είναι τα πιο κοντινά σε νόημα, όχι σίγουρα σχετικά: διάλεξε όσα απαντούν."}
 
 
+def tool_manual(query: str, language: str = "el") -> dict:
+    """The owner's manual for a question: the index entries that name it, the
+    text of the pages they point to, and the pages those refer to."""
+    from . import manual
+
+    found = manual.answer_pages(query, language)
+    note = ("Απάντησε μόνο από το text των pages και specifications. Αν συνεχίζει σε άλλη σελίδα (more_pages, "
+            "see_also, →Σελ.), διάβασέ τη με το document. Αν δεν απαντούν, ψάξε ξανά με τις λέξεις του εγχειριδίου.")
+    if found.get("variants"):
+        note += (" Το εγχειρίδιο έχει χωριστές εκδοχές (variants) και δεν ξέρουμε ποια έχει το δικό μας: "
+                 "δώσε σύντομα την καθεμία με τη σελίδα της, και πες πώς καταλαβαίνει κανείς ποια έχει.")
+    return found | {"note": note}
+
+
 def tool_document(id: int, page: int = 0) -> dict:
     """One document: its details and its text, or the text of a page and the next."""
     document = Document.objects.filter(pk=id).first()
@@ -452,10 +466,17 @@ TOOLS = {
     "maintenance": (tool_maintenance, "Συντήρηση: ιστορικό με κόστη και ανταλλακτικά, τι έχουμε ξοδέψει, "
                     "τα επόμενα service της Toyota με τιμές και ημερομηνίες, οι ενδιάμεσες αλλαγές λαδιών, "
                     "οι υπενθυμίσεις και το προβλεπόμενο κόστος 12 μηνών και 5 ετών.", {}),
+    "manual": (tool_manual, "Το εγχειρίδιο οδηγιών του αυτοκινήτου: για κάθε ερώτηση για το πώς λειτουργεί κάτι, "
+               "τι κάνω αν…, ενδείξεις και λυχνίες, ρυθμίσεις, πιέσεις, χωρητικότητες, συντήρηση από τον οδηγό. "
+               "Ψάχνει στο αλφαβητικό ευρετήριο του εγχειριδίου και δίνει το κείμενο των σελίδων του.", {
+                   "query": {"type": "string", "description": "Το θέμα με λίγες λέξεις, κατά προτίμηση με τους "
+                             "όρους του εγχειριδίου, π.χ. «σκασμένο ελαστικό», «θύρα πλήρωσης καυσίμου»"},
+                   "language": {"type": "string", "enum": ["el", "en"],
+                                "description": "el το ελληνικό (πρώτα), en το αγγλικό με αγγλικό query"}}),
     "documents": (tool_documents, "Έγγραφα του αυτοκινήτου (άδεια, ασφάλιση και όροι, αποδείξεις, τιμολόγια, "
                   "φορολογικά, εγχειρίδιο οδηγιών στα ελληνικά και αγγλικά, τεχνικά): χωρίς query η λίστα· με "
-                  "query τα έγγραφα και τα αποσπάσματα που ταιριάζουν, με λέξεις και με νόημα. Για κάθε ερώτηση "
-                  "για το πώς δουλεύει κάτι στο αυτοκίνητο, ψάξε το εγχειρίδιο εδώ.", {
+                  "query τα έγγραφα και τα αποσπάσματα που ταιριάζουν, με λέξεις και με νόημα. Για το πώς "
+                  "λειτουργεί κάτι στο αυτοκίνητο κάλεσε πρώτα το manual.", {
                       "query": {"type": "string", "description": "Λέξεις ή ερώτηση, π.χ. «πίεση ελαστικών»"},
                       "category": {"type": "string", "enum": [c for c, _ in Document.Category.choices]}}),
     "document": (tool_document, "Ένα έγγραφο με όλο το κείμενό του, ή μια σελίδα του (και την επόμενη).", {
@@ -515,6 +536,17 @@ def facts() -> str:
         first = first_registration(vehicle)
         if first:
             lines.append(f"Πρώτη ταξινόμηση: {_when(first)}.")
+        # What tells which rows of the manual's tables are ours.
+        for row in vehicle.specs or []:
+            if not isinstance(row, dict):
+                continue
+            label, value = str(row.get("label", "")), row.get("value", "")
+            if label == "Engine Code":
+                lines.append(f"Κωδικός κινητήρα: {value} ({row.get('group', '')}).")
+            elif label.startswith("Ελαστικά του αυτοκινήτου"):
+                lines.append(f"{label}: {value}.")
+            elif str(row.get("group", "")).startswith("Από το εγχειρίδιο"):
+                lines.append(f"Εγχειρίδιο για το δικό μας, {label}: {value}.")
         if vehicle.plate:
             lines.append(f"Αριθμός κυκλοφορίας: {vehicle.plate}. Αριθμός πλαισίου (VIN): {vehicle.vin}.")
         for deadline in deadlines(vehicle):
@@ -571,8 +603,25 @@ SYSTEM = """Είσαι ο Βοηθός της εφαρμογής My Corolla, π�
 - Λίστες με παύλες ή μικρό πίνακα markdown όταν βοηθά. Χωρίς επικεφαλίδες.
 - Μπορείς να βάλεις συνδέσμους markdown μόνο σε διαδρομές που ξεκινούν με / (οι σελίδες παρακάτω και τα \
 link των εργαλείων).
-- Για ερωτήσεις για το πώς λειτουργεί κάτι στο αυτοκίνητο (ενδείξεις, ρυθμίσεις, πιέσεις, χωρητικότητες), \
-ψάξε στα έγγραφα: πρώτα στο ελληνικό εγχειρίδιο οδηγιών. Πες από ποια σελίδα το πήρες, με τον σύνδεσμό της.
+- Τα στοιχεία παρακάτω τα λες μόνο όταν αφορούν την ερώτηση.
+- Για ερωτήσεις για το αυτοκίνητο (πώς λειτουργεί κάτι, τι κάνω αν…, ενδείξεις, ρυθμίσεις, πιέσεις, \
+χωρητικότητες) κάλεσε το manual. Απάντησε μόνο με ό,τι γράφουν οι σελίδες που διάβασες, με τα βήματα και \
+τους όρους τους· μη συμπληρώνεις τίποτα από γενικές γνώσεις, ούτε ένα βήμα. Αν η σελίδα συνεχίζει ή \
+παραπέμπει σε άλλη (→Σελ.), διάβασε κι εκείνη. Οι γραμμές «Εγχειρίδιο για το δικό μας» στα στοιχεία \
+είναι οι τιμές των πινάκων του για το δικό μας αυτοκίνητο, διαβασμένες σωστά: όταν απαντούν, δώσ' τες \
+ακριβώς όπως είναι, όλες τις σχετικές, με τη σελίδα τους. Άλλες τιμές (πιέσεις, χωρητικότητες, διαστάσεις) δίνουν οι \
+σελίδες specifications: διάλεξε ό,τι ταιριάζει στο δικό μας αυτοκίνητο (τον κωδικό κινητήρα, το μέγεθος \
+των ελαστικών του) και πες ποιο διάλεξες. Δώσε όλες τις γραμμές του πίνακα που ισχύουν για εμάς (π.χ. \
+κάθε ταχύτητα και κάθε τύπο), όχι μόνο μία. Κάθε γραμμή δίνει τις τιμές με τη σειρά των στηλών της \
+κεφαλίδας (π.χ. πρώτα του μπροστινού τροχού, μετά του πίσω)· μη μαντεύεις τι σημαίνει μια σήμανση \
+(π.χ. «Τύπος A») αν δεν το γράφει η σελίδα: πες ό,τι γράφει για το πού φαίνεται.
+- Το εγχειρίδιο καλύπτει πολλές εκδοχές. Το «Το όχημά σας…» μέσα σε ενότητα για μία εκδοχή (π.χ. «οχήματα \
+χωρίς ρεζέρβα») αφορά μόνο εκείνη, όχι οπωσδήποτε το δικό μας. Πες ποια ισχύει για εμάς μόνο αν το γράφουν \
+τα στοιχεία· αλλιώς πες τες σύντομα και πώς το καταλαβαίνει κανείς.
+- Σύνδεσμο και αριθμό σελίδας βάζεις μόνο για σελίδα που διάβασες και που γράφει αυτό που λες. Μην \
+αποδίδεις σε έγγραφο κάτι που δεν γράφει.
+- Αν οι σελίδες δεν απαντούν, ψάξε ξανά με άλλες λέξεις· αν πάλι δεν βρεις, πες ότι δεν το βρήκες στο \
+εγχειρίδιο, αντί να απαντήσεις από μνήμης.
 - Το κόστος βενζίνης είναι εκτίμηση: τα λίτρα κάθε διαδρομής επί τη μέση τιμή της αμόλυβδης 95 του νομού \
 εκείνη τη μέρα.
 - Δεν μπορείς να στείλεις εντολές στο αυτοκίνητο (κλείδωμα, κλιματισμός, φλας κ.λπ.) ούτε να αλλάξεις \
@@ -588,11 +637,14 @@ class AssistantError(Exception):
     pass
 
 
-def _complete(messages: list[dict], tools: bool = True) -> dict:
+def _complete(messages: list[dict], tools: bool = True, effort: str = "low") -> dict:
     import urllib.request
 
-    body = {"model": MODEL, "messages": messages, "max_tokens": 2000, "temperature": 0.2,
-            "reasoning_effort": "low"}  # about half the time, same answers
+    # Low is about half the time with the same answers, but reading the
+    # manual's pages and tables closely takes high: lower ones misread the
+    # columns and fill in steps of their own.
+    body = {"model": MODEL, "messages": messages, "max_tokens": 6000 if effort == "high" else 2000,
+            "temperature": 0.2, "reasoning_effort": effort}
     if tools:
         body["tools"] = _tool_specs()
     request = urllib.request.Request(
@@ -601,7 +653,7 @@ def _complete(messages: list[dict], tools: bool = True) -> dict:
         headers={"Authorization": f"Bearer {settings.CLOUDFLARE_AI_TOKEN}", "Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=45) as response:
+        with urllib.request.urlopen(request, timeout=90 if effort == "high" else 45) as response:
             data = json.load(response)
         return data["choices"][0]["message"]
     except Exception as error:
@@ -618,7 +670,8 @@ def answer(history: list[dict], question: str) -> tuple[str, list[str]]:
     messages.append({"role": "user", "content": question})
     used = []
     for round_ in range(MAX_ROUNDS + 1):
-        message = _complete(messages, tools=round_ < MAX_ROUNDS)
+        message = _complete(messages, tools=round_ < MAX_ROUNDS,
+                            effort="high" if "manual" in used else "low")
         calls = message.get("tool_calls") or []
         if not calls:
             text = (message.get("content") or "").strip()
