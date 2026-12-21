@@ -152,6 +152,8 @@ R2_SECRET_ACCESS_KEY = setting("R2_SECRET_ACCESS_KEY", "")
 # that may only use Workers AI. Without them the search finds by words only.
 CLOUDFLARE_ACCOUNT_ID = setting("CLOUDFLARE_ACCOUNT_ID", "")
 CLOUDFLARE_AI_TOKEN = setting("CLOUDFLARE_AI_TOKEN", "")
+# The Βοηθός's model on Workers AI.
+ASSISTANT_MODEL = setting("ASSISTANT_MODEL", "@cf/openai/gpt-oss-120b")
 
 # The prefecture whose average petrol price the fuel costs use, as the
 # Ministry's daily bulletin names it (ΝΟΜΟΣ …).

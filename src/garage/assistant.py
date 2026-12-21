@@ -9,6 +9,7 @@ the insurance and the registration. It cannot change anything or send the car
 a command. Trips go with place names, never coordinates.
 """
 
+import ast
 import inspect
 import json
 import logging
@@ -36,7 +37,7 @@ from .store import LOCAL_TZ
 
 log = logging.getLogger(__name__)
 
-MODEL = "@cf/openai/gpt-oss-120b"
+MODEL = settings.ASSISTANT_MODEL
 MAX_ROUNDS = 5
 HISTORY = 12  # earlier messages sent with each question
 MAX_RESULT = 12000  # characters of one tool's answer: the manual's pages are long
@@ -448,8 +449,47 @@ def tool_registration() -> dict:
     }
 
 
+CALC_OPS = {
+    ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b,
+    ast.Div: lambda a, b: a / b,
+}
+
+
+def _evaluate(node):
+    if isinstance(node, ast.Expression):
+        return _evaluate(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return node.value
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+        value = _evaluate(node.operand)
+        return -value if isinstance(node.op, ast.USub) else value
+    if isinstance(node, ast.BinOp) and type(node.op) in CALC_OPS:
+        return CALC_OPS[type(node.op)](_evaluate(node.left), _evaluate(node.right))
+    raise ValueError("only numbers, + - * / and brackets")
+
+
+def tool_calculate(expression: str) -> dict:
+    """Arithmetic, exactly: one expression or several split by ";"."""
+    results = []
+    for part in str(expression)[:500].split(";")[:10]:
+        if not part.strip():
+            continue
+        text = part.replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-")
+        text = re.sub(r"(\d),(\d)", r"\1.\2", text)  # the Greek decimal comma
+        text = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", text)
+        try:
+            value = _evaluate(ast.parse(text.strip(), mode="eval"))
+            results.append({"expression": part.strip(), "result": round(value, 4)})
+        except (SyntaxError, ValueError, ZeroDivisionError, TypeError) as error:
+            results.append({"expression": part.strip(), "error": str(error) or "δεν υπολογίζεται"})
+    return {"results": results}
+
+
 DATE = {"type": "string", "description": "YYYY-MM-DD"}
 TOOLS = {
+    "calculate": (tool_calculate, "Αριθμομηχανή: κάνει τις πράξεις ακριβώς. Αριθμοί, + - * / % και παρενθέσεις, "
+                  "π.χ. «43 * 25%; 43 - 30; 13 / 43 * 100». Πολλές πράξεις χωρίζονται με ;", {
+                      "expression": {"type": "string", "description": "Οι πράξεις, χωρισμένες με ;"}}),
     "stats": (tool_stats, "Χιλιόμετρα, διαδρομές, ώρες, λίτρα, κόστος βενζίνης, κατανάλωση, ποσοστό ηλεκτρικής "
               "οδήγησης, μέση ταχύτητα και βαθμολογία οδήγησης για μια περίοδο. Για έτος δίνει και κάθε μήνα.", {
                   "period": {"type": "string", "description": "YYYY για έτος, YYYY-MM για μήνα, all για όλα. "
@@ -601,6 +641,14 @@ SYSTEM = """Είσαι ο Βοηθός της εφαρμογής My Corolla, π�
 στα δεδομένα, πες το.
 - Αριθμοί με ελληνική μορφή (1.234,5), χρήματα σε € με δύο δεκαδικά, ημερομηνίες σαν 2/10/2027, χωρίς κενά.
 - Λίστες με παύλες ή μικρό πίνακα markdown όταν βοηθά. Χωρίς επικεφαλίδες.
+- Κάθε πράξη την κάνεις με το calculate, όχι από μνήμης. Πρώτα σκέψου τι σημαίνει κάθε αριθμός της \
+ερώτησης, λύσε το πρόβλημα ολόκληρο και έλεγξε ότι τα αποτελέσματα συμφωνούν μεταξύ τους· μετά γράψε μόνο \
+τη λύση, χωρίς δοκιμές που εγκατέλειψες.
+- Τα λίτρα που μπαίνουν σε ένα γέμισμα είναι όσα έλειπαν: μέσα υπήρχαν η χωρητικότητα μείον αυτά.
+- Μην εικάζεις αιτίες που δεν γράφουν τα δεδομένα ή το εγχειρίδιο.
+- Πράξεις σε απλό κείμενο, μέσα στην πρόταση: «43 L × 25% ≈ 10,8 L». Ποτέ LaTeX ($, \\[, \\text, \\times): \
+η σελίδα δεν το δείχνει.
+- Μην προτείνεις λειτουργίες της εφαρμογής που δεν υπάρχουν στις σελίδες παρακάτω.
 - Μπορείς να βάλεις συνδέσμους markdown μόνο σε διαδρομές που ξεκινούν με / (οι σελίδες παρακάτω και τα \
 link των εργαλείων).
 - Τα στοιχεία παρακάτω τα λες μόνο όταν αφορούν την ερώτηση.
@@ -637,13 +685,13 @@ class AssistantError(Exception):
     pass
 
 
-def _complete(messages: list[dict], tools: bool = True, effort: str = "low") -> dict:
+def _complete(messages: list[dict], tools: bool = True, effort: str = "medium") -> dict:
     import urllib.request
 
-    # Low is about half the time with the same answers, but reading the
-    # manual's pages and tables closely takes high: lower ones misread the
-    # columns and fill in steps of their own.
-    body = {"model": MODEL, "messages": messages, "max_tokens": 6000 if effort == "high" else 2000,
+    # Low is quicker but gets word problems wrong (which number is what), and
+    # reading the manual's pages and tables closely takes high: lower ones
+    # misread the columns and fill in steps of their own.
+    body = {"model": MODEL, "messages": messages, "max_tokens": 6000 if effort == "high" else 3000,
             "temperature": 0.2, "reasoning_effort": effort}
     if tools:
         body["tools"] = _tool_specs()
@@ -671,10 +719,13 @@ def answer(history: list[dict], question: str) -> tuple[str, list[str]]:
     used = []
     for round_ in range(MAX_ROUNDS + 1):
         message = _complete(messages, tools=round_ < MAX_ROUNDS,
-                            effort="high" if "manual" in used else "low")
+                            effort="high" if "manual" in used else "medium")
         calls = message.get("tool_calls") or []
         if not calls:
             text = (message.get("content") or "").strip()
+            if not text and "manual" in used:
+                # High effort can spend all its tokens thinking: once more, at medium.
+                text = (_complete(messages, tools=False, effort="medium").get("content") or "").strip()
             if not text:
                 raise AssistantError("empty answer")
             return text, used
@@ -722,14 +773,61 @@ def greek_numbers(text: str) -> str:
     return SPACED_THOUSANDS.sub(lambda m: re.sub(r"[ \u00a0\u202f]", ".", m.group()), text)
 
 
+# The model sometimes writes its sums in LaTeX, which the page would show as
+# code: they become plain text, a display formula on a line of its own.
+TEX_DISPLAY = re.compile(r"\\\[(.+?)\\\]|\$\$(.+?)\$\$", re.S)
+TEX_INLINE = re.compile(r"\\\((.+?)\\\)")
+TEX_TEXT = re.compile(r"\\(?:text|mathrm|textbf|mathbf|operatorname)\s*\{([^{}]*)\}")
+TEX_FRAC = re.compile(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}")
+TEX_SYMBOLS = {
+    "times": "\u00d7", "cdot": "\u00b7", "approx": "\u2248", "div": "\u00f7", "pm": "\u00b1", "le": "\u2264", "leq": "\u2264", "ge": "\u2265",
+    "geq": "\u2265", "neq": "\u2260", "to": "\u2192", "rightarrow": "\u2192", "Rightarrow": "\u21d2", "%": "%", "\u20ac": "\u20ac",
+    "euro": "\u20ac", "circ": "\u00b0", "degree": "\u00b0", "quad": " ", "qquad": " ", ",": " ", ";": " ", ":": " ",
+    "!": "", " ": " ", "left": "", "right": "",
+}
+TEX_SYMBOL = re.compile(r"\\([A-Za-z]+|[^A-Za-z\n])")
+
+
+def _symbol(match) -> str:
+    return TEX_SYMBOLS.get(match.group(1), match.group(0))
+
+
+def _tex(text: str) -> str:
+    text = TEX_TEXT.sub(r"\1", text)
+    text = TEX_FRAC.sub(r"\1/\2", text)
+    text = TEX_TEXT.sub(r"\1", text)
+    text = TEX_SYMBOL.sub(_symbol, text)
+    text = re.sub(r"[{}]", "", text)
+    return re.sub(r"[ \t]*\n[ \t]*|[ \t]{2,}", " ", text).strip()
+
+
+def plain_math(text: str) -> str:
+    if "\\" not in text and "$$" not in text:
+        return text
+    text = TEX_DISPLAY.sub(lambda m: f"\n\n{_tex(m.group(1) or m.group(2))}\n\n", text)
+    text = TEX_INLINE.sub(lambda m: _tex(m.group(1)), text)
+    # Commands left outside any delimiters.
+    text = TEX_TEXT.sub(r"\1", text)
+    return TEX_SYMBOL.sub(_symbol, text)
+
+
+# A page cited in lenticular brackets, 【/documents/92/?page=111】, becomes a link.
+CITED = re.compile(r"【\s*(/[^】\s]+)\s*】")
+
+
+def _cited(match) -> str:
+    page = re.search(r"[?&]page=(\d+)", match.group(1))
+    return f" [{'σελ. ' + page.group(1) if page else 'σύνδεσμος'}]({match.group(1)})"
+
+
 def render(text: str) -> str:
     """A small, safe subset of markdown: paragraphs, lists, tables, bold,
     links to the app's pages. Everything else is shown as text."""
-    text = greek_numbers(text)
-    out, lines, i = [], text.replace("\r\n", "\n").split("\n"), 0
+    text = greek_numbers(plain_math(CITED.sub(_cited, text.replace("\r\n", "\n"))))
+    out, lines, i = [], text.split("\n"), 0
     while i < len(lines):
         line = lines[i].rstrip()
-        if not line.strip():
+        if not line.strip() or re.fullmatch(r"\s*([-*_])(\s*\1){2,}\s*", line):  # blank, or a rule
             i += 1
             continue
         if line.lstrip().startswith("|") and i + 1 < len(lines) and re.match(r"^\s*\|?\s*:?-{2,}", lines[i + 1]):
