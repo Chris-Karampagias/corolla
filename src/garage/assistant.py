@@ -708,6 +708,39 @@ def _complete(messages: list[dict], tools: bool = True, effort: str = "medium") 
         raise AssistantError(str(error)) from error
 
 
+# Some models (DeepSeek) at times write their tool calls in their own markup
+# inside the text instead of as tool_calls:
+#   <｜DSML｜invoke name="manual"><｜DSML｜parameter name="query" string="true">…
+MARKUP = re.compile(r"<[｜|]DSML[｜|]")
+MARKUP_INVOKE = re.compile(r"<[｜|]DSML[｜|]\s*invoke\s+name=\"([^\"]+)\"[^>]*>(.*?)</[｜|]DSML[｜|]\s*invoke\s*>", re.S)
+MARKUP_PARAMETER = re.compile(
+    r"<[｜|]DSML[｜|]\s*parameter\s+name=\"([^\"]+)\"([^>]*)>(.*?)</[｜|]DSML[｜|]\s*parameter\s*>", re.S)
+LAST_ROUND = ("Δεν μπορείς να καλέσεις άλλα εργαλεία. Απάντησε τώρα στην ερώτηση με ό,τι βρήκες· αν κάτι "
+              "δεν το βρήκες, πες το.")
+
+
+def _markup_calls(text: str) -> list[dict]:
+    calls = []
+    for i, (name, body) in enumerate(MARKUP_INVOKE.findall(text)):
+        arguments = {}
+        for key, attributes, value in MARKUP_PARAMETER.findall(body):
+            value = value.strip()
+            if 'string="true"' not in attributes:
+                try:
+                    value = json.loads(value)
+                except ValueError:
+                    pass
+            arguments[key] = value
+        calls.append({"id": f"markup-{i}", "type": "function",
+                      "function": {"name": name, "arguments": json.dumps(arguments, ensure_ascii=False)}})
+    return calls
+
+
+def _without_markup(text: str) -> str:
+    found = MARKUP.search(text)
+    return text[:found.start()] if found else text
+
+
 def answer(history: list[dict], question: str) -> tuple[str, list[str]]:
     """The reply to a question, given the earlier messages ({"role", "content"});
     also the tools it used."""
@@ -718,14 +751,21 @@ def answer(history: list[dict], question: str) -> tuple[str, list[str]]:
     messages.append({"role": "user", "content": question})
     used = []
     for round_ in range(MAX_ROUNDS + 1):
-        message = _complete(messages, tools=round_ < MAX_ROUNDS,
-                            effort="high" if "manual" in used else "medium")
+        last = round_ == MAX_ROUNDS
+        if last:
+            messages.append({"role": "user", "content": LAST_ROUND})
+        message = _complete(messages, tools=not last, effort="high" if "manual" in used else "medium")
+        content = message.get("content") or ""
         calls = message.get("tool_calls") or []
+        if not calls and not last and MARKUP.search(content):
+            calls = _markup_calls(content)
+        content = _without_markup(content)
+        message["content"] = content
         if not calls:
-            text = (message.get("content") or "").strip()
+            text = content.strip()
             if not text and "manual" in used:
                 # High effort can spend all its tokens thinking: once more, at medium.
-                text = (_complete(messages, tools=False, effort="medium").get("content") or "").strip()
+                text = _without_markup(_complete(messages, tools=False, effort="medium").get("content") or "").strip()
             if not text:
                 raise AssistantError("empty answer")
             return text, used
