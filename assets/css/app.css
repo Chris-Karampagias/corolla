@@ -297,6 +297,52 @@ html.dark {
     color: var(--ev);
   }
 
+  /* Phones: the side navigation as a drawer from the left (app.html). */
+  .sidedrawer {
+    width: min(18rem, 85vw);
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+  }
+  .sidedrawer::backdrop {
+    background: rgb(10 14 19 / 0.5);
+    backdrop-filter: blur(2px);
+  }
+  html:has(.sidedrawer[open]) {
+    overflow: hidden;
+  }
+  .sidedrawer-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    height: 100%;
+    padding: calc(1.25rem + env(safe-area-inset-top)) 0.75rem calc(1.25rem + env(safe-area-inset-bottom));
+    border-right: 1px solid var(--border);
+    background: var(--background);
+    overflow-y: auto;
+  }
+  .sidedrawer[open] .sidedrawer-panel {
+    animation: sidedrawer-in 0.2s ease-out;
+  }
+  .sidedrawer-close {
+    position: absolute;
+    top: calc(0.875rem + env(safe-area-inset-top));
+    right: 0.5rem;
+  }
+  .sidedrawer .sidenav a {
+    padding-block: 0.625rem;
+  }
+  @keyframes sidedrawer-in {
+    from { transform: translateX(-100%); }
+  }
+
+
   /* A page's own views in a column at its side (Maintenance). */
   .pagenav {
     gap: 0.375rem;
@@ -967,6 +1013,7 @@ html.dark {
   }
   @media (prefers-reduced-motion: reduce) {
     .chat-thinking { animation: none; }
+    .sidedrawer[open] .sidedrawer-panel { animation: none; }
   }
 
   .search-pending {

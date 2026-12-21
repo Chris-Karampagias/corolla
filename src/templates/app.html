@@ -5,28 +5,25 @@
 <div class="md:grid md:grid-cols-[15rem_1fr]">
   {# Side column, from md up. #}
   <aside class="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-border px-3 py-5 md:flex">
-    <a href="{% url 'home' %}" class="flex items-center gap-2.5 px-3 text-[1.125rem] font-semibold tracking-tight">
-      <img src="{% static 'pwa/icon-192.png' %}" alt="" width="28" height="28" class="rounded-lg">
-      My Corolla
-    </a>
-    <nav class="sidenav grid gap-1" aria-label="Κύρια πλοήγηση">
-      <a href="{% url 'home' %}" {% if nav == 'home' %}aria-current="page"{% endif %}><c-icon name="home" />Αρχική</a>
-      <a href="{% url 'trip-recent' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" />Διαδρομές</a>
-      <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" />Στατιστικά</a>
-      <a href="{% url 'services' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" />Συντήρηση</a>
-      <a href="{% url 'documents' %}" {% if nav == 'papers' %}aria-current="page"{% endif %}><c-icon name="folder" />Έγγραφα</a>
-      <a href="{% url 'reminders' %}" {% if nav == 'reminders' %}aria-current="page"{% endif %}><c-icon name="bell" />Υπενθυμίσεις</a>
-      <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" />Έλεγχος</a>
-      <a href="{% url 'assistant' %}" {% if nav == 'assistant' %}aria-current="page"{% endif %}><c-icon name="chat" />Βοηθός</a>
-    </nav>
-    <nav class="sidenav mt-auto grid gap-1" aria-label="Λογαριασμός">
-      <a href="{% url 'settings' %}" {% if nav == 'settings' %}aria-current="page"{% endif %}><c-icon name="settings" />Ρυθμίσεις</a>
-    </nav>
+    {% include "_sidenav.html" %}
   </aside>
+
+  {# Phones: the same navigation in a drawer, from the menu button in the header. #}
+  <dialog id="sidenav" class="sidedrawer md:hidden" aria-label="Μενού" onclick="if (event.target === this && event.clientX > this.offsetWidth) this.close()">
+    <div class="sidedrawer-panel">
+      <button type="button" class="btn sidedrawer-close" data-variant="ghost" data-size="icon" aria-label="Κλείσιμο μενού"
+              onclick="this.closest('dialog').close()"><c-icon name="x" /></button>
+      {% include "_sidenav.html" %}
+    </div>
+  </dialog>
 
   <div class="min-w-0">
     <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur md:px-8"
             style="padding-top: env(safe-area-inset-top)">
+      <button type="button" class="btn -ml-2 md:hidden" data-variant="ghost" data-size="icon" aria-label="Μενού"
+              aria-haspopup="dialog" aria-controls="sidenav" onclick="document.getElementById('sidenav').showModal()">
+        <c-icon name="menu" />
+      </button>
       {% block back %}{% endblock %}
       <p class="min-w-0 flex-1 truncate font-semibold tracking-tight md:hidden">{% block short_title %}My Corolla{% endblock %}</p>
       <div class="hidden flex-1 md:block"></div>
@@ -40,11 +37,6 @@
         <span class="dark:hidden"><c-icon name="moon" /></span>
         <span class="hidden dark:inline"><c-icon name="sun" /></span>
       </button>
-      {# Phones: the assistant, documents, reminders and settings live up here, the tab bar has room for five. #}
-      <a href="{% url 'assistant' %}" class="btn md:hidden {% if nav == 'assistant' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Βοηθός" {% if nav == 'assistant' %}aria-current="page"{% endif %}><c-icon name="chat" /></a>
-      <a href="{% url 'documents' %}" class="btn md:hidden {% if nav == 'papers' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Έγγραφα" {% if nav == 'papers' %}aria-current="page"{% endif %}><c-icon name="folder" /></a>
-      <a href="{% url 'reminders' %}" class="btn md:hidden {% if nav == 'reminders' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Υπενθυμίσεις" {% if nav == 'reminders' %}aria-current="page"{% endif %}><c-icon name="bell" /></a>
-      <a href="{% url 'settings' %}" class="btn md:hidden {% if nav == 'settings' %}bg-accent{% endif %}" data-variant="ghost" data-size="icon" aria-label="Ρυθμίσεις" {% if nav == 'settings' %}aria-current="page"{% endif %}><c-icon name="settings" /></a>
     </header>
 
     <main class="mx-auto w-full {% block main_width %}max-w-5xl{% endblock %} px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
