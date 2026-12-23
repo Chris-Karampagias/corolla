@@ -3,19 +3,20 @@
 {% block title %}Ρυθμίσεις · My Corolla{% endblock %}
 {% block short_title %}Ρυθμίσεις{% endblock %}
 
+
 {% block content %}
 <h1 class="page-title">Ρυθμίσεις</h1>
 
-<div class="mt-6 grid max-w-2xl gap-8">
+<div class="mt-6 gap-x-6 lg:columns-2 [&>*]:mb-8 [&>*]:break-inside-avoid">
   <section aria-labelledby="look">
-    <h2 id="look" class="section-title">Εμφάνιση</h2>
+    <h2 id="look" class="section-title flex items-center gap-2.5"><c-icon name="sun" size="20" />Εμφάνιση</h2>
     <div class="panel mt-3 p-4" x-data="{ mode: corollaTheme.mode() }">
       <fieldset>
         <legend class="text-sm text-muted-foreground">Θέμα</legend>
         <div class="segments mt-2" role="radiogroup">
           {% for value, label in themes %}
-          <a href="#" role="radio" :aria-checked="mode === '{{ value }}'" :aria-current="mode === '{{ value }}' ? 'page' : null"
-             @click.prevent="corollaTheme.set('{{ value }}'); mode = '{{ value }}'">{{ label }}</a>
+          <a href="#" role="radio" aria-label="{{ label }}" :aria-checked="mode === '{{ value }}'" :aria-current="mode === '{{ value }}' ? 'page' : null"
+             @click.prevent="corollaTheme.set('{{ value }}'); mode = '{{ value }}'"><c-icon name="{% if value == 'light' %}sun{% elif value == 'dark' %}moon{% else %}mobile{% endif %}" size="20" />{{ label }}</a>
           {% endfor %}
         </div>
       </fieldset>
@@ -24,18 +25,18 @@
   </section>
 
   <section aria-labelledby="account">
-    <h2 id="account" class="section-title">Λογαριασμός</h2>
+    <h2 id="account" class="section-title flex items-center gap-2.5"><c-icon name="user" size="20" />Λογαριασμός</h2>
     <form method="post" class="panel mt-3 grid gap-4 p-4">
       {% csrf_token %}
       <input type="hidden" name="action" value="email">
       <p class="text-sm">Συνδεδεμένος ως <strong>{{ request.user.get_username }}</strong></p>
       <c-field :field="account_form.email" />
-      <div><button type="submit" class="btn">Αποθήκευση email</button></div>
+      <div><button type="submit" class="btn"><c-icon name="check" />Αποθήκευση email</button></div>
     </form>
   </section>
 
   <section aria-labelledby="password">
-    <h2 id="password" class="section-title">Κωδικός</h2>
+    <h2 id="password" class="section-title flex items-center gap-2.5"><c-icon name="key" size="20" />Κωδικός</h2>
     <form method="post" class="panel mt-3 grid gap-4 p-4">
       {% csrf_token %}
       <input type="hidden" name="action" value="password">
@@ -43,14 +44,14 @@
       <c-field :field="password_form.old_password" />
       <c-field :field="password_form.new_password1" />
       <c-field :field="password_form.new_password2" />
-      <div><button type="submit" class="btn">Αλλαγή κωδικού</button></div>
+      <div><button type="submit" class="btn"><c-icon name="key" />Αλλαγή κωδικού</button></div>
     </form>
   </section>
 
   {% include "garage/_recipients.html" %}
 
   <section aria-labelledby="app">
-    <h2 id="app" class="section-title">Εφαρμογή στο κινητό</h2>
+    <h2 id="app" class="section-title flex items-center gap-2.5"><c-icon name="mobile" size="20" />Εφαρμογή στο κινητό</h2>
     <div class="panel mt-3 p-4 text-sm">
       <p>Στο iPhone: Safari, κουμπί κοινοποίησης, «Προσθήκη στην οθόνη Αφετηρίας».</p>
       <p class="mt-1">Στο Android: Chrome, μενού, «Εγκατάσταση εφαρμογής».</p>
@@ -59,7 +60,7 @@
   </section>
 
   <section aria-labelledby="data">
-    <h2 id="data" class="section-title">Δεδομένα</h2>
+    <h2 id="data" class="section-title flex items-center gap-2.5"><c-icon name="database" size="20" />Δεδομένα</h2>
     <div class="panel mt-3 grid gap-3 p-4">
       <p class="text-sm text-muted-foreground">Τα στοιχεία έρχονται από την Toyota κάθε 6 ώρες. Μαζί έρχονται και οι νέες διαδρομές με τον χάρτη τους.</p>
       {% include "garage/_sync_panel.html" %}
@@ -68,7 +69,7 @@
 
   <form method="post" action="{% url 'logout' %}">
     {% csrf_token %}
-    <button type="submit" class="btn" data-variant="outline"><c-icon name="logout" size="16" />Αποσύνδεση</button>
+    <button type="submit" class="btn" data-variant="outline"><c-icon name="logout" />Αποσύνδεση</button>
   </form>
 </div>
 {% endblock %}

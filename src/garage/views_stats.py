@@ -56,7 +56,11 @@ def _picker(year=None, month=None):
     """The period picker's state: "all", one year, or one month of a year."""
     return {
         "picker_years": _years(),
-        "picker_months": list(enumerate(stats.MONTHS, start=1)),
+        "picker_months": [
+            {"number": number, "name": name, "short": stats.MONTHS_SHORT[number - 1],
+             "future": bool(year) and not _not_future((year, number))}
+            for number, name in enumerate(stats.MONTHS, start=1)
+        ],
         "picker_year": year or "all",
         "picker_month": month or "",
     }

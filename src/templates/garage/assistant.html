@@ -12,7 +12,7 @@
     </div>
     {% if turns %}
     <form method="post" action="{% url 'assistant-clear' %}">{% csrf_token %}
-      <button class="btn" data-variant="outline" data-size="sm"><c-icon name="plus" size="15" />Νέα συζήτηση</button>
+      <button class="btn" data-variant="outline"><c-icon name="plus" />Νέα συζήτηση</button>
     </form>
     {% endif %}
   </div>
@@ -27,8 +27,8 @@
   {% if not turns %}
   <div id="chat-suggestions" class="chat-suggestions">
     <p class="text-sm text-muted-foreground">Για παράδειγμα:</p>
-    <div class="mt-2 flex flex-wrap gap-2">
-      {% for suggestion in suggestions %}<button type="button" class="chat-suggestion" data-ask="{{ suggestion }}">{{ suggestion }}</button>{% endfor %}
+    <div class="mt-2 grid gap-2 sm:grid-cols-2">
+      {% for suggestion in suggestions %}<button type="button" class="chat-suggestion" data-ask="{{ suggestion }}"><span class="icon-tile"><c-icon name="chat" /></span>{{ suggestion }}</button>{% endfor %}
     </div>
   </div>
   {% endif %}

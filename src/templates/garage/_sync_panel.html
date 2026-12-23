@@ -1,8 +1,8 @@
 <div id="sync-panel" class="flex flex-wrap items-center gap-3">
-  <button type="button" class="btn" data-variant="outline" data-size="sm"
+  <button type="button" class="btn" data-variant="outline"
           hx-post="{% url 'sync' %}" hx-target="#sync-panel" hx-swap="outerHTML"
           hx-disabled-elt="this" hx-indicator="#sync-panel">
-    <span class="htmx-hide-on-request"><c-icon name="refresh" size="16" /></span>
+    <span class="htmx-hide-on-request"><c-icon name="refresh" /></span>
     <span class="spinner show-on-request"></span>
     Φέρε τα στοιχεία τώρα
   </button>

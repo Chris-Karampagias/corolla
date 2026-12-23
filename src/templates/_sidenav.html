@@ -1,19 +1,19 @@
 {# The side navigation: the column from md up and the drawer on phones (app.html). #}
 {% load static %}
-<a href="{% url 'home' %}" class="flex items-center gap-2.5 px-3 text-[1.125rem] font-semibold tracking-tight">
-  <img src="{% static 'pwa/icon-192.png' %}" alt="" width="28" height="28" class="rounded-lg">
+<a href="{% url 'home' %}" class="flex items-center gap-3 px-2.5 text-[1.1875rem] font-semibold tracking-tight">
+  <img src="{% static 'pwa/icon-192.png' %}" alt="" width="36" height="36" class="rounded-[0.625rem]">
   My Corolla
 </a>
-<nav class="sidenav grid gap-1" aria-label="Κύρια πλοήγηση">
-  <a href="{% url 'home' %}" {% if nav == 'home' %}aria-current="page"{% endif %}><c-icon name="home" />Αρχική</a>
-  <a href="{% url 'trip-recent' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" />Διαδρομές</a>
-  <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" />Στατιστικά</a>
-  <a href="{% url 'services' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" />Συντήρηση</a>
-  <a href="{% url 'documents' %}" {% if nav == 'papers' %}aria-current="page"{% endif %}><c-icon name="folder" />Έγγραφα</a>
-  <a href="{% url 'reminders' %}" {% if nav == 'reminders' %}aria-current="page"{% endif %}><c-icon name="bell" />Υπενθυμίσεις</a>
-  <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" />Έλεγχος</a>
-  <a href="{% url 'assistant' %}" {% if nav == 'assistant' %}aria-current="page"{% endif %}><c-icon name="chat" />Βοηθός</a>
+<nav class="sidenav grid gap-0.5" aria-label="Κύρια πλοήγηση">
+  <a href="{% url 'home' %}" {% if nav == 'home' %}aria-current="page"{% endif %}><c-icon name="home" size="20" />Αρχική</a>
+  <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" size="20" />Έλεγχος</a>
+  <a href="{% url 'trip-recent' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" size="20" />Διαδρομές</a>
+  <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" size="20" />Στατιστικά</a>
+  <a href="{% url 'services' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" size="20" />Συντήρηση</a>
+  <a href="{% url 'documents' %}" {% if nav == 'papers' %}aria-current="page"{% endif %}><c-icon name="folder" size="20" />Έγγραφα</a>
+  <a href="{% url 'reminders' %}" {% if nav == 'reminders' %}aria-current="page"{% endif %}><c-icon name="bell" size="20" />Υπενθυμίσεις</a>
+  <a href="{% url 'assistant' %}" {% if nav == 'assistant' %}aria-current="page"{% endif %}><c-icon name="chat" size="20" />Βοηθός</a>
 </nav>
-<nav class="sidenav mt-auto grid gap-1" aria-label="Λογαριασμός">
-  <a href="{% url 'settings' %}" {% if nav == 'settings' %}aria-current="page"{% endif %}><c-icon name="settings" />Ρυθμίσεις</a>
+<nav class="sidenav mt-auto grid gap-0.5" aria-label="Λογαριασμός">
+  <a href="{% url 'settings' %}" {% if nav == 'settings' %}aria-current="page"{% endif %}><c-icon name="settings" size="20" />Ρυθμίσεις</a>
 </nav>

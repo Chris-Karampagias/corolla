@@ -1,23 +1,27 @@
 {% extends "app.html" %}
+{% load garage %}
 
 {% block title %}{{ record.get_kind_display }}, {{ record.date|date:"j/n/Y" }} · My Corolla{% endblock %}
 {% block short_title %}Καταχώρηση{% endblock %}
-{% block back %}<a href="{% url 'services-history' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Ιστορικό service"><c-icon name="left" /></a>{% endblock %}
+{% block back %}<a href="{% url 'services-history' %}" class="btn" data-variant="ghost" data-size="icon" aria-label="Ιστορικό service"><c-icon name="left" /></a>{% endblock %}
 
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-3">
-  <div>
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div class="flex min-w-0 flex-1 basis-64 items-start gap-4">
+    <span class="icon-tile !size-12 !bg-card"><c-icon name="{{ record.kind|service_icon }}" size="24" /></span>
+    <div class="min-w-0">
     <h1 class="page-title">{{ record.get_kind_display }}{% if record.includes_oil_change and record.kind != "oil_change" %}, με αλλαγή λαδιών{% endif %}</h1>
     <p class="mt-1 text-muted-foreground">{{ record.date|date:"l j E Y" }}</p>
     {% if record.title %}<p class="mt-2 max-w-prose">{{ record.title }}</p>{% endif %}
+    </div>
   </div>
-  <a href="{% url 'service-edit' record.pk %}" class="btn" data-variant="outline" data-size="sm"><c-icon name="pencil" size="16" />Επεξεργασία</a>
+  <a href="{% url 'service-edit' record.pk %}" class="btn" data-variant="outline"><c-icon name="pencil" />Επεξεργασία</a>
 </div>
 
 <section class="panel mt-5 p-4 sm:p-5" aria-label="Στοιχεία">
   <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-    <c-stat label="Χιλιόμετρα" value="{{ record.odometer_km|floatformat:'0g'|default:'—' }}" unit="{% if record.odometer_km %}km{% endif %}" />
-    <c-stat label="Κόστος" value="{% if record.cost is not None %}{{ record.cost|floatformat:'2g' }}{% else %}—{% endif %}" unit="{% if record.cost is not None %}€{% endif %}" />
+    <c-stat icon="gauge" label="Χιλιόμετρα" value="{{ record.odometer_km|floatformat:'0g'|default:'—' }}" unit="{% if record.odometer_km %}km{% endif %}" />
+    <c-stat icon="euro" label="Κόστος" value="{% if record.cost is not None %}{{ record.cost|floatformat:'2g' }}{% else %}—{% endif %}" unit="{% if record.cost is not None %}€{% endif %}" />
     <div class="col-span-2">
       <dt class="text-sm text-muted-foreground">Συνεργείο ή κατάστημα</dt>
       <dd class="mt-1">{{ record.provider|default:"—" }}</dd>

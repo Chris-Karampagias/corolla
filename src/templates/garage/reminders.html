@@ -4,36 +4,37 @@
 {% block title %}Υπενθυμίσεις · My Corolla{% endblock %}
 {% block short_title %}Υπενθυμίσεις{% endblock %}
 
+
 {% block content %}
-<h1 class="page-title">Υπενθυμίσεις</h1>
-<p class="mt-1 max-w-prose text-sm text-muted-foreground">Κάθε κανόνας στέλνει ένα email όταν πλησιάζει και άλλο ένα αν περάσει. Ελέγχονται κάθε 6 ώρες, με βάση τα χιλιόμετρα και τη <a href="{% url 'services' %}" class="underline underline-offset-2 hover:text-foreground">συντήρηση</a> που έχει γίνει.</p>
-<p class="mt-2 text-sm">
-  {% if active_recipients %}Τα email πηγαίνουν σε {{ active_recipients }} {% if active_recipients == 1 %}παραλήπτη{% else %}παραλήπτες{% endif %}.
-  {% else %}<span class="state" data-tone="warn"><c-icon name="alert" size="14" />Δεν υπάρχει παραλήπτης, οπότε δεν στέλνεται κανένα email.</span>{% endif %}
-  <a href="{% url 'settings' %}#recipients" class="underline underline-offset-2">Αλλαγή στις Ρυθμίσεις</a>
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="page-title">Υπενθυμίσεις</h1>
+  <a href="{% url 'rule-new' %}" class="btn"><c-icon name="plus" />Νέος κανόνας</a>
+</div>
+<p class="mt-3 max-w-prose text-sm text-muted-foreground sm:mt-1">Κάθε κανόνας στέλνει ένα email όταν πλησιάζει και άλλο ένα αν περάσει. Ελέγχονται κάθε 6 ώρες, με βάση τα χιλιόμετρα και τη <a href="{% url 'services' %}" class="underline underline-offset-2 hover:text-foreground">συντήρηση</a> που έχει γίνει.</p>
+<p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+  <span>{% if active_recipients %}Τα email πηγαίνουν σε {{ active_recipients }} {% if active_recipients == 1 %}παραλήπτη{% else %}παραλήπτες{% endif %}.
+  {% else %}<span class="state" data-tone="warn"><c-icon name="alert" size="14" />Δεν υπάρχει παραλήπτης, οπότε δεν στέλνεται κανένα email.</span>{% endif %}</span>
+  <a href="{% url 'settings' %}#recipients" class="btn" data-variant="outline" data-size="sm"><c-icon name="mail" size="16" />Παραλήπτες</a>
 </p>
 
-<section class="mt-6" aria-labelledby="rules">
-  <div class="flex items-center justify-between gap-2">
-    <h2 id="rules" class="section-title">Κανόνες</h2>
-    <a href="{% url 'rule-new' %}" class="btn" data-variant="outline" data-size="sm">Νέος κανόνας</a>
-  </div>
+<div class="mt-7 grid items-start gap-x-4 gap-y-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+<section aria-labelledby="rules">
+  <h2 id="rules" class="section-title">Κανόνες</h2>
   <ul class="panel mt-3">
     {% for item in dues %}
     {% with rule=item.due.rule due=item.due %}
     <li class="border-t border-border first:border-t-0">
-      <a href="{% url 'rule-edit' rule.pk %}" class="grid gap-x-4 gap-y-1 px-4 py-3.5 hover:bg-muted sm:grid-cols-[1fr_auto] {% if not rule.active %}opacity-60{% endif %}">
-        <div class="min-w-0">
-          <p class="font-medium">{{ rule.name }}{% if not rule.active %} <span class="text-sm font-normal text-muted-foreground">(ανενεργός)</span>{% endif %}</p>
-          <p class="text-sm text-muted-foreground">
+      <a href="{% url 'rule-edit' rule.pk %}" class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-3.5 hover:bg-muted {% if not rule.active %}opacity-60{% endif %}">
+        <span class="icon-tile" {% if rule.active %}data-tone="{% if due.state == 'overdue' %}bad{% elif due.state == 'soon' %}warn{% else %}good{% endif %}"{% endif %}><c-icon name="{{ rule.counts_from|service_icon }}" size="20" /></span>
+        <p class="min-w-0 font-medium">{{ rule.name }}{% if not rule.active %} <span class="text-sm font-normal text-muted-foreground">(ανενεργός)</span>{% endif %}</p>
+        <div class="shrink-0">{% include "garage/_due_state.html" %}</div>
+        <div class="col-start-2 col-end-4 text-sm">
+          <p class="text-muted-foreground">
             Κάθε {% if rule.interval_km %}{{ rule.interval_km|floatformat:"0g" }} km{% endif %}{% if rule.interval_km and rule.interval_months %} ή {% endif %}{% if rule.interval_months %}{{ rule.interval_months }} μήνες{% endif %},
             ειδοποίηση {{ rule.warn_km|floatformat:"0g" }} km{% if rule.interval_months %} ή {{ rule.warn_days }} ημέρες{% endif %} πριν
           </p>
-        </div>
-        <div class="sm:text-right">
-          {% include "garage/_due_state.html" %}
-          <p class="text-sm text-muted-foreground">{{ item.text }}</p>
-          {% if due.estimate and rule.active %}<p class="text-sm">{% include "garage/_due_estimate.html" %}</p>{% endif %}
+          <p class="mt-1.5 font-medium">{{ item.text }}</p>
+          {% if due.estimate and rule.active %}<p>{% include "garage/_due_estimate.html" %}</p>{% endif %}
         </div>
       </a>
     </li>
@@ -45,28 +46,32 @@
   {% if pace %}<p class="mt-2 text-xs text-muted-foreground">Οι ημερομηνίες είναι εκτίμηση από τα περίπου {{ pace.km_per_day|floatformat:0 }} km που κάνεις την ημέρα τις τελευταίες εβδομάδες. Οι πιο πρόσφατες μετράνε περισσότερο.</p>{% endif %}
 </section>
 
+<div class="grid gap-8">
 {% if deadlines %}
-<section class="mt-8" aria-labelledby="deadlines">
+<section aria-labelledby="deadlines">
   <h2 id="deadlines" class="section-title">Προθεσμίες εγγράφων</h2>
   <p class="mt-1 max-w-prose text-sm text-muted-foreground">Ασφάλιση και ΚΤΕΟ, από τα <a href="{% url 'documents' %}" class="underline underline-offset-2 hover:text-foreground">έγγραφα</a>. Email ένα μήνα πριν, ξανά 14 μέρες πριν και αν περάσουν.</p>
   {% include "garage/_deadline_list.html" %}
 </section>
 {% endif %}
 
-<div class="mt-8 max-w-2xl">
   <section aria-labelledby="sent">
     <h2 id="sent" class="section-title">Τελευταία email</h2>
     <ul class="panel mt-3">
       {% for notice in notices %}
-      <li class="border-t border-border px-4 py-3 first:border-t-0">
+      <li class="flex items-start gap-3 border-t border-border px-4 py-3 first:border-t-0">
+        <span class="icon-tile"><c-icon name="mail" /></span>
+        <div class="min-w-0">
         <p class="font-medium">{% if notice.rule %}{{ notice.rule.name }}{% else %}{{ notice.label }}{% endif %}: {{ notice.get_level_display|lower }}</p>
         <p class="text-sm text-muted-foreground">{{ notice.sent_at|date:"j M Y, H:i" }}, σε {{ notice.recipients|length }} παραλήπτες</p>
         {% if not notice.ok %}<p class="state mt-1" data-tone="bad"><c-icon name="alert" size="14" />Δεν στάλθηκε: {{ notice.error }}</p>{% endif %}
+        </div>
       </li>
       {% empty %}
       <li class="p-4 text-sm text-muted-foreground">Δεν έχει σταλεί ακόμα κανένα.</li>
       {% endfor %}
     </ul>
   </section>
+</div>
 </div>
 {% endblock %}

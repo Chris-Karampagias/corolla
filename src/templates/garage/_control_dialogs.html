@@ -1,4 +1,5 @@
 {# The confirmations for every remote command. #}
+{% load garage %}
 {% for d in command_dialogs %}
 <dialog id="confirm-{{ d.key }}" class="dialog" aria-labelledby="confirm-{{ d.key }}-title">
   <div>
@@ -11,7 +12,7 @@
       <button type="button" class="btn" {% if d.destructive %}data-variant="destructive"{% endif %}
               hx-post="{% url 'command-send' d.key %}" hx-vals='{"confirm": "yes"}'
               hx-target="#{{ d.panel }}-status" hx-swap="outerHTML" hx-disabled-elt="this" hx-indicator="#{{ d.panel }}-status"
-              hx-on::before-request="this.closest('dialog').close(); document.getElementById('{{ d.panel }}-status').scrollIntoView({behavior: 'smooth', block: 'center'})">{{ d.confirm }}</button>
+              hx-on::before-request="this.closest('dialog').close(); document.getElementById('{{ d.panel }}-status').scrollIntoView({behavior: 'smooth', block: 'center'})"><c-icon name="{{ d.key|command_icon }}" />{{ d.confirm }}</button>
     </footer>
   </div>
 </dialog>
@@ -28,7 +29,7 @@
       <button type="button" class="btn"
               hx-post="{% url 'climate-command' 'start' %}" hx-include="#climate-form" hx-vals='{"confirm": "yes"}'
               hx-target="#climate-status" hx-swap="outerHTML" hx-disabled-elt="this" hx-indicator="#climate-status"
-              hx-on::before-request="this.closest('dialog').close(); document.getElementById('climate-status').scrollIntoView({behavior: 'smooth', block: 'center'})">Ναι, άναψέ τον</button>
+              hx-on::before-request="this.closest('dialog').close(); document.getElementById('climate-status').scrollIntoView({behavior: 'smooth', block: 'center'})"><c-icon name="power" />Ναι, άναψέ τον</button>
     </footer>
   </div>
 </dialog>
@@ -44,7 +45,7 @@
       <button type="button" class="btn"
               hx-post="{% url 'climate-command' 'stop' %}" hx-vals='{"confirm": "yes"}'
               hx-target="#climate-status" hx-swap="outerHTML" hx-disabled-elt="this" hx-indicator="#climate-status"
-              hx-on::before-request="this.closest('dialog').close(); document.getElementById('climate-status').scrollIntoView({behavior: 'smooth', block: 'center'})">Ναι, σβήσ' τον</button>
+              hx-on::before-request="this.closest('dialog').close(); document.getElementById('climate-status').scrollIntoView({behavior: 'smooth', block: 'center'})"><c-icon name="stop" />Ναι, σβήσ' τον</button>
     </footer>
   </div>
 </dialog>
@@ -52,9 +53,8 @@
 <script>
   function openClimateStart() {
     const form = document.getElementById("climate-form");
-    const pick = (name) => form.elements[name].selectedOptions[0].textContent;
-    document.getElementById("confirm-start-temp").textContent = pick("temperature");
-    document.getElementById("confirm-start-duration").textContent = pick("duration");
+    document.getElementById("confirm-start-temp").textContent = `${form.elements.temperature.value.replace(".", ",")} °C`;
+    document.getElementById("confirm-start-duration").textContent = form.querySelector("[name=duration]:checked").dataset.label;
     const extras = [];
     if (form.elements.front_defroster?.checked) extras.push("ξεθάμπωμα παρμπρίζ");
     if (form.elements.rear_defogger?.checked) extras.push("ξεθάμπωμα πίσω τζαμιού");

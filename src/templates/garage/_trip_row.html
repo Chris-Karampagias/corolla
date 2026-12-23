@@ -1,15 +1,20 @@
 {% load garage %}
-{# One trip as a row that opens it. Expects `trip` (annotated: consumption, ev_pct; stats.with_fuel_cost: fuel_cost). #}
-<a href="{% url 'trip' trip.pk %}" class="row-link grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[10rem_1fr_4.5rem_4.5rem_3rem] lg:grid-cols-[11rem_1fr_4.5rem_4.5rem_4.5rem_4.5rem_3rem]">
-  <span class="font-medium">{{ trip.start_at|date:"D j M, H:i" }}</span>
-  <span class="num text-right font-semibold sm:order-last sm:text-right">{{ trip.score|default_if_none:"—" }}<span class="sr-only"> βαθμός</span></span>
-  <span class="col-span-2 flex items-center gap-3 sm:col-span-1">
-    <span class="num w-16 shrink-0 text-sm sm:w-20">{{ trip.distance_km|floatformat:1 }} km</span>
-    <span class="min-w-0 flex-1"><c-ribbon :ev="trip.ev_distance_km" :km="trip.distance_km" size="sm" /></span>
-    <span class="num shrink-0 text-right text-xs text-muted-foreground sm:hidden">{{ trip.fuel_l|floatformat:2|default:"0" }} l{% if trip.fuel_cost is not None %}, {{ trip.fuel_cost|floatformat:2 }} €{% endif %}</span>
+{# One trip as a row that opens it; its columns follow the width of the row, not of the screen. Expects `trip` (annotated: consumption, ev_pct; stats.with_fuel_cost: fuel_cost). #}
+<a href="{% url 'trip' trip.pk %}" class="row-link @container">
+  <span class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 @2xl:grid-cols-[2.5rem_11rem_minmax(0,1fr)_4.5rem_4.5rem_3.5rem_1rem] @4xl:grid-cols-[2.5rem_12rem_minmax(0,1fr)_4.5rem_4.5rem_4.5rem_4.5rem_3.5rem_1rem]">
+    <span class="icon-tile row-span-2 @2xl:row-span-1"><c-icon name="route" /></span>
+    <span class="min-w-0 truncate font-medium">{{ trip.start_at|date:"D j M, H:i" }}</span>
+    <span class="flex items-center gap-1 @2xl:order-last"><c-icon name="right" size="16" class="text-muted-foreground" /></span>
+    <span class="col-start-2 col-end-4 mt-1 flex items-center gap-3 @2xl:col-auto @2xl:mt-0">
+      <span class="num w-15 shrink-0 text-sm @2xl:w-20">{{ trip.distance_km|floatformat:1 }} km</span>
+      <span class="min-w-0 flex-1"><c-ribbon :ev="trip.ev_distance_km" :km="trip.distance_km" size="sm" /></span>
+      <span class="num shrink-0 text-right text-sm text-muted-foreground @2xl:hidden">{% if trip.fuel_cost is not None %}{{ trip.fuel_cost|floatformat:2 }} €{% else %}{{ trip.fuel_l|floatformat:2|default:"0" }} l{% endif %}</span>
+      <span class="num flex shrink-0 items-center gap-1 text-sm font-semibold @2xl:hidden"><c-icon name="star" size="13" /><span class="sr-only">Βαθμός </span>{{ trip.score|default_if_none:"—" }}</span>
+    </span>
+    <span class="num hidden text-right text-sm text-muted-foreground @4xl:block">{{ trip.duration_s|duration }}</span>
+    <span class="num hidden text-right text-sm text-muted-foreground @4xl:block">{{ trip.consumption|floatformat:1|default:"—" }}<span class="text-xs"> l/100</span></span>
+    <span class="num hidden text-right text-sm text-muted-foreground @2xl:block">{{ trip.fuel_l|floatformat:2|default:"0" }} l</span>
+    <span class="num hidden text-right text-sm text-muted-foreground @2xl:block">{% if trip.fuel_cost is not None %}{{ trip.fuel_cost|floatformat:2 }} €{% else %}—{% endif %}</span>
+    <span class="num hidden items-center justify-end gap-1 font-semibold @2xl:flex"><c-icon name="star" size="14" class="text-muted-foreground" /><span class="sr-only">Βαθμός </span>{{ trip.score|default_if_none:"—" }}</span>
   </span>
-  <span class="num hidden text-right text-sm text-muted-foreground lg:block">{{ trip.duration_s|duration }}</span>
-  <span class="num hidden text-right text-sm text-muted-foreground lg:block">{{ trip.consumption|floatformat:1|default:"—" }}<span class="text-xs"> l/100</span></span>
-  <span class="num hidden text-right text-sm text-muted-foreground sm:block">{{ trip.fuel_l|floatformat:2|default:"0" }} l</span>
-  <span class="num hidden text-right text-sm text-muted-foreground sm:block">{% if trip.fuel_cost is not None %}{{ trip.fuel_cost|floatformat:2 }} €{% else %}—{% endif %}</span>
 </a>

@@ -1,5 +1,5 @@
 <section id="recipients" class="scroll-mt-20" aria-labelledby="recipients-title">
-  <h2 id="recipients-title" class="section-title">Email υπενθυμίσεων</h2>
+  <h2 id="recipients-title" class="section-title flex items-center gap-2.5"><c-icon name="mail" size="20" />Email υπενθυμίσεων</h2>
   <p class="mt-1 text-sm text-muted-foreground">Σε αυτές τις διευθύνσεις πηγαίνουν οι υπενθυμίσεις για service και λάδια.</p>
   <div class="panel mt-3 grid gap-4 p-4">
     <ul class="grid gap-2">
@@ -10,14 +10,14 @@
           {% if recipient.name %}<p class="text-xs text-muted-foreground">{{ recipient.name }}</p>{% endif %}
         </div>
         <div class="flex shrink-0 gap-1">
-          <button type="button" class="btn" data-variant="ghost" data-size="sm"
+          <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="{% if recipient.active %}Παύση{% else %}Ενεργοποίηση{% endif %}: {{ recipient.email }}" title="{% if recipient.active %}Παύση{% else %}Ενεργοποίηση{% endif %}"
                   hx-post="{% url 'recipient-toggle' recipient.pk %}" hx-target="#recipients" hx-swap="outerHTML">
-            {% if recipient.active %}Παύση{% else %}Ενεργοποίηση{% endif %}
+            <c-icon name="{% if recipient.active %}pause{% else %}bell{% endif %}" />
           </button>
-          <button type="button" class="btn" data-variant="ghost" data-size="sm"
+          <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Αφαίρεση: {{ recipient.email }}" title="Αφαίρεση"
                   hx-post="{% url 'recipient-delete' recipient.pk %}" hx-target="#recipients" hx-swap="outerHTML"
                   hx-confirm="Να αφαιρεθεί το {{ recipient.email }};">
-            Αφαίρεση
+            <c-icon name="trash" />
           </button>
         </div>
       </li>
@@ -26,17 +26,17 @@
       {% endfor %}
     </ul>
 
-    <form class="grid gap-2 border-t border-border pt-4 sm:grid-cols-[1fr_1fr_auto]" hx-post="{% url 'recipient-add' %}" hx-target="#recipients" hx-swap="outerHTML">
+    <form class="grid gap-2 border-t border-border pt-4 sm:grid-cols-2" hx-post="{% url 'recipient-add' %}" hx-target="#recipients" hx-swap="outerHTML">
       {{ recipient_form.email }}
       {{ recipient_form.name }}
-      <button type="submit" class="btn">Προσθήκη</button>
-      {% for field in recipient_form %}{% for error in field.errors %}<p class="text-sm text-destructive sm:col-span-3">{{ error }}</p>{% endfor %}{% endfor %}
+      <button type="submit" class="btn sm:col-span-2 sm:justify-self-start"><c-icon name="plus" />Προσθήκη</button>
+      {% for field in recipient_form %}{% for error in field.errors %}<p class="text-sm text-destructive sm:col-span-2">{{ error }}</p>{% endfor %}{% endfor %}
     </form>
 
     <div class="flex flex-wrap items-center gap-3">
-      <button type="button" class="btn" data-variant="outline" data-size="sm"
+      <button type="button" class="btn" data-variant="outline"
               hx-post="{% url 'test-email' %}" hx-target="#recipients" hx-swap="outerHTML" hx-disabled-elt="this">
-        Στείλε δοκιμαστικό email
+        <c-icon name="mail" />Στείλε δοκιμαστικό email
       </button>
       {% if message %}<span class="text-sm text-muted-foreground" role="status">{{ message }}</span>{% endif %}
     </div>

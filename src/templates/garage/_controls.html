@@ -1,25 +1,48 @@
 {# Every remote command, with its confirmation. Used on the home page and on Έλεγχος. The climate comes first. #}
-<div class="grid items-start gap-4 lg:grid-cols-2">
-  <div class="panel p-5">
+<div class="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+  <section class="stage" aria-label="Κλιματισμός" x-data="{
+      t: {{ form.temperature.value|default:'22.0' }},
+      step(by) { this.t = Math.min(29, Math.max(18, this.t + by)); },
+    }" :style="`--heat: ${((t - 18) / 11).toFixed(3)}`">
     {% include "garage/_climate_status.html" %}
-    <form id="climate-form" class="mt-5 border-t border-border pt-5" onsubmit="return false" aria-label="Κλιματισμός">
-      <div class="grid grid-cols-2 gap-3">
-        <c-field :field="form.temperature" />
-        <c-field :field="form.duration" />
-      </div>
-      <div class="mt-3 grid gap-2">
-        <c-field :field="form.front_defroster" />
-        <c-field :field="form.rear_defogger" />
-      </div>
-      <p class="mt-3 text-xs text-muted-foreground">Ξεκινά μόνο αν το αυτοκίνητο είναι κλειδωμένο, με κλειστές πόρτες και χωρίς κλειδί μέσα.</p>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <button type="button" class="btn" onclick="openClimateStart()"><c-icon name="fan" size="16" />Έναρξη κλιματισμού</button>
-        <button type="button" class="btn" data-variant="outline" onclick="document.getElementById('confirm-stop').showModal()">Διακοπή</button>
-      </div>
-    </form>
-  </div>
 
-  <div class="grid gap-4">
+    <div class="stage-car">{% include "garage/_car.html" %}</div>
+
+    <form id="climate-form" class="mt-auto grid gap-3 pt-4" onsubmit="return false" aria-label="Ρύθμιση κλιματισμού">
+      <div class="dial">
+        <button type="button" class="dial-btn" @click="step(-0.5)" :disabled="t <= 18" aria-label="Μισό βαθμό πιο κρύα"><c-icon name="minus" size="24" /></button>
+        <output class="dial-value" aria-live="polite"><span x-text="Math.floor(t)">22</span><small><span x-text="t % 1 ? ',5' : ',0'">,0</span> °C</small></output>
+        <button type="button" class="dial-btn justify-self-end" @click="step(0.5)" :disabled="t >= 29" aria-label="Μισό βαθμό πιο ζεστά"><c-icon name="plus" size="24" /></button>
+      </div>
+      <input type="range" class="dial-range" min="18" max="29" step="0.5" value="{{ form.temperature.value|default:'22.0' }}" x-model.number="t"
+             aria-label="Θερμοκρασία" :aria-valuetext="`${String(t).replace('.', ',')} βαθμοί`">
+      <input type="hidden" name="temperature" value="{{ form.temperature.value|default:'22.0' }}" :value="t.toFixed(1)">
+
+      <fieldset>
+        <legend class="sr-only">Διάρκεια</legend>
+        <div class="pick">
+          {% for value, label in form.duration.field.choices %}
+          <label><input type="radio" name="duration" value="{{ value }}" data-label="{{ label }}" {% if value == form.duration.value %}checked{% endif %}>{{ label }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="mb-1.5 text-sm text-muted-foreground">Ξεθάμπωμα</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="toggle"><input type="checkbox" name="front_defroster" {% if form.front_defroster.value %}checked{% endif %}><c-icon name="defrost-front" size="22" />Παρμπρίζ</label>
+          <label class="toggle"><input type="checkbox" name="rear_defogger" {% if form.rear_defogger.value %}checked{% endif %}><c-icon name="defrost-rear" size="22" />Πίσω τζάμι</label>
+        </div>
+      </fieldset>
+
+      <div class="mt-1 grid grid-cols-[1.4fr_1fr] gap-2">
+        <button type="button" class="btn stage-start !h-13" onclick="openClimateStart()"><c-icon name="power" />Έναρξη</button>
+        <button type="button" class="btn stage-stop !h-13" data-variant="outline" onclick="document.getElementById('confirm-stop').showModal()"><c-icon name="stop" />Διακοπή</button>
+      </div>
+      <p class="text-xs text-muted-foreground">Ξεκινά μόνο αν το αυτοκίνητο είναι κλειδωμένο, με κλειστές πόρτες και χωρίς κλειδί μέσα.</p>
+    </form>
+  </section>
+
+  <div class="grid grid-rows-[1fr_auto] gap-4">
     {% include "garage/_doors_status.html" with p=doors %}
     {% include "garage/_signals_status.html" with p=signals %}
   </div>

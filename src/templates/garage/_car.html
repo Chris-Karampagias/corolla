@@ -1,0 +1,47 @@
+{# The white Corolla hatchback in profile, drawn after pwa/icon.svg for a large size, with the air that moves over it while the climate runs. #}
+<svg viewBox="38 158 446 240" role="img" aria-label="Λευκό Corolla hatchback">
+  <defs>
+    <linearGradient id="car-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset="0.6" stop-color="#eaeff4"/><stop offset="1" stop-color="#b4c0cc"/>
+    </linearGradient>
+    <linearGradient id="car-glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34475a"/><stop offset="1" stop-color="#0e1822"/>
+    </linearGradient>
+  </defs>
+  <g class="stage-air" aria-hidden="true">
+    <path d="M150 196 C 210 178 260 178 322 196 S 420 232 470 226"/>
+    <path d="M196 174 C 250 162 300 166 350 186 S 440 212 478 200"/>
+  </g>
+  <ellipse cx="258" cy="385" rx="206" ry="7" fill="#08121c" opacity="0.55"/>
+  <circle cx="138" cy="334" r="50" fill="#0a1118"/>
+  <circle cx="374" cy="334" r="50" fill="#0a1118"/>
+  <path fill="url(#car-body)" d="M60 350C50 348 46 338 47 326L49 304C50 294 53 287 58 279L74 252C77 246 75 243 71 241C69 238 72 235 79 234L100 230C138 219 188 213 236 213C262 213 280 214 292 218C304 222 314 228 326 236L366 266C396 270 424 276 446 282C460 286 468 296 470 310L471 330C471 342 466 349 456 350L419.300 350A48 48 0 1 0 328.700 350L183.300 350A48 48 0 1 0 92.700 350Z"/>
+  <path fill="#9fadba" d="M183 350L329 350L331 341L181 341Z"/>
+  <path fill="url(#car-glass)" d="M112 270L117 258C121 249 130 244 144 240C166 233 190 228 214 226L216 272L122 274C115 274 111 273 112 270Z"/>
+  <path fill="url(#car-glass)" d="M227 226C254 224 276 225 290 229C303 233 315 242 327 252L350 273L228 273Z"/>
+  <path fill="#14202c" d="M79 246L95 243L84 268L66 270Z"/>
+  {# Doors, handles, mirror. #}
+  <g fill="none" stroke="#a9b5c1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M222 274 L 224 338"/>
+    <path d="M334 276 C 338 292 336 304 328 318"/>
+    <path d="M150 276 C 152 286 158 292 168 296"/>
+    <path stroke-width="2.500" d="M64 296C170 291 310 291 456 302"/>
+  </g>
+  <rect x="190" y="282" width="20" height="4.500" rx="2.250" fill="#8c99a6"/>
+  <rect x="236" y="282" width="20" height="4.500" rx="2.250" fill="#8c99a6"/>
+  <path fill="#fff" stroke="#a9b5c1" stroke-width="1.500" d="M326 262C332 258 342 259 344 265L343 273L328 273Z"/>
+  <path fill="#0f1a25" d="M418 280L456 288C463 291 466 296 467 302L432 293Z"/>
+  <path fill="#cfe8ff" d="M434 286L456 291L460 297L440 292Z"/>
+  <path fill="#d2323a" d="M57 280L92 274C96 274 97 277 94 279L84 287L52 294Z"/>
+  <path fill="#0f1a25" d="M440 328L469 326L468 338L444 340Z"/>
+  <g id="car-wheel" transform="translate(138 342)">
+    <circle r="42" fill="#0a1118"/>
+    <circle r="30" fill="#c3ccd5"/>
+    <circle r="25" fill="#33424f"/>
+    <g stroke="#d6dde4" stroke-width="7" stroke-linecap="round">
+      <path d="M0 0V-23M0 0L21.900 -7.100M0 0L13.500 18.600M0 0L-13.500 18.600M0 0L-21.900 -7.100"/>
+    </g>
+    <circle r="6" fill="#eef2f6"/>
+  </g>
+  <use href="#car-wheel" x="236"/>
+</svg>

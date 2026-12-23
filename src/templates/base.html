@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}My Corolla{% endblock %}</title>
-  <meta name="theme-color" content="#f2f4f7">
+  <meta name="theme-color" content="#e9edf2">
   <script>
     // Before the first paint, so a dark phone never flashes white.
     (function () {
       var m = localStorage.getItem("theme") || "auto";
       var dark = m === "dark" || (m === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
       if (dark) document.documentElement.classList.add("dark");
-      document.querySelector('meta[name="theme-color"]').content = dark ? "#12171d" : "#f2f4f7";
+      document.querySelector('meta[name="theme-color"]').content = dark ? "#0f151b" : "#e9edf2";
     })();
   </script>
   <link rel="manifest" href="{% url 'manifest' %}">

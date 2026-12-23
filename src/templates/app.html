@@ -2,10 +2,10 @@
 {% load static %}
 
 {% block body %}
-<div class="md:grid md:grid-cols-[15rem_1fr]">
+<div class="md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
   {# Side column, from md up. #}
-  <aside class="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-border px-3 py-5 md:flex">
-    {% include "_sidenav.html" %}
+  <aside class="sidebar hidden md:block">
+    <div class="sidebar-panel">{% include "_sidenav.html" %}</div>
   </aside>
 
   {# Phones: the same navigation in a drawer, from the menu button in the header. #}
@@ -18,28 +18,30 @@
   </dialog>
 
   <div class="min-w-0">
-    <header class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur md:px-8"
-            style="padding-top: env(safe-area-inset-top)">
-      <button type="button" class="btn -ml-2 md:hidden" data-variant="ghost" data-size="icon" aria-label="Μενού"
+    <header class="topbar">
+      <button type="button" class="btn md:hidden" data-variant="ghost" data-size="icon" aria-label="Μενού"
               aria-haspopup="dialog" aria-controls="sidenav" onclick="document.getElementById('sidenav').showModal()">
         <c-icon name="menu" />
       </button>
       {% block back %}{% endblock %}
-      <p class="min-w-0 flex-1 truncate font-semibold tracking-tight md:hidden">{% block short_title %}My Corolla{% endblock %}</p>
-      <div class="hidden flex-1 md:block"></div>
+      <p class="topbar-title min-w-0 flex-1 truncate font-semibold tracking-tight md:hidden" {% if nav != 'home' %}data-late{% endif %}>{% block short_title %}My Corolla{% endblock %}</p>
       <button type="button" class="search-trigger" onclick="corollaSearch.open()" aria-label="Αναζήτηση" aria-haspopup="dialog" aria-controls="search">
         <c-icon name="search" />
         <span class="hidden md:inline">Αναζήτηση</span>
         <kbd class="hidden md:inline" data-search-shortcut>Ctrl K</kbd>
       </button>
-      <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Φωτεινό ή σκοτεινό θέμα"
+      <div class="hidden flex-1 md:block"></div>
+      {% if nav != 'care' %}<a href="{% url 'service-new' %}" class="btn hidden lg:inline-flex" data-variant="outline"><c-icon name="plus" size="16" />Νέα καταχώρηση</a>{% endif %}
+      <a href="{% url 'assistant' %}" class="btn hidden md:inline-flex" data-variant="ghost" data-size="icon" aria-label="Βοηθός" title="Βοηθός"><c-icon name="chat" /></a>
+      <a href="{% url 'reminders' %}" class="btn hidden md:inline-flex" data-variant="ghost" data-size="icon" aria-label="Υπενθυμίσεις" title="Υπενθυμίσεις"><c-icon name="bell" /></a>
+      <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-label="Φωτεινό ή σκοτεινό θέμα" title="Φωτεινό ή σκοτεινό θέμα"
               onclick="corollaTheme.toggle()">
         <span class="dark:hidden"><c-icon name="moon" /></span>
         <span class="hidden dark:inline"><c-icon name="sun" /></span>
       </button>
     </header>
 
-    <main class="mx-auto w-full {% block main_width %}max-w-5xl{% endblock %} px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
+    <main class="mx-auto w-full {% block main_width %}max-w-7xl{% endblock %} px-4 pb-32 pt-2 md:px-8 md:pb-14 md:pt-4">
       {% if messages %}
       <div class="mb-5 grid gap-2" role="status">
         {% for message in messages %}
@@ -79,8 +81,8 @@
 <nav class="tabbar md:hidden" aria-label="Κύρια πλοήγηση">
   <a href="{% url 'home' %}" {% if nav == 'home' %}aria-current="page"{% endif %}><c-icon name="home" size="22" />Αρχική</a>
   <a href="{% url 'trip-recent' %}" {% if nav == 'trips' %}aria-current="page"{% endif %}><c-icon name="route" size="22" />Διαδρομές</a>
+  <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" size="22" />Έλεγχος</a>
   <a href="{% url 'stats' %}" {% if nav == 'stats' %}aria-current="page"{% endif %}><c-icon name="chart" size="22" />Στατιστικά</a>
   <a href="{% url 'services' %}" {% if nav == 'care' %}aria-current="page"{% endif %}><c-icon name="wrench" size="22" />Συντήρηση</a>
-  <a href="{% url 'control' %}" {% if nav == 'control' %}aria-current="page"{% endif %}><c-icon name="fan" size="22" />Έλεγχος</a>
 </nav>
 {% endblock %}

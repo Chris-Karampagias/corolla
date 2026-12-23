@@ -1,21 +1,19 @@
 {% extends "garage/services_base.html" %}
+{% load garage %}
 
 {% block tab_title %}Συντήρηση{% endblock %}
 
 {% block tab %}
-<dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
-  <c-stat label="Έξοδα συντήρησης" value="{{ spent|floatformat:'2g'|default:'0' }}" unit="€" hint="χωρίς την αγορά" />
-  <c-stat label="Ανά χιλιόμετρο" value="{% if per_km %}{{ per_km|floatformat:3 }}{% else %}—{% endif %}" unit="€" hint="{% if driven %}σε {{ driven|floatformat:'0g' }} km από την αγορά{% endif %}" />
-  <c-stat label="Καταχωρήσεις" value="{{ records_count }}" hint="{{ documents_count }} έγγραφα" />
-  <c-stat label="Προβλεπόμενο κόστος service τους επόμενους 12 μήνες" value="{{ year_cost|floatformat:'2g' }}" unit="€" hint="μαζί με τις ενδιάμεσες αλλαγές λαδιών" />
+<dl class="panel mt-4 grid grid-cols-2 gap-x-5 gap-y-5 p-4 sm:p-5 xl:grid-cols-4">
+  <c-stat icon="euro" label="Έξοδα συντήρησης" value="{{ spent|floatformat:'2g'|default:'0' }}" unit="€" hint="χωρίς την αγορά" />
+  <c-stat icon="route" label="Ανά χιλιόμετρο" value="{% if per_km %}{{ per_km|floatformat:3 }}{% else %}—{% endif %}" unit="€" hint="{% if driven %}σε {{ driven|floatformat:'0g' }} km από την αγορά{% endif %}" />
+  <c-stat icon="list" label="Καταχωρήσεις" value="{{ records_count }}" hint="{{ documents_count }} έγγραφα" />
+  <c-stat icon="calendar" label="Προβλεπόμενο κόστος service τους επόμενους 12 μήνες" value="{{ year_cost|floatformat:'2g' }}" unit="€" hint="μαζί με τις ενδιάμεσες αλλαγές λαδιών" />
 </dl>
 
-<div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
+<div class="mt-8 grid items-start gap-x-4 gap-y-8 xl:grid-cols-2">
   <section aria-labelledby="next-service">
-    <div class="flex items-baseline justify-between gap-2">
-      <h2 id="next-service" class="section-title">Επόμενο service Toyota</h2>
-      <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'services-planned' %}">Όλα τα προβλεπόμενα</a>
-    </div>
+    <c-head title="Επόμενο service Toyota" id="next-service" href="{% url 'services-planned' %}" link="Όλα" />
     {% if next_planned %}
     {% with item=next_planned %}
     <div class="panel mt-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 p-4 sm:p-5">
@@ -36,7 +34,7 @@
     {% endif %}
 
     {% if by_kind or insurance %}
-    <h2 class="section-title mt-6">Πού πήγαν τα χρήματα</h2>
+    <h2 class="section-title mt-8">Πού πήγαν τα χρήματα</h2>
     <ul class="panel mt-3">
       {% for row in by_kind %}
       <li class="flex items-center justify-between gap-4 border-t border-border px-4 py-2.5 first:border-t-0">
@@ -61,14 +59,12 @@
   </section>
 
   <section aria-labelledby="latest">
-    <div class="flex items-baseline justify-between gap-2">
-      <h2 id="latest" class="section-title">Τελευταίες καταχωρήσεις</h2>
-      <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'services-history' %}">Όλο το ιστορικό</a>
-    </div>
+    <c-head title="Τελευταίες καταχωρήσεις" id="latest" href="{% url 'services-history' %}" link="Ιστορικό" />
     <ul class="panel mt-3">
       {% for record in recent %}
       <li class="border-t border-border first:border-t-0">
-        <a href="{% url 'service-detail' record.pk %}" class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 px-4 py-3 hover:bg-muted">
+        <a href="{% url 'service-detail' record.pk %}" class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 hover:bg-muted">
+          <span class="icon-tile row-span-2"><c-icon name="{{ record.kind|service_icon }}" size="20" /></span>
           <span class="truncate font-medium">{{ record.title|default:record.get_kind_display }}</span>
           <span class="num text-right">{% if record.cost is not None %}{{ record.cost|floatformat:"2g" }} €{% endif %}</span>
           <span class="truncate text-sm text-muted-foreground">{{ record.date|date:"j/n/Y" }}{% if record.odometer_km %}, {{ record.odometer_km|floatformat:"0g" }} km{% endif %}{% if record.provider %}, {{ record.provider }}{% endif %}</span>
@@ -79,7 +75,6 @@
       <li class="p-6 text-center text-sm text-muted-foreground">Καμία καταχώρηση ακόμα.</li>
       {% endfor %}
     </ul>
-    <a href="{% url 'service-new' %}" class="btn mt-3"><c-icon name="plus" size="16" />Νέα καταχώρηση</a>
   </section>
 </div>
 {% endblock %}

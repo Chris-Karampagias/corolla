@@ -8,8 +8,8 @@ from django.shortcuts import render
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
 
-THEME_LIGHT = "#f2f4f7"
-THEME_DARK = "#12171d"
+THEME_LIGHT = "#e9edf2"
+THEME_DARK = "#0f151b"
 
 
 @cache_control(max_age=3600)

@@ -4,7 +4,8 @@
 {% block title %}Διαδρομή {{ local_start|date:"j/n H:i" }} · My Corolla{% endblock %}
 {% block short_title %}Διαδρομή{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
-{% block back %}<a href="{% url 'trips' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Όλες οι διαδρομές"><c-icon name="left" /></a>{% endblock %}
+{% block back %}<a href="{% url 'trips' %}" class="btn" data-variant="ghost" data-size="icon" aria-label="Όλες οι διαδρομές"><c-icon name="left" /></a>{% endblock %}
+
 
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-3">
@@ -12,13 +13,13 @@
     <h1 class="page-title">{{ local_start|date:"l j E Y" }}</h1>
     <p class="mt-1 text-muted-foreground num">{{ trip.start_at|date:"H:i" }} έως {{ trip.end_at|date:"H:i" }}, {{ trip.duration_s|duration }}</p>
   </div>
-  <nav class="flex gap-2" aria-label="Άλλες διαδρομές">
-    {% if older %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'trip' older.pk %}"><c-icon name="left" size="16" />Προηγούμενη</a>{% endif %}
-    {% if newer %}<a class="btn" data-variant="outline" data-size="sm" href="{% url 'trip' newer.pk %}">Επόμενη<c-icon name="right" size="16" /></a>{% endif %}
+  <nav class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto" aria-label="Άλλες διαδρομές">
+    {% if older %}<a class="btn" data-variant="outline" href="{% url 'trip' older.pk %}"><c-icon name="left" size="16" />Προηγούμενη</a>{% endif %}
+    {% if newer %}<a class="btn max-sm:col-start-2" data-variant="outline" href="{% url 'trip' newer.pk %}">Επόμενη<c-icon name="right" size="16" /></a>{% endif %}
   </nav>
 </div>
 
-<section class="mt-5 overflow-hidden rounded-[1.25rem] border border-border bg-card" aria-label="Χάρτης διαδρομής">
+<section class="mt-5 overflow-hidden rounded-[1.5rem] bg-card" aria-label="Χάρτης διαδρομής">
   <div id="trip-map-slot" hx-get="{% url 'trip-route' trip.pk %}" hx-trigger="load" hx-swap="outerHTML">
     <div class="map grid h-80 place-items-center sm:h-[26rem]">
       <p class="flex items-center gap-2 text-sm text-muted-foreground"><span class="spinner"></span>Φέρνω τη διαδρομή από την Toyota…</p>
@@ -30,16 +31,16 @@
   </div>
 </section>
 
-<section class="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+<section class="mt-4 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
   <div class="panel p-4 sm:p-5">
     <h2 class="section-title">Η διαδρομή</h2>
     <dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-      <c-stat label="Απόσταση" value="{{ trip.distance_km|floatformat:1 }}" unit="km" />
-      <c-stat label="Μέση ταχύτητα" value="{{ trip.average_speed_kmh|floatformat:0|default:'—' }}" unit="km/h" />
-      <c-stat label="Κατανάλωση" value="{{ trip.consumption|floatformat:1|default:'—' }}" unit="l/100 km" />
-      <c-stat label="Βενζίνη" value="{{ trip.fuel_l|floatformat:2|default:'0' }}" unit="l" hint="{% if trip.fuel_cost is not None %}{{ trip.fuel_cost|floatformat:2 }} € με {{ trip.fuel_price|floatformat:3 }} €/l{% endif %}" />
-      <c-stat label="Ηλεκτρικά" value="{{ trip.ev_distance_km|floatformat:1|default:'—' }}" unit="km" hint="{{ trip.ev_pct|floatformat:0|default:'—' }}% της απόστασης" />
-      <c-stat label="Χρόνος στο ρεύμα" value="{{ trip.ev_duration_s|duration }}" />
+      <c-stat icon="route" label="Απόσταση" value="{{ trip.distance_km|floatformat:1 }}" unit="km" />
+      <c-stat icon="gauge" label="Μέση ταχύτητα" value="{{ trip.average_speed_kmh|floatformat:0|default:'—' }}" unit="km/h" />
+      <c-stat icon="drop" label="Κατανάλωση" value="{{ trip.consumption|floatformat:1|default:'—' }}" unit="l/100 km" />
+      <c-stat icon="fuel" label="Βενζίνη" value="{{ trip.fuel_l|floatformat:2|default:'0' }}" unit="l" hint="{% if trip.fuel_cost is not None %}{{ trip.fuel_cost|floatformat:2 }} € με {{ trip.fuel_price|floatformat:3 }} €/l{% endif %}" />
+      <c-stat icon="bolt" label="Ηλεκτρικά" value="{{ trip.ev_distance_km|floatformat:1|default:'—' }}" unit="km" hint="{{ trip.ev_pct|floatformat:0|default:'—' }}% της απόστασης" />
+      <c-stat icon="clock" label="Χρόνος στο ρεύμα" value="{{ trip.ev_duration_s|duration }}" />
     </dl>
     <div class="mt-5"><c-ribbon :ev="trip.ev_distance_km" :km="trip.distance_km" /></div>
   </div>

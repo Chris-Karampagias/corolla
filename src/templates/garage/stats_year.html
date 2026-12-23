@@ -4,10 +4,10 @@
 {% block short_title %}Στατιστικά{% endblock %}
 
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-4">
+<div class="grid gap-4">
   <div>
     <h1 class="page-title">Στατιστικά {{ year }}</h1>
-    <p class="mt-1 text-sm text-muted-foreground">Διάλεξε μήνα για να δεις τις μέρες του, ή πάτα μια στήλη.</p>
+    <p class="mt-1 text-sm text-muted-foreground">Πάτα έναν μήνα, εδώ ή στο γράφημα, για να δεις τις μέρες του.</p>
   </div>
   {% include "garage/_period_picker.html" %}
 </div>

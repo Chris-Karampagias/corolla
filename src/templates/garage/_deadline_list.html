@@ -2,14 +2,13 @@
 <ul class="panel mt-3">
   {% for due in deadlines %}
   <li class="border-t border-border first:border-t-0">
-    <a href="{{ due.url }}" class="grid gap-x-4 gap-y-1 px-4 py-3.5 hover:bg-muted sm:grid-cols-[1fr_auto]">
-      <div class="min-w-0">
-        <p class="font-medium">{{ due.title }}</p>
-        <p class="text-sm text-muted-foreground">{{ due.detail }}</p>
-      </div>
-      <div class="sm:text-right">
-        {% include "garage/_due_state.html" %}
-        <p class="text-sm"><span class="font-medium">{{ due.date|date:"j/n/Y" }}</span><span class="text-muted-foreground">, {{ due.when }}</span></p>
+    <a href="{{ due.url }}" class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-3.5 hover:bg-muted">
+      <span class="icon-tile" data-tone="{% if due.state == 'overdue' %}bad{% elif due.state == 'soon' %}warn{% else %}good{% endif %}"><c-icon name="shield" size="20" /></span>
+      <p class="min-w-0 font-medium">{{ due.title }}</p>
+      <div class="shrink-0">{% include "garage/_due_state.html" %}</div>
+      <div class="col-start-2 col-end-4 text-sm">
+        <p><span class="font-medium">{{ due.date|date:"j/n/Y" }}</span><span class="text-muted-foreground">, {{ due.when }}</span></p>
+        <p class="mt-0.5 text-muted-foreground">{{ due.detail }}</p>
       </div>
     </a>
   </li>

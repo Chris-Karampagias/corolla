@@ -8,15 +8,17 @@
 
 {% block tab %}
 
-<form id="trip-filters" class="mt-6" method="get" action="{% url 'trips' %}"
+<form id="trip-filters" class="mt-4" method="get" action="{% url 'trips' %}"
       hx-get="{% url 'trips' %}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:500ms from:input[type=number], submit"
       x-data="{ open: {{ fields_on|yesno:'true,false' }} }">
   {{ form.sort }}{{ form.to }}
   <div class="flex flex-wrap items-center gap-2">
     <button type="button" class="btn" data-variant="outline" @click="open = !open" :aria-expanded="open" aria-controls="filter-fields">
-      <c-icon name="filter" size="16" />Φίλτρα
+      <c-icon name="filter" />Φίλτρα
+      <span class="inline-flex transition-transform" :class="open && 'rotate-90'"><c-icon name="right" size="16" /></span>
     </button>
+    {% if fields_on %}<a href="{% url 'trips' %}" class="btn" data-variant="ghost"><c-icon name="x" />Καθαρισμός</a>{% endif %}
   </div>
   <div id="filter-fields" x-show="open" x-cloak class="panel mt-3 grid gap-x-4 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
     <fieldset class="grid grid-cols-2 gap-2 sm:col-span-2">

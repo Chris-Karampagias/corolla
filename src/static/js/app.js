@@ -12,7 +12,7 @@
     const dark = mode() === "dark" || (mode() === "auto" && media.matches);
     document.documentElement.classList.toggle("dark", dark);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = dark ? "#12171d" : "#f2f4f7";
+    if (meta) meta.content = dark ? "#0f151b" : "#e9edf2";
     window.dispatchEvent(new CustomEvent("themechange", { detail: { dark } }));
   }
 
@@ -402,3 +402,11 @@ setInterval(() => {
     document.querySelectorAll("[data-search-shortcut]").forEach((el) => (el.textContent = mac ? "⌘K" : "Ctrl K"));
   });
 })();
+
+// --- Rows of chips that scroll sideways: start at the chosen one. ----------
+document.addEventListener("DOMContentLoaded", () => {
+  for (const row of document.querySelectorAll("[data-chips]")) {
+    const chosen = row.querySelector("[aria-current]");
+    if (chosen) row.scrollLeft = chosen.offsetLeft - row.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
+  }
+});

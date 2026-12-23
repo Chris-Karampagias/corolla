@@ -4,17 +4,18 @@
 
 {% block tab %}
 {% if planned %}
-<dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-  <c-stat label="Προβλεπόμενο κόστος service τους επόμενους 12 μήνες" value="{{ year_cost|floatformat:'2g' }}" unit="€" hint="μαζί με τις ενδιάμεσες αλλαγές λαδιών" />
-  <c-stat label="Προβλεπόμενο κόστος service τα επόμενα 5 χρόνια" value="{{ five_years_cost|floatformat:'2g' }}" unit="€" hint="{{ five_years_services }} service και {{ five_years_oil }} {% if five_years_oil == 1 %}αλλαγή{% else %}αλλαγές{% endif %} λαδιών" />
-  <c-stat label="Service ακόμα" value="{{ planned|length }}" hint="ως τα {{ last_km|floatformat:'0g' }} km" />
+<dl class="panel mt-4 grid grid-cols-2 gap-x-5 gap-y-5 p-4 sm:grid-cols-3 sm:p-5">
+  <c-stat icon="calendar" label="Προβλεπόμενο κόστος service τους επόμενους 12 μήνες" value="{{ year_cost|floatformat:'2g' }}" unit="€" hint="μαζί με τις ενδιάμεσες αλλαγές λαδιών" />
+  <c-stat icon="euro" label="Προβλεπόμενο κόστος service τα επόμενα 5 χρόνια" value="{{ five_years_cost|floatformat:'2g' }}" unit="€" hint="{{ five_years_services }} service και {{ five_years_oil }} {% if five_years_oil == 1 %}αλλαγή{% else %}αλλαγές{% endif %} λαδιών" />
+  <c-stat icon="wrench" label="Service ακόμα" value="{{ planned|length }}" hint="ως τα {{ last_km|floatformat:'0g' }} km" />
 </dl>
 
-<ol class="mt-5 grid gap-3" aria-label="Τα service της Toyota και οι αλλαγές λαδιών που έρχονται">
+<ol class="mt-5 grid grid-cols-[minmax(0,1fr)] gap-3" aria-label="Τα service της Toyota και οι αλλαγές λαδιών που έρχονται">
   {% for oils, item in rows %}
   {% for oil in oils %}
-  <li class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-xl border border-dashed px-4 py-3 sm:px-5">
-    <div class="min-w-0">
+  <li class="flex items-center gap-3 rounded-[1.25rem] border border-dashed border-input px-4 py-3 sm:px-5">
+    <span class="icon-tile !bg-card"><c-icon name="drop" size="20" /></span>
+    <div class="min-w-0 flex-1">
       <p class="text-xs text-muted-foreground">Ανάμεσα στα service</p>
       <h3 class="font-medium">Αλλαγή λαδιών</h3>
       <p class="text-sm text-muted-foreground">{% if oil.overdue %}Έχει περάσει, όσο πιο σύντομα γίνεται{% else %}Γύρω στις {{ oil.day|date:"j E Y" }}, περίπου στα {{ oil.km|floatformat:"0g" }} km{% endif %}</p>
@@ -23,7 +24,8 @@
   </li>
   {% endfor %}
   <li id="service-{{ item.price.km }}" class="panel scroll-mt-20 {% if forloop.first %}ring-1 ring-foreground/25{% endif %}" x-data="{ open: false }">
-    <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 p-4 sm:p-5">
+    <div class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3 p-4 sm:p-5">
+      <span class="icon-tile {% if forloop.first %}!bg-foreground !text-background{% endif %}"><c-icon name="wrench" size="20" /></span>
       <div class="min-w-0">
         <p class="text-xs text-muted-foreground">{{ item.number }}ο service{% if forloop.first %}, το επόμενο{% endif %}</p>
         <h3 class="font-semibold">{{ item.price.km|floatformat:"0g" }} km{% if item.price.years %} ή {{ item.price.years }} {% if item.price.years == 1 %}χρόνος{% else %}χρόνια{% endif %}{% endif %}</h3>
@@ -36,12 +38,12 @@
       <div class="text-right">
         <p class="figure text-2xl">{{ item.price.total|floatformat:"2g" }}<span class="ml-1 text-sm font-normal text-muted-foreground">€</span></p>
         {% if item.price.previous_total %}<p class="text-xs text-muted-foreground">πριν {{ item.price.previous_total|floatformat:"2g" }} €, άλλαξε {{ item.price.changed_at|date:"j/n" }}</p>{% endif %}
-        <button type="button" class="mt-1 text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" @click="open = !open" :aria-expanded="open" aria-controls="planned-{{ item.number }}">
-          <span x-text="open ? 'Λιγότερα' : 'Τι περιλαμβάνει'">Τι περιλαμβάνει</span>
-        </button>
       </div>
+      <button type="button" class="btn col-start-2 mt-3 justify-self-start" data-variant="outline" data-size="sm" @click="open = !open" :aria-expanded="open" aria-controls="planned-{{ item.number }}">
+        <c-icon name="list" size="16" /><span x-text="open ? 'Λιγότερα' : 'Τι περιλαμβάνει'">Τι περιλαμβάνει</span>
+      </button>
     </div>
-    <div id="planned-{{ item.number }}" x-show="open" x-cloak class="border-t border-border">
+    <div id="planned-{{ item.number }}" x-show="open" x-cloak class="overflow-x-auto border-t border-border">
       <table class="table text-sm">
         <thead><tr><th>Κωδικός</th><th>Ανταλλακτικό</th><th class="text-right">Ποσότητα</th><th class="text-right">Τιμή</th></tr></thead>
         <tbody>

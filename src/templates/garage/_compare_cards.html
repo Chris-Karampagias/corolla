@@ -1,9 +1,9 @@
 {# Expects `cards` (stats.compare), `has_previous` and `previous_label`. #}
-<dl class="panel grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-4 sm:p-5">
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
   {% for card in cards %}
-  <div>
-    <dt class="text-sm text-muted-foreground">{{ card.label }}</dt>
-    <dd class="mt-0.5 text-2xl figure">{{ card.value }}{% if card.unit %}<span class="ml-1 text-sm font-normal text-muted-foreground">{{ card.unit }}</span>{% endif %}</dd>
+  <div class="panel p-3.5 sm:p-4">
+    <dt class="flex items-center gap-2 text-sm leading-tight text-muted-foreground"><c-icon name="{{ card.icon }}" size="17" class="text-foreground" />{{ card.label }}</dt>
+    <dd class="mt-2 text-2xl figure">{{ card.value }}{% if card.unit %}<span class="ml-1 text-sm font-normal text-muted-foreground">{{ card.unit }}</span>{% endif %}</dd>
     {% if has_previous %}
     <dd class="mt-0.5 text-xs text-muted-foreground num">
       {% if card.change %}<span class="font-semibold {% if card.tone == 'good' %}text-good{% elif card.tone == 'bad' %}text-bad{% endif %}">{{ card.change }}</span>{% endif %}

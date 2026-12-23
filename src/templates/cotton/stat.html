@@ -1,6 +1,6 @@
-<c-vars label value unit hint />
-<div>
-  <dt class="text-sm text-muted-foreground">{{ label }}</dt>
-  <dd class="mt-0.5 text-2xl figure">{{ value }}{% if unit %}<span class="ml-1 text-sm font-normal text-muted-foreground">{{ unit }}</span>{% endif %}</dd>
+<c-vars label value unit hint icon />
+<div class="min-w-0">
+  <dt class="flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">{% if icon %}<c-icon name="{{ icon }}" size="16" class="mt-0.5" />{% endif %}<span class="min-w-0">{{ label }}</span></dt>
+  <dd class="mt-1 text-2xl figure">{{ value }}{% if unit %}<span class="ml-1 text-sm font-normal text-muted-foreground">{{ unit }}</span>{% endif %}</dd>
   {% if hint %}<dd class="mt-0.5 text-xs text-muted-foreground">{{ hint }}</dd>{% endif %}
 </div>

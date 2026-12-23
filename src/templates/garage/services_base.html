@@ -2,29 +2,38 @@
 
 {% block title %}{% block tab_title %}Συντήρηση{% endblock %} · My Corolla{% endblock %}
 {% block short_title %}Συντήρηση{% endblock %}
-{% block main_width %}max-w-6xl{% endblock %}
 
 {% block content %}
-<h1 class="page-title">Συντήρηση</h1>
-<p class="mt-1 max-w-prose text-sm text-muted-foreground">Τα service της Toyota έρχονται μόνα τους. Πρόσθεσε ό,τι έγινε αλλού, π.χ. μια αλλαγή λαδιών: οι <a href="{% url 'reminders' %}" class="underline underline-offset-2 hover:text-foreground">υπενθυμίσεις</a> μετράνε από την τελευταία.</p>
+<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+  <div>
+    <h1 class="page-title">Συντήρηση</h1>
+    <p class="mt-1 max-w-prose text-sm text-muted-foreground">Τα service της Toyota έρχονται μόνα τους. Πρόσθεσε ό,τι έγινε αλλού, π.χ. μια αλλαγή λαδιών: οι υπενθυμίσεις μετράνε από την τελευταία.</p>
+  </div>
+  {% if vehicle %}
+  <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+    <a href="{% url 'service-new' %}" class="btn"><c-icon name="plus" />Νέα καταχώρηση</a>
+    <a href="{% url 'reminders' %}" class="btn" data-variant="outline"><c-icon name="bell" />Υπενθυμίσεις</a>
+  </div>
+  {% endif %}
+</div>
 
 {% if not vehicle %}
 <div class="panel mt-6 p-5"><p>Χρειάζεται πρώτα ένας συγχρονισμός με την Toyota.</p></div>
 {% else %}
 {% with tab=request.resolver_match.url_name %}
-<div class="mt-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+<div class="mt-6 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8">
   {# The three views: a column at the side on wide screens, a row of tabs on smaller ones. #}
   <nav class="pagenav hidden lg:sticky lg:top-20 lg:grid" aria-label="Συντήρηση">
     <a href="{% url 'services' %}" {% if tab == 'services' %}aria-current="page"{% endif %}>
-      <c-icon name="chart" />
+      <span class="icon-tile"><c-icon name="chart" /></span>
       <span><strong>Επισκόπηση</strong><small>Έξοδα και το επόμενο service</small></span>
     </a>
     <a href="{% url 'services-planned' %}" {% if tab == 'services-planned' %}aria-current="page"{% endif %}>
-      <c-icon name="clock" />
+      <span class="icon-tile"><c-icon name="calendar" /></span>
       <span><strong>Προβλεπόμενα service</strong><small>Τι έρχεται, με τις τιμές της Toyota</small></span>
     </a>
     <a href="{% url 'services-history' %}" {% if tab == 'services-history' %}aria-current="page"{% endif %}>
-      <c-icon name="file" />
+      <span class="icon-tile"><c-icon name="list" /></span>
       <span><strong>Ιστορικό service</strong><small>Όλες οι καταχωρήσεις, με φίλτρα</small></span>
     </a>
   </nav>
@@ -33,19 +42,16 @@
     {# Always on top, whatever the tab. #}
     {% if dues %}
     <section aria-labelledby="next">
-      <div class="flex items-baseline justify-between gap-2">
-        <h2 id="next" class="section-title">Επόμενα</h2>
-        <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'reminders' %}">Κανόνες</a>
-      </div>
+      <c-head title="Επόμενα" id="next" href="{% url 'reminders' %}" link="Κανόνες" />
       {% include "garage/_due_list.html" %}
       {% if pace %}<p class="mt-2 text-xs text-muted-foreground">Οι ημερομηνίες είναι εκτίμηση από τα περίπου {{ pace.km_per_day|floatformat:0 }} km που κάνεις την ημέρα τις τελευταίες εβδομάδες.</p>{% endif %}
     </section>
     {% endif %}
 
     <nav class="segments mt-8 lg:hidden" aria-label="Συντήρηση">
-      <a href="{% url 'services' %}" {% if tab == 'services' %}aria-current="page"{% endif %}>Επισκόπηση</a>
-      <a href="{% url 'services-planned' %}" {% if tab == 'services-planned' %}aria-current="page"{% endif %}><span class="sm:hidden">Προβλεπόμενα</span><span class="hidden sm:inline">Προβλεπόμενα service</span></a>
-      <a href="{% url 'services-history' %}" {% if tab == 'services-history' %}aria-current="page"{% endif %}><span class="sm:hidden">Ιστορικό</span><span class="hidden sm:inline">Ιστορικό service</span></a>
+      <a href="{% url 'services' %}" {% if tab == 'services' %}aria-current="page"{% endif %}><c-icon name="chart" size="20" />Επισκόπηση</a>
+      <a href="{% url 'services-planned' %}" {% if tab == 'services-planned' %}aria-current="page"{% endif %}><c-icon name="calendar" size="20" />Προβλέψεις</a>
+      <a href="{% url 'services-history' %}" {% if tab == 'services-history' %}aria-current="page"{% endif %}><c-icon name="list" size="20" />Ιστορικό</a>
     </nav>
     {# Wide screens: the open view's name, since its tab is at the side. #}
     <h2 class="section-title mt-9 hidden lg:block">{% if tab == 'services' %}Επισκόπηση{% elif tab == 'services-planned' %}Προβλεπόμενα service{% else %}Ιστορικό service{% endif %}</h2>

@@ -1,32 +1,28 @@
 {# The climate state, and a command's progress while the car answers. #}
-<div id="climate-status">
-  <div class="flex items-start justify-between gap-3">
+<div id="climate-status" {% if running %}data-running{% endif %}>
+  <div class="flex items-center justify-between gap-3">
     <div>
       <h2 class="section-title">Κλιματισμός</h2>
-      <p class="text-sm text-muted-foreground">Όπως τον δίνει τώρα το αυτοκίνητο.</p>
+      <p class="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
+        <span class="inline-block size-2 rounded-full {% if running %}bg-good{% else %}bg-muted-foreground{% endif %}" aria-hidden="true"></span>{{ state }}{% if target %}, στόχος {{ target|floatformat:1 }} °C{% endif %}
+      </p>
     </div>
     {% if vehicle and not polling %}
-    <button type="button" class="btn htmx-hide-on-request" data-variant="ghost" data-size="sm"
+    <button type="button" class="btn htmx-hide-on-request" data-variant="outline" data-size="icon" aria-label="Ανανέωση κλιματισμού" title="Ανανέωση"
             hx-post="{% url 'climate-refresh' %}" hx-target="#climate-status" hx-swap="outerHTML"
             hx-disabled-elt="this" hx-indicator="#climate-status">
-      <c-icon name="refresh" size="16" />Ανανέωση
+      <c-icon name="refresh" />
     </button>
     {% endif %}
   </div>
 
   {# While a request is out (a command, a refresh): what is happening. #}
-  <div class="show-on-request mt-4 items-center gap-3 rounded-lg bg-muted p-3 text-sm" role="status">
+  <div class="show-on-request mt-4 items-center gap-3 rounded-2xl bg-muted p-3 text-sm" role="status">
     <span class="spinner text-ev"></span>
     <span>Μιλάω με την Toyota. Συνήθως παίρνει 5 έως 15 δευτερόλεπτα.</span>
   </div>
 
   <div class="htmx-hide-on-request">
-    <p class="mt-4 flex items-center gap-2 text-3xl figure">
-      {% if running %}<span class="inline-block size-2.5 rounded-full bg-good" aria-hidden="true"></span>{% endif %}
-      {{ state }}
-    </p>
-    {% if target %}<p class="mt-1 text-sm text-muted-foreground">Στόχος {{ target|floatformat:1 }} °C</p>{% endif %}
-
     {% if command %}
     <ol class="steps mt-5" aria-label="Πρόοδος εντολής">
       <li data-state="done"><span class="dot"><c-icon name="check" size="12" /></span>{% if command == "start" %}Έναρξη{% else %}Διακοπή{% endif %}: η εντολή στάλθηκε</li>

@@ -14,14 +14,14 @@
 <div class="mt-5 grid items-start gap-4 2xl:grid-cols-[1fr_26rem]"
      x-data="{ q: '', shown: 1 }"
      x-effect="shown = [...$el.querySelectorAll('[data-search]')].filter((li) => destMatch(q, li.dataset.search)).length">
-  <section class="overflow-hidden rounded-[1.25rem] border border-border bg-card 2xl:sticky 2xl:top-20" aria-label="Χάρτης προορισμών">
+  <section class="overflow-hidden rounded-[1.5rem] bg-card 2xl:sticky 2xl:top-20" aria-label="Χάρτης προορισμών">
     <div class="map h-72 sm:h-[26rem] 2xl:h-[34rem]" id="recent-map"></div>
   </section>
 
   <div class="grid gap-5">
     <div class="relative">
       <label for="dest-search" class="sr-only">Αναζήτηση προορισμού</label>
-      <c-icon name="search" size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      <c-icon name="search" size="18" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
       <input id="dest-search" class="input pl-9" type="search" placeholder="Αναζήτηση, π.χ. Σπίτι" autocomplete="off" x-model="q">
     </div>
     <p class="text-sm text-muted-foreground" x-show="q && !shown" x-cloak>Κανένας προορισμός δεν ταιριάζει με «<span x-text="q"></span>».</p>
@@ -33,16 +33,16 @@
         {% for place in saved %}
         <li id="saved-{{ place.pk }}" class="dest border-t border-border px-4 py-3 first:border-t-0"
             data-search="{{ place.name }} {{ place.address }}" x-show="destMatch(q, $el.dataset.search)" x-data="{ editing: false }">
-          <div class="grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-3">
-            <button type="button" class="place-pin !size-7" data-saved onclick="focusSaved({{ place.pk }})" aria-label="Δείξε το «{{ place.name }}» στον χάρτη"><c-icon name="bookmark" size="12" /></button>
+          <div class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3">
+            <button type="button" class="icon-tile" data-saved onclick="focusSaved({{ place.pk }})" aria-label="Δείξε το «{{ place.name }}» στον χάρτη"><c-icon name="bookmark" size="18" /></button>
             <button type="button" class="min-w-0 text-left" onclick="focusSaved({{ place.pk }})">
               <span class="block truncate font-medium">{{ place.name }}</span>
-              {% if place.address %}<span class="block truncate text-xs text-muted-foreground">{{ place.address }}</span>{% endif %}
+              {% if place.address %}<span class="block truncate text-sm text-muted-foreground">{{ place.address }}</span>{% endif %}
             </button>
             <div class="flex items-center gap-1">
               <button type="button" class="btn" data-variant="ghost" data-size="icon" @click="editing = !editing; editing && $nextTick(() => $refs.name.focus())" :aria-expanded="editing" aria-label="Αλλαγή ονόματος ή διαγραφή του «{{ place.name }}»"><c-icon name="pencil" size="16" /></button>
-              <a class="btn" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ place.latitude|floatformat:'6u' }},{{ place.longitude|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση στο «{{ place.name }}»">
-                <c-icon name="navigation" size="14" />Πλοήγηση
+              <a class="btn max-sm:!w-11 max-sm:!px-0" href="https://www.google.com/maps/dir/?api=1&destination={{ place.latitude|floatformat:'6u' }},{{ place.longitude|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση στο «{{ place.name }}»">
+                <c-icon name="navigation" /><span class="max-sm:sr-only">Πλοήγηση</span>
               </a>
             </div>
           </div>
@@ -52,12 +52,12 @@
               <input type="hidden" name="anchor" value="#saved">
               <label class="sr-only" for="rename-{{ place.pk }}">Νέο όνομα</label>
               <input class="input min-w-0 flex-1" id="rename-{{ place.pk }}" name="name" value="{{ place.name }}" maxlength="80" required x-ref="name">
-              <button class="btn" data-size="sm">Αποθήκευση</button>
+              <button class="btn"><c-icon name="check" />Αποθήκευση</button>
             </form>
             <form method="post" action="{% url 'saved-place-delete' place.pk %}" onsubmit="return confirm('Να διαγραφεί ο αποθηκευμένος προορισμός «{{ place.name|escapejs }}»;')">
               {% csrf_token %}
               <input type="hidden" name="anchor" value="#saved">
-              <button class="btn" data-variant="ghost" data-size="sm"><c-icon name="trash" size="14" />Διαγραφή</button>
+              <button class="btn" data-variant="destructive"><c-icon name="trash" />Διαγραφή</button>
             </form>
           </div>
         </li>
@@ -73,18 +73,18 @@
         {% for item in items %}
         <li id="dest-{{ forloop.counter }}" class="dest border-t border-border px-4 py-3 first:border-t-0"
             data-search="{{ item.saved.name }} {{ item.place.name }} {{ item.place.area }}" x-show="destMatch(q, $el.dataset.search)" x-data="{ saving: false }">
-          <div class="grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-3">
-            <button type="button" class="place-pin !size-7 text-xs" onclick="focusDestination({{ forloop.counter }})" aria-label="Δείξε τον προορισμό {{ forloop.counter }} στον χάρτη">{{ forloop.counter }}</button>
+          <div class="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3">
+            <button type="button" class="icon-tile num font-semibold" onclick="focusDestination({{ forloop.counter }})" aria-label="Δείξε τον προορισμό {{ forloop.counter }} στον χάρτη">{{ forloop.counter }}</button>
             <button type="button" class="min-w-0 text-left" onclick="focusDestination({{ forloop.counter }})">
               <span class="block truncate font-medium">{% if item.saved %}{{ item.saved.name }}{% else %}{{ item.place.name|default:"Σημείο χωρίς όνομα" }}{% endif %}</span>
-              <span class="block truncate text-xs text-muted-foreground">{% if item.saved and item.place.name %}{{ item.place.name }}, {% elif item.place.area %}{{ item.place.area }}, {% endif %}{{ item.trip.end_at|date:"D j/n, H:i" }}, {{ item.trip.distance_km|floatformat:1 }} km</span>
+              <span class="block text-sm text-muted-foreground sm:truncate">{% if item.saved and item.place.name %}{{ item.place.name }}, {% elif item.place.area %}{{ item.place.area }}, {% endif %}{{ item.trip.end_at|date:"D j/n, H:i" }}, {{ item.trip.distance_km|floatformat:1 }} km</span>
             </button>
             <div class="flex items-center gap-1">
               {% if not item.saved %}
               <button type="button" class="btn" data-variant="ghost" data-size="icon" @click="saving = !saving; saving && $nextTick(() => $refs.name.focus())" :aria-expanded="saving" aria-label="Αποθήκευση του προορισμού {{ forloop.counter }} με όνομα"><c-icon name="bookmark" size="16" /></button>
               {% endif %}
-              <a class="btn" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ item.lat|floatformat:'6u' }},{{ item.lon|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση στον προορισμό {{ forloop.counter }}">
-                <c-icon name="navigation" size="14" />Πλοήγηση
+              <a class="btn max-sm:!w-11 max-sm:!px-0" href="https://www.google.com/maps/dir/?api=1&destination={{ item.lat|floatformat:'6u' }},{{ item.lon|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση στον προορισμό {{ forloop.counter }}">
+                <c-icon name="navigation" /><span class="max-sm:sr-only">Πλοήγηση</span>
               </a>
             </div>
           </div>
@@ -97,7 +97,7 @@
             <input type="hidden" name="anchor" value="#saved">
             <label class="sr-only" for="save-{{ forloop.counter }}">Όνομα για τον προορισμό {{ forloop.counter }}</label>
             <input class="input min-w-0 flex-1" id="save-{{ forloop.counter }}" name="name" maxlength="80" required placeholder="π.χ. Σπίτι" x-ref="name">
-            <button class="btn" data-size="sm">Αποθήκευση</button>
+            <button class="btn"><c-icon name="check" />Αποθήκευση</button>
           </form>
           {% endif %}
         </li>

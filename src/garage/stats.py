@@ -118,16 +118,16 @@ def by_day(trips) -> list[dict]:
     return rows
 
 
-# Figures shown with a comparison: key, label, unit, decimals, lower is better.
+# Figures shown with a comparison: key, label, unit, decimals, lower is better, icon.
 COMPARED = [
-    ("km", "Απόσταση", "km", 0, False),
-    ("trips", "Διαδρομές", "", 0, False),
-    ("hours", "Οδήγηση", "ώρες", 1, False),
-    ("consumption", "Κατανάλωση", "l/100", 1, True),
-    ("fuel", "Βενζίνη", "l", 1, True),
-    ("fuel_cost", "Κόστος βενζίνης", "€", 2, True),
-    ("ev_share", "Ηλεκτρικά", "%", 0, False),
-    ("score", "Βαθμολογία", "", 0, False),
+    ("km", "Απόσταση", "km", 0, False, "route"),
+    ("trips", "Διαδρομές", "", 0, False, "pin"),
+    ("hours", "Οδήγηση", "ώρες", 1, False, "clock"),
+    ("consumption", "Κατανάλωση", "l/100", 1, True, "gauge"),
+    ("fuel", "Βενζίνη", "l", 1, True, "fuel"),
+    ("fuel_cost", "Κόστος βενζίνης", "€", 2, True, "euro"),
+    ("ev_share", "Ηλεκτρικά", "%", 0, False, "bolt"),
+    ("score", "Βαθμολογία", "", 0, False, "star"),
 ]
 
 
@@ -141,7 +141,7 @@ def _fmt(value, decimals):
 def compare(current: dict, previous: dict) -> list[dict]:
     """One card per figure: value, previous value, and the change."""
     cards = []
-    for key, label, unit, decimals, lower_better in COMPARED:
+    for key, label, unit, decimals, lower_better, icon in COMPARED:
         now, before = current.get(key), previous.get(key)
         change = tone = None
         if now is not None and before:
@@ -156,6 +156,7 @@ def compare(current: dict, previous: dict) -> list[dict]:
         cards.append(
             {
                 "label": label,
+                "icon": icon,
                 "value": _fmt(now, decimals),
                 "unit": unit,
                 "previous": _fmt(before, decimals),

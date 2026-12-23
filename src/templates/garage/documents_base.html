@@ -3,35 +3,34 @@
 
 {% block title %}{% block tab_title %}Έγγραφα{% endblock %} · My Corolla{% endblock %}
 {% block short_title %}Έγγραφα{% endblock %}
-{% block main_width %}max-w-6xl{% endblock %}
 
 {% block content %}
 <h1 class="page-title">Έγγραφα</h1>
 <p class="mt-1 max-w-prose text-sm text-muted-foreground">Τα χαρτιά του αυτοκινήτου: άδεια, ασφάλιση, αποδείξεις, εγχειρίδια. Η αναζήτηση και ο <a href="{% url 'assistant' %}" class="underline underline-offset-2 hover:text-foreground">Βοηθός</a> διαβάζουν και ό,τι γράφει μέσα το καθένα.</p>
 
 {% with tab=request.resolver_match.url_name %}
-<div class="mt-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+<div class="mt-6 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8">
   {# A column at the side on wide screens, a row of tabs on smaller ones. #}
   <nav class="pagenav hidden lg:sticky lg:top-20 lg:grid" aria-label="Έγγραφα">
     <a href="{% url 'documents' %}" {% if tab == 'documents' %}aria-current="page"{% endif %}>
-      <c-icon name="folder" />
+      <span class="icon-tile"><c-icon name="folder" /></span>
       <span><strong>Όλα τα έγγραφα</strong><small>Με φίλτρα και αναζήτηση στο κείμενο</small></span>
     </a>
     <a href="{% url 'documents-insurance' %}" {% if tab == 'documents-insurance' %}aria-current="page"{% endif %}>
-      <c-icon name="shield" />
+      <span class="icon-tile"><c-icon name="shield" /></span>
       <span><strong>Ασφάλιση</strong><small>Καλύψεις, τηλέφωνα, τι θέλει το αυτοκίνητο</small></span>
     </a>
     <a href="{% url 'documents-registration' %}" {% if tab == 'documents-registration' %}aria-current="page"{% endif %}>
-      <c-icon name="card" />
+      <span class="icon-tile"><c-icon name="card" /></span>
       <span><strong>Άδεια & στοιχεία</strong><small>Άδεια κυκλοφορίας και τεχνικά</small></span>
     </a>
   </nav>
 
   <div class="min-w-0">
     <nav class="segments lg:hidden" aria-label="Έγγραφα">
-      <a href="{% url 'documents' %}" {% if tab == 'documents' %}aria-current="page"{% endif %}><span class="sm:hidden">Όλα</span><span class="hidden sm:inline">Όλα τα έγγραφα</span></a>
-      <a href="{% url 'documents-insurance' %}" {% if tab == 'documents-insurance' %}aria-current="page"{% endif %}>Ασφάλιση</a>
-      <a href="{% url 'documents-registration' %}" {% if tab == 'documents-registration' %}aria-current="page"{% endif %}><span class="sm:hidden">Άδεια</span><span class="hidden sm:inline">Άδεια & στοιχεία</span></a>
+      <a href="{% url 'documents' %}" {% if tab == 'documents' %}aria-current="page"{% endif %}><c-icon name="folder" size="20" />Όλα</a>
+      <a href="{% url 'documents-insurance' %}" {% if tab == 'documents-insurance' %}aria-current="page"{% endif %}><c-icon name="shield" size="20" />Ασφάλιση</a>
+      <a href="{% url 'documents-registration' %}" {% if tab == 'documents-registration' %}aria-current="page"{% endif %}><c-icon name="card" size="20" />Άδεια</a>
     </nav>
     {# Wide screens: the open view's name, since its tab is at the side. #}
     <h2 class="section-title hidden lg:block">{% if tab == 'documents' %}Όλα τα έγγραφα{% elif tab == 'documents-insurance' %}Ασφάλιση{% else %}Άδεια & στοιχεία{% endif %}</h2>

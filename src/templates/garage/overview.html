@@ -16,133 +16,143 @@
 
 <h1 class="sr-only">My Corolla</h1>
 
-{# Commands first: doors and climate. #}
+{# Commands first: the climate, then the doors. #}
 <section aria-label="Έλεγχος">
   {% include "garage/_controls.html" %}
-  <p class="mt-2 text-right text-xs"><a href="{% url 'control' %}" class="text-muted-foreground underline underline-offset-2 hover:text-foreground">Ιστορικό εντολών</a></p>
 </section>
 
 {# The car itself. #}
-<section aria-label="Το αυτοκίνητο" class="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-[1.4fr_1fr_1fr]">
-  <div class="col-span-2 sm:col-span-1">
-    <p class="text-sm text-muted-foreground">Οδόμετρο</p>
-    <p class="mt-0.5 text-4xl figure">{{ vehicle.odometer_km|floatformat:"0g"|default:"—" }}<span class="ml-1 text-base font-normal text-muted-foreground">km</span></p>
-  </div>
-  <div>
-    <p class="text-sm text-muted-foreground">Καύσιμο</p>
-    <p class="mt-0.5 text-2xl figure">{{ vehicle.fuel_level|default_if_none:"—" }}<span class="ml-0.5 text-sm font-normal text-muted-foreground">%</span></p>
-    {% if vehicle.fuel_level is not None %}
-    <div class="mt-1.5 h-1.5 w-full max-w-36 overflow-hidden rounded-full bg-muted" role="img" aria-label="Καύσιμο {{ vehicle.fuel_level }}%">
-      <div class="h-full rounded-full {% if vehicle.fuel_level < 15 %}bg-bad{% else %}bg-foreground/70{% endif %}" style="width: {{ vehicle.fuel_level }}%"></div>
+<section aria-label="Το αυτοκίνητο" class="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
+  <div class="panel p-3 sm:flex sm:items-center sm:gap-4 sm:p-5">
+    <span class="icon-tile"><c-icon name="gauge" size="20" /></span>
+    <div class="mt-2.5 min-w-0 sm:mt-0">
+      <p class="text-xl figure leading-tight sm:text-3xl">{{ vehicle.odometer_km|floatformat:"0g"|default:"—" }}<span class="ml-1 text-sm font-normal text-muted-foreground">km</span></p>
+      <p class="text-sm text-muted-foreground">Οδόμετρο</p>
     </div>
-    {% endif %}
   </div>
-  <div>
-    <p class="text-sm text-muted-foreground">Αυτονομία</p>
-    <p class="mt-0.5 text-2xl figure">{{ vehicle.range_km|floatformat:"0g"|default:"—" }}<span class="ml-1 text-sm font-normal text-muted-foreground">km</span></p>
+  <div class="panel p-3 sm:flex sm:items-center sm:gap-4 sm:p-5">
+    <span class="icon-tile" {% if vehicle.fuel_level is not None and vehicle.fuel_level < 15 %}data-tone="bad"{% endif %}><c-icon name="fuel" size="20" /></span>
+    <div class="mt-2.5 min-w-0 flex-1 sm:mt-0">
+      <p class="text-xl figure leading-tight sm:text-3xl">{{ vehicle.fuel_level|default_if_none:"—" }}<span class="ml-0.5 text-sm font-normal text-muted-foreground">%</span></p>
+      <p class="text-sm text-muted-foreground">Καύσιμο</p>
+      {% if vehicle.fuel_level is not None %}
+      <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label="Καύσιμο {{ vehicle.fuel_level }}%">
+        <div class="h-full rounded-full {% if vehicle.fuel_level < 15 %}bg-bad{% else %}bg-foreground{% endif %}" style="width: {{ vehicle.fuel_level }}%"></div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="panel p-3 sm:flex sm:items-center sm:gap-4 sm:p-5">
+    <span class="icon-tile"><c-icon name="route" size="20" /></span>
+    <div class="mt-2.5 min-w-0 sm:mt-0">
+      <p class="text-xl figure leading-tight sm:text-3xl">{{ vehicle.range_km|floatformat:"0g"|default:"—" }}<span class="ml-1 text-sm font-normal text-muted-foreground">km</span></p>
+      <p class="text-sm text-muted-foreground">Αυτονομία</p>
+    </div>
   </div>
 </section>
 
-{# Where the car is. #}
-<section aria-labelledby="where" class="mt-8 overflow-hidden rounded-[1.25rem] border border-border bg-card">
-  {% if location %}
-  <div class="map h-60 sm:h-72" id="car-map" data-lat="{{ location.latitude|floatformat:'6u' }}" data-lon="{{ location.longitude|floatformat:'6u' }}"></div>
-  {% endif %}
-  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 sm:p-5">
-    <div class="min-w-0">
-      <h2 id="where" class="text-xl font-semibold tracking-tight">{% if location %}Σταθμευμένο{% else %}Η θέση δεν είναι γνωστή{% endif %}</h2>
+{# Where the car is, and where it goes. #}
+<div class="mt-4 grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+  <section aria-labelledby="where" class="panel flex flex-col overflow-hidden !rounded-[1.75rem]">
+    {% if location %}
+    <div class="map min-h-60 flex-1 sm:min-h-80" id="car-map" data-lat="{{ location.latitude|floatformat:'6u' }}" data-lon="{{ location.longitude|floatformat:'6u' }}"></div>
+    {% endif %}
+    <div class="p-4 sm:p-5">
+      <h2 id="where" class="section-title">{% if location %}Σταθμευμένο{% else %}Η θέση δεν είναι γνωστή{% endif %}</h2>
       <p class="text-sm text-muted-foreground">
         {% if location %}Από τις {{ location.recorded_at|date:"j E, H:i" }}{% else %}Η Toyota δεν έχει στείλει θέση ακόμα.{% endif %}
       </p>
-    </div>
-    {% if location %}
-    <div class="flex flex-wrap gap-2">
-      <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination={{ location.latitude|floatformat:'6u' }},{{ location.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
-        <c-icon name="navigation" size="16" />Πλοήγηση
-      </a>
-      <a class="btn" data-variant="outline" href="https://www.google.com/maps/search/?api=1&query={{ location.latitude|floatformat:'6u' }},{{ location.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
-        <c-icon name="map" size="16" />Στο Google Maps
-      </a>
-      <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Πρόσφατοι προορισμοί</a>
-    </div>
-    {% else %}
-    <a class="btn" data-variant="outline" href="{% url 'trip-recent' %}"><c-icon name="clock" size="16" />Πρόσφατοι προορισμοί</a>
-    {% endif %}
-  </div>
-  {% if saved_places %}
-  <nav class="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3 sm:px-5" aria-label="Πλοήγηση σε αποθηκευμένο προορισμό">
-    <span class="text-sm text-muted-foreground">Πλοήγηση σε</span>
-    {% for place in saved_places %}
-    <a class="btn" data-variant="outline" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ place.latitude|floatformat:'6u' }},{{ place.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
-      <c-icon name="navigation" size="14" />{{ place.name }}
-    </a>
-    {% endfor %}
-  </nav>
-  {% endif %}
-</section>
-
-{# Where the car went last, one row per place. #}
-{% if recent_places %}
-<section aria-labelledby="recent-places" class="mt-8">
-  <div class="flex items-baseline justify-between gap-2">
-    <h2 id="recent-places" class="section-title">Πρόσφατοι προορισμοί</h2>
-    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'trip-recent' %}">Όλοι, με χάρτη</a>
-  </div>
-  <ol class="panel mt-3">
-    {% for item in recent_places %}
-    <li class="flex items-center justify-between gap-3 border-t border-border px-4 py-3 first:border-t-0">
-      <div class="min-w-0">
-        <p class="truncate font-medium">{% if item.saved %}{{ item.saved.name }}{% else %}{{ item.place.name|default:"Σημείο χωρίς όνομα" }}{% endif %}</p>
-        <p class="truncate text-xs text-muted-foreground">{% if item.saved and item.place.name %}{{ item.place.name }}, {% elif item.place.area %}{{ item.place.area }}, {% endif %}{{ item.trip.end_at|date:"D j/n, H:i" }}</p>
+      {% if location %}
+      <div class="mt-3 grid grid-cols-[1.4fr_1fr] gap-2 sm:flex">
+        <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination={{ location.latitude|floatformat:'6u' }},{{ location.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
+          <c-icon name="navigation" />Πήγαινέ με εκεί
+        </a>
+        <a class="btn" data-variant="outline" href="https://www.google.com/maps/search/?api=1&query={{ location.latitude|floatformat:'6u' }},{{ location.longitude|floatformat:'6u' }}" target="_blank" rel="noopener">
+          <c-icon name="map" />Χάρτης
+        </a>
       </div>
-      <a class="btn shrink-0" data-variant="outline" data-size="sm" href="https://www.google.com/maps/dir/?api=1&destination={{ item.lat|floatformat:'6u' }},{{ item.lon|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση: {% if item.saved %}{{ item.saved.name }}{% else %}{{ item.place.name|default:'σημείο χωρίς όνομα' }}{% endif %}">
-        <c-icon name="navigation" size="14" />Πλοήγηση
-      </a>
-    </li>
-    {% endfor %}
-  </ol>
-</section>
-{% endif %}
-
-{# What is due. #}
-{% if dues %}
-<section aria-labelledby="due" class="mt-8">
-  <div class="flex items-baseline justify-between gap-2">
-    <h2 id="due" class="section-title">Συντήρηση</h2>
-    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'reminders' %}">Κανόνες και ιστορικό</a>
-  </div>
-  {% include "garage/_due_list.html" %}
-</section>
-{% endif %}
-
-{# This month. #}
-<section aria-labelledby="month" class="mt-8">
-  <div class="flex items-baseline justify-between gap-2">
-    <h2 id="month" class="section-title">{{ month.date|date:"F" }}</h2>
-    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'stats-month' month.date.year month.date.month %}">Όλα τα στατιστικά του μήνα</a>
-  </div>
-  <div class="panel mt-3 p-4 sm:p-5">
-    <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-      <c-stat label="Απόσταση" value="{{ month.km|floatformat:'0g'|default:'0' }}" unit="km" hint="{{ month.trips }} διαδρομές" />
-      <c-stat label="Κατανάλωση" value="{{ month.consumption|floatformat:1|default:'—' }}" unit="l/100 km" hint="{% if month.fuel %}{{ month.fuel|floatformat:1 }} l{% if month.fuel_cost %}, {{ month.fuel_cost|floatformat:'2g' }} €{% endif %}{% endif %}" />
-      <c-stat label="Ηλεκτρικά" value="{{ month.ev_share|floatformat:0|default:'—' }}" unit="%" />
-      <c-stat label="Βαθμολογία" value="{{ month.score|floatformat:0|default:'—' }}" unit="/100" />
-    </dl>
-    {% if month.km %}
-    <div class="mt-5 grid gap-2">
-      <c-ribbon :ev="month.ev_km" :km="month.km" label="Ο μήνας" />
-      <c-hybrid-legend />
+      {% endif %}
     </div>
+  </section>
+
+  <section aria-labelledby="recent-places" class="panel flex flex-col !rounded-[1.75rem] py-4 sm:py-5">
+    <div class="flex items-center justify-between gap-3 px-4 sm:px-5">
+      <h2 id="recent-places" class="section-title">Πρόσφατοι προορισμοί</h2>
+      <a class="more !bg-muted hover:!bg-accent" href="{% url 'trip-recent' %}">Όλοι<c-icon name="right" size="16" /></a>
+    </div>
+    {% if saved_places %}
+    <nav class="chips mt-3 !px-4 sm:!px-5" aria-label="Πλοήγηση σε αποθηκευμένο προορισμό">
+      {% for place in saved_places %}
+      <a class="chip" href="https://www.google.com/maps/dir/?api=1&destination={{ place.latitude|floatformat:'6u' }},{{ place.longitude|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση: {{ place.name }}">
+        <c-icon name="bookmark" size="16" />{{ place.name }}
+      </a>
+      {% endfor %}
+    </nav>
     {% endif %}
-  </div>
-</section>
+    <ol class="mt-2">
+      {% for item in recent_places %}
+      <li>
+        <a class="flex items-center gap-3 px-4 py-2.5 hover:bg-muted sm:px-5" href="https://www.google.com/maps/dir/?api=1&destination={{ item.lat|floatformat:'6u' }},{{ item.lon|floatformat:'6u' }}" target="_blank" rel="noopener" aria-label="Πλοήγηση: {% if item.saved %}{{ item.saved.name }}{% else %}{{ item.place.name|default:'σημείο χωρίς όνομα' }}{% endif %}">
+          <span class="icon-tile"><c-icon name="{% if item.saved %}bookmark{% else %}pin{% endif %}" /></span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-medium">{% if item.saved %}{{ item.saved.name }}{% else %}{{ item.place.name|default:"Σημείο χωρίς όνομα" }}{% endif %}</span>
+            <span class="block truncate text-sm text-muted-foreground">{% if item.saved and item.place.name %}{{ item.place.name }}, {% elif item.place.area %}{{ item.place.area }}, {% endif %}{{ item.trip.end_at|date:"D j/n, H:i" }}</span>
+          </span>
+          <span class="icon-tile !rounded-full !bg-foreground !text-background"><c-icon name="navigation" size="16" /></span>
+        </a>
+      </li>
+      {% empty %}
+      <li class="px-4 py-3 text-sm text-muted-foreground sm:px-5">Δεν υπάρχουν ακόμα διαδρομές με σημείο άφιξης.</li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+
+{# Every page and the common jobs, one tap away. On wide screens the side column already has the pages. #}
+<nav class="tiles mt-4" aria-label="Συντομεύσεις">
+  <a class="tile" href="{% url 'service-new' %}"><span class="icon-tile"><c-icon name="plus" size="22" /></span>Νέα καταχώρηση</a>
+  <a class="tile" href="{% url 'documents-insurance' %}#phones"><span class="icon-tile"><c-icon name="phone" size="22" /></span>Οδική βοήθεια</a>
+  <a class="tile" href="{% url 'assistant' %}"><span class="icon-tile"><c-icon name="chat" size="22" /></span>Βοηθός</a>
+  <a class="tile md:hidden" href="{% url 'documents' %}"><span class="icon-tile"><c-icon name="folder" size="22" /></span>Έγγραφα</a>
+  <a class="tile md:hidden" href="{% url 'reminders' %}"><span class="icon-tile"><c-icon name="bell" size="22" /></span>Υπενθυμίσεις</a>
+  <a class="tile" href="{% url 'services-planned' %}"><span class="icon-tile"><c-icon name="calendar" size="22" /></span>Επόμενα service</a>
+  <a class="tile" href="{% url 'trip-places' %}"><span class="icon-tile"><c-icon name="map" size="22" /></span>Πού πηγαίνω</a>
+  <a class="tile" href="{% url 'documents-registration' %}"><span class="icon-tile"><c-icon name="card" size="22" /></span>Άδεια & στοιχεία</a>
+  <a class="tile md:hidden" href="{% url 'control' %}#history"><span class="icon-tile"><c-icon name="clock" size="22" /></span>Ιστορικό εντολών</a>
+</nav>
+
+<div class="mt-8 grid items-start gap-x-4 gap-y-8 lg:grid-cols-2">
+  {# What is due. #}
+  {% if dues %}
+  <section aria-labelledby="due">
+    <c-head title="Συντήρηση" id="due" href="{% url 'services' %}" link="Όλα" />
+    {% include "garage/_due_list.html" %}
+  </section>
+  {% endif %}
+
+  {# This month. #}
+  <section aria-labelledby="month">
+    <c-head title="{{ month.date|date:'F' }}" id="month" href="{% url 'stats-month' month.date.year month.date.month %}" link="Στατιστικά" />
+    <div class="panel mt-3 p-4 sm:p-5">
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-4">
+        <c-stat icon="route" label="Απόσταση" value="{{ month.km|floatformat:'0g'|default:'0' }}" unit="km" hint="{{ month.trips }} διαδρομές" />
+        <c-stat icon="fuel" label="Κατανάλωση" value="{{ month.consumption|floatformat:1|default:'—' }}" unit="l/100 km" hint="{% if month.fuel %}{{ month.fuel|floatformat:1 }} l{% if month.fuel_cost %}, {{ month.fuel_cost|floatformat:'2g' }} €{% endif %}{% endif %}" />
+        <c-stat icon="bolt" label="Ηλεκτρικά" value="{{ month.ev_share|floatformat:0|default:'—' }}" unit="%" />
+        <c-stat icon="star" label="Βαθμολογία" value="{{ month.score|floatformat:0|default:'—' }}" unit="/100" />
+      </dl>
+      {% if month.km %}
+      <div class="mt-5 grid gap-2">
+        <c-ribbon :ev="month.ev_km" :km="month.km" label="Ο μήνας" />
+        <c-hybrid-legend />
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
 
 {# Recent trips. #}
 <section aria-labelledby="recent" class="mt-8">
-  <div class="flex items-baseline justify-between gap-2">
-    <h2 id="recent" class="section-title">Τελευταίες διαδρομές</h2>
-    <a class="text-sm text-muted-foreground hover:text-foreground" href="{% url 'trips' %}">Όλες οι διαδρομές</a>
-  </div>
+  <c-head title="Τελευταίες διαδρομές" id="recent" href="{% url 'trips' %}" link="Όλες" />
   <div class="panel mt-3 overflow-hidden">
     {% for trip in trips %}
       {% include "garage/_trip_row.html" %}
@@ -152,7 +162,7 @@
   </div>
 </section>
 
-<section class="mt-8 border-t border-border pt-5">
+<section class="mt-8">
   {% include "garage/_sync_panel.html" %}
 </section>
 {% endif %}

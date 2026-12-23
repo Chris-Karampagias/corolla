@@ -2,16 +2,14 @@
 
 {% block title %}Κανόνας · My Corolla{% endblock %}
 {% block short_title %}{% if rule %}{{ rule.name }}{% else %}Νέος κανόνας{% endif %}{% endblock %}
-{% block back %}<a href="{% url 'reminders' %}" class="btn -ml-2" data-variant="ghost" data-size="icon" aria-label="Συντήρηση"><c-icon name="left" /></a>{% endblock %}
+{% block back %}<a href="{% url 'reminders' %}" class="btn" data-variant="ghost" data-size="icon" aria-label="Υπενθυμίσεις"><c-icon name="left" /></a>{% endblock %}
 
 {% block content %}
 <h1 class="page-title">{% if rule %}{{ rule.name }}{% else %}Νέος κανόνας{% endif %}</h1>
-<form method="post" class="card mt-6 max-w-2xl">
+<p class="mt-1 text-sm text-muted-foreground">Λήγει όποιο από τα δύο όρια (χιλιόμετρα ή μήνες) έρθει πρώτο.</p>
+<form method="post" class="panel mt-6 grid max-w-3xl gap-5 p-4 sm:p-6">
   {% csrf_token %}
-  <header>
-    <p>Λήγει όποιο από τα δύο όρια (χιλιόμετρα ή μήνες) έρθει πρώτο.</p>
-  </header>
-  <section class="grid gap-4">
+  <section class="grid gap-5">
     {% for error in form.non_field_errors %}<div class="alert" data-variant="destructive"><h2>{{ error }}</h2></div>{% endfor %}
     <c-field :field="form.name" />
     <c-field :field="form.counts_from" />
@@ -25,15 +23,15 @@
     <c-field :field="form.notes" />
     <c-field :field="form.active" />
   </section>
-  <footer class="flex flex-wrap gap-2">
-    <button type="submit" class="btn">Αποθήκευση</button>
+  <footer class="grid grid-cols-2 gap-2 border-t border-border pt-5 sm:flex">
+    <button type="submit" class="btn"><c-icon name="check" />Αποθήκευση</button>
     <a href="{% url 'reminders' %}" class="btn" data-variant="outline">Άκυρο</a>
   </footer>
 </form>
 {% if rule %}
 <form class="mt-6" method="post" action="{% url 'rule-delete' rule.pk %}" onsubmit="return confirm('Να διαγραφεί ο κανόνας «{{ rule.name|escapejs }}»;')">
   {% csrf_token %}
-  <button type="submit" class="btn" data-variant="destructive" data-size="sm">Διαγραφή κανόνα</button>
+  <button type="submit" class="btn" data-variant="destructive"><c-icon name="trash" />Διαγραφή κανόνα</button>
 </form>
 {% endif %}
 {% endblock %}

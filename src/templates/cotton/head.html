@@ -1,0 +1,6 @@
+<c-vars title id="" href="" link="" />
+{# A section's title and, at its end, the way to the full page. #}
+<div class="flex items-center justify-between gap-3">
+  <h2 {% if id %}id="{{ id }}"{% endif %} class="section-title">{{ title }}</h2>
+  {% if href %}<a class="more" href="{{ href }}">{{ link }}<c-icon name="right" size="16" /></a>{% endif %}
+</div>

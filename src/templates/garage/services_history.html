@@ -9,11 +9,11 @@
       x-data="{ open: {{ filters_on|yesno:'true,false' }} }">
   <div class="flex flex-wrap items-center gap-2">
     <button type="button" class="btn" data-variant="outline" @click="open = !open" :aria-expanded="open" aria-controls="service-filter-fields">
-      <c-icon name="filter" size="16" />Φίλτρα
+      <c-icon name="filter" />Φίλτρα
     </button>
     <div class="relative min-w-0 flex-1 sm:max-w-sm">
       <label for="{{ form.part.id_for_label }}" class="sr-only">Κωδικός ανταλλακτικού</label>
-      <c-icon name="search" size="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      <c-icon name="search" size="18" class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
       {{ form.part }}
     </div>
   </div>

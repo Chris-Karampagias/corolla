@@ -1,17 +1,18 @@
-{# Year and month at a glance: all years, one year, or one month. #}
-<form method="get" action="{% url 'stats' %}" class="flex flex-wrap items-end gap-2" aria-label="Περίοδος"
-      x-data="{ year: '{{ picker_year }}' }">
-  <label class="grid gap-1 text-xs text-muted-foreground">Έτος
-    <select name="year" class="select" x-model="year" @change="$el.form.month.value = ''; $el.form.submit()">
-      <option value="all" {% if picker_year == "all" %}selected{% endif %}>Όλα τα έτη</option>
-      {% for y in picker_years %}<option value="{{ y }}" {% if y == picker_year %}selected{% endif %}>{{ y }}</option>{% endfor %}
-    </select>
-  </label>
-  <label class="grid gap-1 text-xs text-muted-foreground">Μήνας
-    <select name="month" class="select" :disabled="year === 'all'" @change="$el.form.submit()">
-      <option value="">Όλος ο χρόνος</option>
-      {% for number, name in picker_months %}<option value="{{ number }}" {% if number == picker_month %}selected{% endif %}>{{ name }}</option>{% endfor %}
-    </select>
-  </label>
-  <noscript><button type="submit" class="btn" data-variant="outline">Προβολή</button></noscript>
-</form>
+{# Year and month at a glance: all years, one year, or one month, each a button. #}
+<nav class="grid gap-2" aria-label="Περίοδος">
+  <div class="chips" data-chips>
+    <a class="chip" href="{% url 'stats-all' %}" {% if picker_year == "all" %}aria-current="page"{% endif %}><c-icon name="calendar" size="16" />Όλα τα έτη</a>
+    {% for y in picker_years %}
+    <a class="chip num" href="{% url 'stats-year' y %}" {% if y == picker_year %}aria-current="page"{% endif %}>{{ y }}</a>
+    {% endfor %}
+  </div>
+  {% if picker_year != "all" %}
+  <div class="chips" data-chips>
+    <a class="chip" href="{% url 'stats-year' picker_year %}" {% if not picker_month %}aria-current="page"{% endif %}>Όλο το {{ picker_year }}</a>
+    {% for m in picker_months %}
+    {% if m.future %}<span class="chip" aria-disabled="true">{{ m.short }}</span>
+    {% else %}<a class="chip" href="{% url 'stats-month' picker_year m.number %}" aria-label="{{ m.name }} {{ picker_year }}" {% if m.number == picker_month %}aria-current="page"{% endif %}>{{ m.short }}</a>{% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</nav>

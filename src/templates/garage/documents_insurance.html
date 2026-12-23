@@ -14,19 +14,19 @@
       <dd class="mt-1 font-medium">{{ first.starts_on|date:"j/n/Y" }} έως {{ first.ends_on|date:"j/n/Y" }}</dd>
       {% for due in deadlines|slice:":1" %}<dd class="mt-0.5">{% include "garage/_due_state.html" %} <span class="text-sm text-muted-foreground">λήξη {{ due.when }}</span></dd>{% endfor %}
     </div>
-    {% if premium_total is not None %}<c-stat label="Ασφάλιστρα περιόδου" value="{{ premium_total|floatformat:'2g' }}" unit="€" />{% endif %}
-    <c-stat label="Συμβόλαια" value="{{ policies|length }}" />
+    {% if premium_total is not None %}<c-stat icon="euro" label="Ασφάλιστρα περιόδου" value="{{ premium_total|floatformat:'2g' }}" unit="€" />{% endif %}
+    <c-stat icon="file" label="Συμβόλαια" value="{{ policies|length }}" />
   </dl>
 </section>
 {% endwith %}
 
 <section class="mt-8" aria-labelledby="phones">
-  <h2 id="phones" class="section-title">Τηλέφωνα βοήθειας</h2>
-  <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+  <h2 id="phones" class="section-title scroll-mt-24">Τηλέφωνα βοήθειας</h2>
+  <ul class="mt-3 grid gap-2 xl:grid-cols-2">
     {% for policy in policies %}{% for phone in policy.phones %}
     <li>
       <a href="tel:{{ phone.number|cut:' ' }}" class="panel flex items-center gap-3 px-4 py-3 hover:bg-muted">
-        <span class="text-muted-foreground"><c-icon name="phone" size="20" /></span>
+        <span class="icon-tile !rounded-full !bg-foreground !text-background"><c-icon name="phone" /></span>
         <span class="min-w-0 flex-1">
           <span class="block font-medium">{{ phone.label }}</span>
           <span class="block text-sm text-muted-foreground">{{ policy.insurer }}</span>
@@ -45,7 +45,7 @@
     {% for document in in_car %}
     <li class="border-t border-border first:border-t-0">
       <a href="{% url 'document-detail' document.pk %}" class="flex items-center gap-3 px-4 py-3 hover:bg-muted">
-        <span class="text-muted-foreground"><c-icon name="printer" size="18" /></span>
+        <span class="icon-tile"><c-icon name="printer" /></span>
         <span class="min-w-0 flex-1">{{ document.name }}</span>
         {% if document.copies_in_car > 1 %}<span class="text-sm text-muted-foreground">{{ document.copies_in_car }} αντίτυπα</span>{% endif %}
       </a>
@@ -90,7 +90,7 @@
     {% if papers %}
     <ul class="mt-3 flex flex-wrap gap-2 border-t border-border px-4 py-3 sm:px-5" aria-label="Έγγραφα">
       {% for document in papers %}
-      <li><a href="{% url 'document-detail' document.pk %}" class="btn" data-variant="outline" data-size="sm"><c-icon name="file" size="14" />{{ document.name|truncatechars:48 }}</a></li>
+      <li class="max-w-full"><a href="{% url 'document-detail' document.pk %}" class="btn max-w-full" data-variant="outline" data-size="sm"><c-icon name="file" size="14" /><span class="truncate">{{ document.name|truncatechars:48 }}</span></a></li>
       {% endfor %}
     </ul>
     {% else %}<div class="h-4"></div>{% endif %}

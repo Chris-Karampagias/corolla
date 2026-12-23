@@ -11,6 +11,44 @@ def absolute(value):
         return value
 
 
+COMMAND_ICONS = {
+    "lock": "lock",
+    "unlock": "unlock",
+    "trunk-lock": "trunk",
+    "trunk-unlock": "trunk",
+    "hazard-on": "hazard",
+    "hazard-off": "hazard",
+    "buzzer": "volume",
+    "find": "pin",
+    "climate-start": "fan",
+    "climate-stop": "stop",
+}
+SERVICE_ICONS = {
+    "service": "wrench",
+    "oil_change": "drop",
+    "check": "list",
+    "kteo": "shield",
+    "repair": "wrench",
+    "tires": "tyre",
+    "parts": "box",
+    "care": "sparkles",
+    "purchase": "car",
+    "delivery": "car",
+}
+
+
+@register.filter
+def command_icon(kind):
+    """The icon of a remote command (RemoteCommand.Kind)."""
+    return COMMAND_ICONS.get(kind, "car")
+
+
+@register.filter
+def service_icon(kind):
+    """The icon of a service record's kind, or of what a rule counts from."""
+    return SERVICE_ICONS.get(kind, "file")
+
+
 @register.filter
 def duration(seconds):
     """1 ώ 05′ or 23′."""

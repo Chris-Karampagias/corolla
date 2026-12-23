@@ -11,14 +11,14 @@
     <a href="{% url 'trips' %}" class="underline underline-offset-2 hover:text-foreground">Όλες οι διαδρομές</a>
   </p>
   {% endif %}
-  <dl class="grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-4 sm:gap-x-6 2xl:grid-cols-7">
-    <c-stat label="Διαδρομές" value="{{ summary.trips }}" />
-    <c-stat label="Απόσταση" value="{{ summary.km|floatformat:'0g' }}" unit="km" />
-    <c-stat label="Κατανάλωση" value="{{ summary.consumption|floatformat:1|default:'—' }}" unit="l/100" />
-    <c-stat label="Βενζίνη" value="{{ summary.fuel|floatformat:1|default:'0' }}" unit="l" />
-    <c-stat label="Κόστος" value="{{ summary.fuel_cost|floatformat:'2g'|default:'—' }}" unit="€" />
-    <c-stat label="Ηλεκτρικά" value="{{ summary.ev_share|floatformat:0|default:'—' }}" unit="%" />
-    <c-stat label="Βαθμολογία" value="{{ summary.score|floatformat:0|default:'—' }}" />
+  <dl class="panel grid grid-cols-2 gap-x-4 gap-y-4 p-4 sm:grid-cols-4 sm:gap-x-6 sm:p-5 2xl:grid-cols-7">
+    <c-stat icon="pin" label="Διαδρομές" value="{{ summary.trips }}" />
+    <c-stat icon="route" label="Απόσταση" value="{{ summary.km|floatformat:'0g' }}" unit="km" />
+    <c-stat icon="gauge" label="Κατανάλωση" value="{{ summary.consumption|floatformat:1|default:'—' }}" unit="l/100" />
+    <c-stat icon="fuel" label="Βενζίνη" value="{{ summary.fuel|floatformat:1|default:'0' }}" unit="l" />
+    <c-stat icon="euro" label="Κόστος" value="{{ summary.fuel_cost|floatformat:'2g'|default:'—' }}" unit="€" />
+    <c-stat icon="bolt" label="Ηλεκτρικά" value="{{ summary.ev_share|floatformat:0|default:'—' }}" unit="%" />
+    <c-stat icon="star" label="Βαθμολογία" value="{{ summary.score|floatformat:0|default:'—' }}" />
   </dl>
 
   {# Phones: a list and a sort menu. #}
@@ -81,11 +81,11 @@
   {% if page.paginator.num_pages > 1 %}
   <nav class="mt-4 flex items-center justify-between gap-2" aria-label="Σελίδες">
     {% if page.has_previous %}
-      <a class="btn" data-variant="outline" href="?{% query page=page.previous_page_number %}" hx-get="?{% query page=page.previous_page_number %}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true"><c-icon name="left" size="16" />Προηγούμενη</a>
+      <a class="btn" data-variant="outline" href="?{% query page=page.previous_page_number %}" hx-get="?{% query page=page.previous_page_number %}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true"><c-icon name="left" /><span class="max-sm:sr-only">Προηγούμενη</span></a>
     {% else %}<span></span>{% endif %}
     <span class="text-sm text-muted-foreground">Σελίδα {{ page.number }} από {{ page.paginator.num_pages }}</span>
     {% if page.has_next %}
-      <a class="btn" data-variant="outline" href="?{% query page=page.next_page_number %}" hx-get="?{% query page=page.next_page_number %}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true">Επόμενη<c-icon name="right" size="16" /></a>
+      <a class="btn" data-variant="outline" href="?{% query page=page.next_page_number %}" hx-get="?{% query page=page.next_page_number %}" hx-target="#trip-results" hx-swap="outerHTML" hx-push-url="true"><span class="max-sm:sr-only">Επόμενη</span><c-icon name="right" /></a>
     {% else %}<span></span>{% endif %}
   </nav>
   {% endif %}
