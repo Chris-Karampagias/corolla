@@ -183,6 +183,7 @@ class RemoteCommand(models.Model):
         HAZARD_ON = "hazard-on", "Άναμμα αλάρμ"
         HAZARD_OFF = "hazard-off", "Σβήσιμο αλάρμ"
         BUZZER = "buzzer", "Βομβητής"
+        # No longer sent (Toyota refuses it); kept for the history.
         FIND = "find", "Εύρεση αυτοκινήτου"
         CLIMATE_START = "climate-start", "Έναρξη κλιματισμού"
         CLIMATE_STOP = "climate-stop", "Διακοπή κλιματισμού"

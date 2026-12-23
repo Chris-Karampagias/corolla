@@ -1,5 +1,5 @@
 """Remote commands other than climate: door and trunk locks, hazard lights,
-buzzer, vehicle finder. Every command is a real action on the car, so the page
+buzzer. Every command is a real action on the car, so the page
 asks for confirmation and the server refuses a POST without `confirm=yes`.
 
 The commands are shown in two panels: "doors" (locks) and "signals" (finding
@@ -67,6 +67,8 @@ class Command:
 
 
 DOORS_HINT = "Συνήθως φταίει ανοιχτή πόρτα, κλειδί μέσα στο αυτοκίνητο ή αναμμένος κινητήρας."
+# Toyota's code for a command it does not know for this car.
+UNKNOWN_COMMAND = "CTP-REMOTE-40006"
 SIGNALS_HINT = "Η Toyota δεν δέχεται πάντα αυτή την εντολή, ανάλογα με το αυτοκίνητο και τη χώρα."
 
 COMMANDS = {
@@ -104,11 +106,6 @@ COMMANDS = {
         "signals", "Βομβητής", "Να ηχήσει ο βομβητής;",
         "Το αυτοκίνητο θα κάνει ήχο για λίγα δευτερόλεπτα, για να το βρεις. Θα το ακούσουν και όσοι είναι γύρω.",
         "Ναι, να ηχήσει", rejected_hint=SIGNALS_HINT,
-    ),
-    "find": Command(
-        "signals", "Εύρεση αυτοκινήτου", "Να σε βοηθήσει να το βρεις;",
-        "Το αυτοκίνητο θα αναβοσβήσει τα φώτα και θα κάνει ήχο για λίγα δευτερόλεπτα, για να το εντοπίσεις π.χ. σε πάρκινγκ.",
-        "Ναι, βρες το", rejected_hint=SIGNALS_HINT,
     ),
 }
 
@@ -209,8 +206,12 @@ def command_send(request, command):
     except Exception as error:  # noqa: BLE001 - shown to the user
         record.error = f"{type(error).__name__}: {error}"
         record.save()
+        reason = (
+            "Η Toyota δεν υποστηρίζει αυτή την εντολή για το αυτοκίνητό σου."
+            if UNKNOWN_COMMAND in record.error else record.error
+        )
         return _render(request, vehicle, name, panel_context(
-            vehicle, name, f"{spec.label}: η εντολή δεν έφτασε στο αυτοκίνητο. {record.error}", "bad"))
+            vehicle, name, f"{spec.label}: η εντολή δεν έφτασε στο αυτοκίνητο. {reason}", "bad"))
     record.return_code = result.get("return_code") or ""
     record.accepted = record.return_code == "000000"
     record.save()

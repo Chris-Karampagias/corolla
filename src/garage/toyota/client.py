@@ -179,8 +179,10 @@ async def fetch_routes(
     return routes
 
 
-# Remote commands this car accepts (its capabilities in Toyota's vehicle
-# info: door and trunk locks, hazard lights, buzzer, vehicle finder). The page
+# Remote commands this car accepts: door and trunk locks, hazard lights and
+# buzzer. Toyota's vehicle info also promises a vehicle finder, but its
+# European service refuses "find-vehicle" (400, CTP-REMOTE-40006;
+# github.com/pytoyoda/pytoyoda/issues/274): the buzzer does that job. The page
 # asks for confirmation; the server refuses a POST without it. Toyota's
 # "000000" means the command reached the car.
 REMOTE_COMMANDS = {
@@ -191,7 +193,6 @@ REMOTE_COMMANDS = {
     "hazard-on": "hazard-on",
     "hazard-off": "hazard-off",
     "buzzer": "buzzer-warning",
-    "find": "find-vehicle",
 }
 
 

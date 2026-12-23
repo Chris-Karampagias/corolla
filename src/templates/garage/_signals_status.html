@@ -1,4 +1,4 @@
-{# Finding the car: hazard lights, buzzer, vehicle finder. Expects `p`. #}
+{# Finding the car: buzzer and hazard lights. Expects `p`. #}
 <div id="signals-status" class="panel p-4 sm:p-5">
   {% include "garage/_panel_head.html" with title="Εντοπισμός" %}
 
@@ -9,8 +9,7 @@
 
     {% if vehicle and not p.polling %}
     <div class="mt-4 grid grid-cols-2 gap-2">
-      <button type="button" class="cmd" data-row onclick="document.getElementById('confirm-find').showModal()"><c-icon name="pin" />Εύρεση</button>
-      <button type="button" class="cmd" data-row onclick="document.getElementById('confirm-buzzer').showModal()"><c-icon name="volume" />Βομβητής</button>
+      <button type="button" class="cmd col-span-2" data-row onclick="document.getElementById('confirm-buzzer').showModal()"><c-icon name="volume" />Βομβητής</button>
       <button type="button" class="cmd" data-row onclick="document.getElementById('confirm-hazard-on').showModal()"><c-icon name="hazard" />Άναμμα αλάρμ</button>
       <button type="button" class="cmd" data-row {% if p.hazard == "on" %}data-primary{% endif %} onclick="document.getElementById('confirm-hazard-off').showModal()"><c-icon name="x" />Σβήσιμο αλάρμ</button>
     </div>
