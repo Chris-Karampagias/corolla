@@ -118,6 +118,11 @@ html.dark {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* A grid without columns of its own is as wide as its place, never as wide as
+     its content: one row of chips would otherwise stretch the whole page. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @layer components {
